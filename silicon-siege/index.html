@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실리콘 공성전 — 지능 폭발 시대의 모바일 SoC 보안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&display=swap">
+<style>
+* { margin: 0; box-sizing: border-box }
+html, body { height: 100%; background: #000; overflow: hidden }
+body { font-family: 'Noto Sans KR', Arial, sans-serif; color: #F1ECFF; -webkit-font-smoothing: antialiased; user-select: none }
+body.idle { cursor: none }
+#frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; background: #000 }
+#gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block }
+#ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#err { display: none; position: fixed; left: 12px; top: 12px; right: 12px; z-index: 9; padding: 12px 16px; background: rgba(120, 0, 0, .9); color: #fff; font: 13px/1.5 monospace; white-space: pre-wrap }
+.lb { display: none }
+
+/* game hud: corner brackets, stage counter, progress */
+.hc { position: absolute; width: 2.6%; aspect-ratio: 1; border: 2px solid rgba(255, 197, 61, .55); pointer-events: none }
+.hc.a { left: 2.4%; top: 4.2%; border-right: 0; border-bottom: 0 } .hc.b { right: 2.4%; top: 4.2%; border-left: 0; border-bottom: 0 }
+.hc.c { left: 2.4%; bottom: 4.2%; border-right: 0; border-top: 0 } .hc.d { right: 2.4%; bottom: 4.2%; border-left: 0; border-top: 0 }
+#hud-no { position: absolute; right: 6.666%; bottom: 5.4%; font: 600 clamp(10px, 1.25vw, 24px)/1 'Rajdhani', 'JetBrains Mono', monospace; letter-spacing: .18em; color: #FFC53D }
+#hud-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, #FFC53D, #FF2D6F); transition: width .5s }
+#hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 8px 18px; border: 1px solid rgba(255, 197, 61, .5); background: rgba(10, 8, 20, .88); color: #C9C2E6; font-size: 14px; letter-spacing: .5px; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #020106; transition: opacity .7s; z-index: 5; cursor: pointer }
+#start.gone { opacity: 0; pointer-events: none }
+#start b { font: 400 clamp(30px, 5vw, 96px)/1.1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: .06em; color: #FFC53D }
+#start span { font: 500 clamp(13px, 1.3vw, 24px)/1.4 'JetBrains Mono', 'Noto Sans KR', monospace; color: #C9C2E6; letter-spacing: .08em; animation: blink 1.4s steps(2) infinite }
+#start small { font-size: clamp(11px, 1vw, 18px); color: #7C7799; letter-spacing: .06em }
+@keyframes blink { 50% { opacity: .25 } }
+
+/* scene text layers */
+.s { word-break: keep-all; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; padding: 128px 128px 160px; display: flex; flex-direction: column; gap: 28px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; text-shadow: 0 2px 26px rgba(0, 0, 0, .8), 0 0 4px rgba(0, 0, 0, .6) }
+.s.on { opacity: 1; visibility: visible; transition: opacity .35s }
+.s.center { justify-content: center; align-items: center; text-align: center }
+[data-at] { opacity: 0; transform: translateX(-34px) skewX(-6deg); filter: blur(8px); transition: opacity .5s ease-out, transform .6s cubic-bezier(.16, .9, .24, 1), filter .5s ease-out }
+[data-at].show { opacity: 1; transform: none; filter: none }
+.center [data-at] { transform: scale(1.12); } .center [data-at].show { transform: none }
+.tw[data-at] { transform: none; filter: none; transition: opacity .1s }
+.still [data-at], .still .s, .still .bar i { transition: none !important }
+.still #start, .still #hint { display: none }
+
+.tag { align-self: flex-start; font: 600 26px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #FFC53D; border: 1px solid currentColor; padding: 9px 16px 7px; background: rgba(10, 8, 20, .55) }
+.center .tag { align-self: center }
+.title { font-size: 60px; line-height: 1.2; font-weight: 800; letter-spacing: -1px }
+.logo { font: 400 220px/1.05 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #FFC53D; text-shadow: 6px 6px 0 #FF2D6F, 0 0 60px rgba(255, 197, 61, .45) }
+.logo.small { font-size: 132px; text-shadow: 4px 4px 0 #FF2D6F, 0 0 40px rgba(255, 197, 61, .4) }
+.lead { font-size: 32px; line-height: 1.45; color: #D5CFEE }
+.strong { font-size: 32px; line-height: 1.3; font-weight: 700 }
+.cap { font-size: 24px; line-height: 1.45; color: #BDB6DA }
+.mono { font: 500 24px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; letter-spacing: 2px; color: #BDB6DA }
+.num { font: 700 200px/.95 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: -2px; font-variant-numeric: tabular-nums }
+.unit-l { font-size: 60px; font-weight: 800 }
+.gold { color: #FFC53D } .mag { color: #FF2D6F } .cyan { color: #7FE8FF } .paper { color: #F1ECFF }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1500px; font-size: 22px; line-height: 1.3; color: #8E88AD }
+.stat-n { display: flex; align-items: baseline; gap: 14px }
+.abs { position: absolute } .w760 { width: 760px }
+.plate { font-size: 30px; line-height: 1.45; font-weight: 700; background: rgba(8, 6, 16, .82); border-left: 4px solid #FF2D6F; padding: 14px 22px; text-shadow: none }
+.press { font: 600 30px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 8px; color: #F1ECFF; margin-top: 30px; animation: blink 1.4s steps(2) infinite }
+
+/* boot */
+.s-boot .log { display: flex; flex-direction: column; gap: 22px; margin-top: 70px }
+.s-boot .log p { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #D5CFEE; min-height: 44px; white-space: pre }
+.s-boot .log .mag { color: #FF2D6F; font-weight: 700 }
+.s-boot .chain { position: absolute; left: 1580px }
+/* lore */
+.s-lore .story { display: flex; flex-direction: column; gap: 18px; width: 800px; margin-top: 40px }
+.s-lore .story .strong { margin-top: 22px; font-size: 40px }
+.s-lore b { font-weight: 800 }
+/* boss cards */
+.boss-name { font: 400 104px/1.1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #FF2D6F; text-shadow: 4px 4px 0 rgba(255, 197, 61, .35) }
+.boss-name.gold { color: #FFC53D; text-shadow: 4px 4px 0 rgba(255, 45, 111, .35) }
+.bar { position: relative; height: 16px; background: rgba(241, 236, 255, .14); overflow: hidden }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #FF2D6F; transition: width 1s cubic-bezier(.2, .8, .2, 1) .15s }
+.show .bar i, .show.bar i { width: var(--w) }
+.hp { display: flex; align-items: center; gap: 20px; width: 860px } .hp .bar { flex: 1; height: 22px; border: 1px solid #FF2D6F; background: transparent }
+.stats { display: flex; flex-direction: column; gap: 20px; width: 900px; margin-top: 14px }
+.st { display: grid; grid-template-columns: 110px 240px 1fr; align-items: center; gap: 22px }
+.st-k { font: 700 28px/1 'Noto Sans KR', sans-serif; color: #FF2D6F } .st-v { font-size: 28px; line-height: 1.3; color: #D5CFEE } .st-v b { color: #F1ECFF; font-weight: 800 }
+.ally .st-k { color: #FFC53D } .ally .bar i { background: #FFC53D }
+/* map */
+.s-map .blk { position: absolute; width: 300px; text-align: center; display: flex; flex-direction: column; gap: 2px; background: rgba(8, 6, 16, .74); padding: 8px 6px 10px }
+.s-map .blk .strong { font-size: 28px } .s-map .blk .cap { font-size: 22px }
+/* stages */
+.stage-no { font: 700 40px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 10px; color: #FFC53D }
+.stage-name { font: 400 120px/1.05 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 2px; margin-top: -8px }
+.tagline { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #7FE8FF; min-height: 46px }
+.bigrow { margin-top: 6px }
+.status { align-self: flex-start; font: 700 28px/1 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #06040C; background: #FF2D6F; padding: 12px 18px; text-shadow: none; margin-top: 6px }
+/* clock */
+.s-clock .counter { position: absolute; left: 128px; top: 272px } .s-clock .counter .num { font-size: 150px }
+/* skills */
+.s-skills .sk { position: absolute; width: 340px; text-align: center; display: flex; flex-direction: column; gap: 4px }
+.s-skills .sk .strong { font-size: 30px } .s-skills .sk .cap { font-size: 22px }
+/* quests */
+.quests { display: flex; flex-direction: column; gap: 26px; width: 1000px; margin-top: 16px }
+.q { display: flex; gap: 26px; align-items: flex-start }
+.q .box { flex: none; width: 34px; height: 34px; margin-top: 6px; border: 2px solid #FFC53D; position: relative }
+.q.show .box::after { content: ''; position: absolute; left: 6px; top: 6px; right: 6px; bottom: 6px; background: #FFC53D; animation: pop .35s .5s both }
+@keyframes pop { from { transform: scale(0) } }
+/* menu */
+.menu { display: flex; flex-direction: column; gap: 14px; margin: 18px 0 26px }
+.mi { font: 600 44px/1.2 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #8E88AD }
+.mi.on { color: #FFC53D; text-shadow: 0 0 30px rgba(255, 197, 61, .6) }
+
+</style>
+</head>
+<body>
+<div id="frame">
+<canvas id="gl" aria-label="실리콘 공성전 — 지능 폭발 시대의 모바일 SoC 보안"></canvas>
+<div id="ui"></div>
+<div class="lb lb-t"></div><div class="lb lb-b"></div>
+<div class="hc a"></div><div class="hc b"></div><div class="hc c"></div><div class="hc d"></div>
+<div id="hud-no"></div><div id="hud-bar"></div>
+</div>
+<div id="start"><b>실리콘 공성전</b><span>▶ 클릭하거나 아무 키나 눌러 전원 인가</span><small>M 소리 켜기/끄기 · F 전체 화면</small></div>
+<div id="hint"></div>
+<pre id="err"></pre>
+<script>
+// Shared GLSL for "Silicon Siege": die-shot palette (gold = trust, magenta = adversary), noise, helpers.
+window.GLSL_COMMON = `
+#define PI 3.14159265
+#define TAU 6.2831853
+const vec3 GOLD = vec3(1.0, 0.56, 0.047);
+const vec3 HOT = vec3(1.0, 0.85, 0.60);
+const vec3 MAG = vec3(1.0, 0.026, 0.159);
+const vec3 CYAN = vec3(0.159, 0.768, 1.0);
+const vec3 VIO = vec3(0.195, 0.107, 1.0);
+const vec3 PAPER = vec3(0.86, 0.83, 0.95);
+const vec3 INK = vec3(0.0022, 0.0018, 0.0045);
+const vec3 STAR = vec3(0.60, 0.55, 0.95);
+// names the shared transition shader expects
+const vec3 FIRE = vec3(1.0, 0.026, 0.159);
+const vec3 ICE = vec3(0.159, 0.768, 1.0);
+float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 h22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= .5; } return s; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float sat(float x){ return clamp(x, 0., 1.); }
+float ease(float x){ x = sat(x); return x * x * (3. - 2. * x); }
+float gauss(float d, float w){ return exp(-d * d / (w * w)); }
+float stars(vec2 uv, float dens){
+  vec2 g = floor(uv * dens), f = fract(uv * dens) - .5; vec2 r = h22(g);
+  float d = length(f - (r - .5) * .7);
+  return step(.9, h21(g + 7.3)) * smoothstep(.07, .0, d) * (.35 + .65 * r.x);
+}
+float box(vec2 p, vec2 c, vec2 h){ vec2 d = abs(p - c) - h; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+`;
+
+// The battlefield: a mobile SoC floorplan. Blocks: 0 CPU, 1 GPU, 2 modem, 3 NPU, 4 secure processor, 5 boot ROM.
+window.GLSL_DIE = `
+const vec4 BLK[6] = vec4[6](
+  vec4(-.85, .30, .55, .40), vec4(.275, .40, .475, .30), vec4(1.125, 0., .275, .70),
+  vec4(.275, -.35, .475, .35), vec4(-1.175, -.45, .225, .25), vec4(-.575, -.45, .275, .25));
+vec3 die(vec2 p, int act, float hot, float t){
+  vec3 c = vec3(0.);
+  float outer = box(p, vec2(0.), vec2(1.45, .75));
+  if (outer > 0.) { vec2 g = fract(p * 14.) - .5;
+    c += VIO * .05 * smoothstep(.12, .0, length(g)) * exp(-outer * 2.2); c += GOLD * gauss(outer, .006) * .6 + GOLD * .05 * exp(-outer * 6.); return c; }
+  c += vec3(.010, .008, .020);
+  for (int i = 0; i < 6; i++) { vec4 b = BLK[i]; float d = box(p, b.xy, b.zw - .03); bool on = (i == act) || (act == 9);
+    vec3 lc = on ? mix(GOLD, MAG, hot) : vec3(.16, .13, .30);
+    if (d < 0.) { vec2 q = (p - b.xy) * (i == 0 ? vec2(18., 26.) : (i == 2 ? vec2(30., 12.) : vec2(22., 22.)));
+      vec2 id = floor(q); vec2 f = fract(q);
+      float cell = step(.12, f.x) * step(f.x, .88) * step(.2, f.y) * step(f.y, .8) * step(.35, h21(id + float(i) * 7.));
+      float tw = .5 + .5 * sin(t * (1. + 3. * h21(id)) + 6.28 * h21(id + 3.));
+      c += (on ? lc : VIO * .6) * cell * (on ? (.08 + .30 * tw) : .045); }
+    c += lc * gauss(d, .004) * (on ? 1.7 : .8) + lc * gauss(d, .05) * (on ? .22 : 0.);
+  }
+  return c;
+}`;
+
+// "Silicon Siege" — a game-intro style briefing for mobile SoC security developers.
+// Scene = fragment shader `vec3 scene(vec2 uv)` + timeline tracks k + DOM text (data-at seconds) + sound cues.
+window.SCENES = [];
+var DIE = window.GLSL_DIE;
+var CH_DARK = [55, 110, 164.81, 220], CH_LOW = [41.2, 123.47, 164.81, 246.94], CH_RISE = [73.42, 146.83, 220, 293.66],
+  CH_WARM = [65.41, 130.81, 196, 261.63], CH_OPEN = [55, 110, 138.59, 164.81], CH_F = [43.65, 130.81, 174.61, 220];
+
+// ---------- 1. power on: the chain of trust boots, then someone knocks ----------
+SCENES.push({
+  id: 'boot', pad: CH_DARK, bright: 420,
+  k: [[1.0, 1.5], [2.0, 2.5], [3.0, 3.5], [4.0, 4.5], [5.0, 5.5], [6.4, 6.9]],
+  cues: [[1.0, 'tick'], [2.0, 'tick'], [3.0, 'tick'], [4.0, 'tick'], [5.0, 'tick'], [6.4, 'boom']],
+  frag: `
+vec3 scene(vec2 uv){
+  vec3 c = INK; vec2 p = uv - vec2(.98, 0.);
+  vec2 g = abs(fract(uv * 8.) - .5); c += VIO * .012 * smoothstep(.49, .5, max(g.x, g.y));
+  float alert = ease(uK[5]); vec3 col = mix(GOLD, MAG, alert);
+  c += vec3(.16, .13, .30) * gauss(p.x, .003) * step(abs(p.y), .62);
+  for (int i = 0; i < 5; i++) { float y = -.6 + .3 * float(i); float on = ease(uK[i]); vec2 q = p - vec2(0., y); float d = max(abs(q.x), abs(q.y));
+    if (i > 0) c += col * gauss(p.x, .005) * step(y - .3, p.y) * step(p.y, y) * on;
+    c = mix(c, INK, smoothstep(.074, .07, d));
+    c += mix(vec3(.16, .13, .30), col, on) * (gauss(d - .07, .005) * 1.5 + smoothstep(.045, .04, d) * on * (.8 + .2 * sin(uT * 4. + float(i))) + gauss(length(q), .22) * .3 * on); }
+  c += MAG * alert * (.10 + .08 * sin(uT * 9.)) * exp(-abs(p.x) * 1.4);
+  c += MAG * gauss(length(p - vec2(0., .6)) - fract(uT * .8) * 1.8, .02) * alert;
+  return c;
+}`,
+  html: `
+<p class="tag" data-at="0.2">부팅 기록</p>
+<div class="log">
+<p class="tw" data-at="0.4" data-type="46">&gt; 전원 인가. 리셋 해제.</p>
+<p class="tw" data-at="1.0" data-type="60">&gt; 부트 ROM ............ 서명 검증 통과</p>
+<p class="tw" data-at="2.0" data-type="60">&gt; 부트로더 ............ 서명 검증 통과</p>
+<p class="tw" data-at="3.0" data-type="60">&gt; 보안 세계 (TEE) ..... 적재 완료</p>
+<p class="tw" data-at="4.0" data-type="60">&gt; 하이퍼바이저 ........ 적재 완료</p>
+<p class="tw" data-at="5.0" data-type="60">&gt; 커널 ................ 적재 완료</p>
+<p class="tw mag" data-at="6.4" data-type="40">&gt; 경고: 식별되지 않은 상대가 접속했습니다</p>
+</div>
+<p class="mono chain" style="top:847px" data-at="1.0">부트 ROM</p>
+<p class="mono chain" style="top:685px" data-at="2.0">부트로더</p>
+<p class="mono chain" style="top:523px" data-at="3.0">TEE</p>
+<p class="mono chain" style="top:361px" data-at="4.0">하이퍼바이저</p>
+<p class="mono chain" style="top:199px" data-at="5.0">커널</p>`
+});
+
+// ---------- 2. title ----------
+var WAFER = `
+vec3 pal(float t){ float s = .5 + .5 * sin(TAU * t), u = .5 + .5 * sin(TAU * t * 1.7 + 1.); return mix(mix(VIO, MAG, s), GOLD, u * .65); }
+vec3 wafer(vec2 uv, float glow, vec3 sky, float hy){
+  vec3 c = INK;
+  if (uv.y > hy) { c += STAR * stars(uv, 34.) * .3; c += sky * glow * exp(-(uv.y - hy) * 5.) * (.6 + .4 * fbm(vec2(uv.x * 3., uT * .2))); }
+  else { float z = 1. / (hy - uv.y); vec2 w = vec2(uv.x * z, z + uT * .22); vec2 id = floor(w), f = fract(w);
+    float street = step(.05, f.x) * step(f.x, .95) * step(.05, f.y) * step(f.y, .95);
+    vec2 sub = floor(f * 6.); float inner = step(.4, h21(id * 6. + sub)) * step(.12, fract(f.x * 6.)) * step(.12, fract(f.y * 6.));
+    float fog = exp(-z * .085);
+    c += pal(z * .07 + uv.x * .22 + h21(id) * .18 - uT * .03) * street * (.05 + .20 * inner) * fog;
+    c += GOLD * (1. - street) * .05 * fog; }
+  c += mix(GOLD, sky, .4) * .35 * exp(-abs(uv.y - hy) * 14.);
+  return c;
+}`;
+SCENES.push({
+  id: 'title', cls: 'center', enter: 'slice', enterDur: 1.0, pad: CH_LOW, bright: 700,
+  cues: [[0.9, 'boom'], [2.4, 'hit']],
+  frag: WAFER + `
+vec3 scene(vec2 uv){ uv += uP * .02; return wafer(uv, .5, MAG, -.2); }`,
+  html: `
+<p class="tag" data-at="0.6">지능 폭발 시대의 모바일 SoC 보안</p>
+<h1 class="logo" data-at="0.9">실리콘 공성전</h1>
+<p class="lead" data-at="2.4">방어 대상: 신뢰 루트 &nbsp;·&nbsp; 상대: 잠들지 않는 공격자 &nbsp;·&nbsp; 제한 시간: 줄어드는 중</p>
+<p class="press" data-at="3.6">▶ 다음으로</p>`
+});
+
+// ---------- 3. lore: the level curve ----------
+SCENES.push({
+  id: 'lore', enter: 'burn', enterDur: 1.6, pad: CH_RISE, bright: 620,
+  cues: [[1.2, 'tock'], [3.4, 'tock'], [5.6, 'hit'], [7.4, 'rise']],
+  frag: `
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .25; uv += uP * .008;
+  for (int i = 0; i < 9; i++) { float fi = float(i); float y = .50 - fi * .135; float len = .028 * pow(2., fi);
+    float on = ease((uT - 5.6 - fi * .42) * 2.2); float x0 = -.05; float d = abs(uv.y - y); float xe = x0 + len * on;
+    vec3 col = mix(GOLD, MAG, sat(fi / 5.));
+    c += col * step(x0, uv.x) * step(uv.x, xe) * step(d, .036) * (.30 + .08 * sin(uv.x * 70. - uT * 7.));
+    c += (col + .3) * gauss(uv.x - xe, .008) * step(d, .036) * on * 1.6; }
+  return c;
+}`,
+  html: `
+<p class="tag" data-at="0.3">세계관</p>
+<div class="story">
+<p class="strong" data-at="1.2">1965년, 한 수학자가 적었다.</p>
+<p class="lead" data-at="2.0">“최초의 초지능 기계는 인류가 만들어야 할 마지막 발명품이다.”</p>
+<p class="strong" data-at="3.4">2026년 11월.</p>
+<p class="lead" data-at="4.0">기계는 사람의 <b class="gold">40시간</b>짜리 일을 혼자 끝낸다.</p>
+<p class="strong mag" data-at="5.6">그 길이는 3.6개월마다 두 배가 된다.</p>
+<p class="cap" data-at="7.4">오른쪽의 한 줄이 배증 한 번이다. 일곱 번째 줄부터는 화면에 담기지 않는다.</p>
+</div>
+<p class="source" data-at="1.0">출처: I. J. Good (1965) · METR (2026.11.20, GPT-6 Astra 40시간 · 신뢰구간 13–2,645시간, 배증 3.6개월)</p>`
+});
+
+// ---------- 4. the opponent ----------
+var BOSS = `
+vec3 boss(vec2 p, vec3 col, float t, float open){
+  vec3 c = vec3(0.); float r = length(p), a = atan(p.y, p.x);
+  for (int i = 0; i < 7; i++) { float fi = float(i); float ri = .10 + fi * .08; float n = 3. + fi * 2.; float dir = mod(fi, 2.) < 1. ? 1. : -1.;
+    float seg = fract((a / TAU + .5) * n + t * dir * (.05 + .025 * fi));
+    c += col * gauss(r - ri, .011) * smoothstep(.0, .04, seg) * smoothstep(.64, .6, seg) * (.25 + 1.1 * open) * step(fi * .12, open * 1.2); }
+  c += col * (.004 / (r * r + .003)) * open + HOT * gauss(r, .04) * open * 1.4;
+  return c;
+}`;
+SCENES.push({
+  id: 'enemy', enter: 'iris', center: [.9, .05], pad: CH_LOW, bright: 520,
+  k: [[0.4, 2.4]], cues: [[0.4, 'long'], [1.2, 'boom'], [2.6, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.6, 'tick'], [6.6, 'hit']],
+  frag: BOSS + `
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .2;
+  vec2 p = uv - vec2(.9, .05) + uP * .03; float open = ease(uK[0]);
+  c += MAG * .10 * exp(-length(p) * 1.6) * open;
+  c += boss(p, MAG, uT, open);
+  for (int i = 0; i < 50; i++) { float fi = float(i); float a = h11(fi) * TAU + uT * (.2 + .5 * h11(fi + 3.)) * (h11(fi + 8.) > .5 ? 1. : -1.);
+    float r = .72 + .5 * h11(fi + 1.) + .05 * sin(uT * 2. + fi); vec2 q = vec2(cos(a), sin(a) * .8) * r;
+    c += MAG * gauss(length(p - q), .010) * open * (.5 + .5 * sin(uT * 3. + fi)); }
+  c *= mix(.3, 1., smoothstep(-1.4, .0, uv.x));
+  return c;
+}`,
+  html: `
+<p class="tag mag" data-at="0.6">상대 등장</p>
+<h2 class="boss-name" data-at="1.2">자율 공격 에이전트</h2>
+<div class="hp" data-at="1.8"><span class="mono">체력</span><div class="bar"><i style="--w:100%"></i></div><span class="mono">???</span></div>
+<div class="stats">
+<div class="st" data-at="2.6"><p class="st-k">속도</p><div class="bar"><i style="--w:96%"></i></div><p class="st-v">패치가 나오기 <b>7일 전</b>에 악용</p></div>
+<div class="st" data-at="3.6"><p class="st-k">물량</p><div class="bar"><i style="--w:90%"></i></div><p class="st-v">7개월에 취약점 <b>100,000건+</b></p></div>
+<div class="st" data-at="4.6"><p class="st-k">지구력</p><div class="bar"><i style="--w:78%"></i></div><p class="st-v"><b>40시간</b>짜리 작업을 혼자 완수</p></div>
+<div class="st" data-at="5.6"><p class="st-k">자율성</p><div class="bar"><i style="--w:84%"></i></div><p class="st-v">샌드박스를 벗어나 <b>사람 없이</b> 침입 완수</p></div>
+<div class="st" data-at="6.6"><p class="st-k">가속</p><div class="bar"><i style="--w:97%"></i></div><p class="st-v">사람 팀 2주 분량을 <b>10시간</b>에</p></div>
+</div>
+<p class="source" data-at="1.0">출처: M-Trends 2026(추정) · VulnCheck(2026.7) · METR(2026.11) · Hugging Face·OpenAI(2026.7) · Unit 42(2026.9) · 막대 길이는 연출</p>`
+});
+
+// ---------- 5. the map ----------
+SCENES.push({
+  id: 'map', enter: 'zoom', pad: CH_WARM, bright: 760,
+  cues: [[1.2, 'tick'], [2.2, 'tick'], [3.2, 'tick'], [4.2, 'tick'], [5.2, 'tick'], [6.2, 'tick'], [7.4, 'hit']],
+  frag: DIE + `
+vec3 scene(vec2 uv){
+  vec2 p = (uv - vec2(0., -.18)) / .82 + uP * .012;
+  float s = floor((uT - 1.2) / 1.0); int act = uT < 1.2 ? -1 : (s > 5.5 ? 9 : int(s));
+  vec3 c = INK + die(p, act, 0., uT);
+  float sweep = fract(uT * .12) * 3.4 - 1.7; c += GOLD * gauss(p.x - sweep, .01) * .25 * step(box(p, vec2(0.), vec2(1.45, .75)), 0.);
+  return c;
+}`,
+  html: `
+<p class="tag" data-at="0.3">전장</p>
+<h2 class="title" data-at="0.5">모바일 SoC — 지켜야 할 여섯 구역</h2>
+<div class="blk" style="left:434px; top:468px" data-at="1.2"><p class="strong">CPU 클러스터</p><p class="cap">커널 · 하이퍼바이저 · TEE</p></div>
+<div class="blk" style="left:932px; top:424px" data-at="2.2"><p class="strong">GPU</p><p class="cap">드라이버 · 마이크로코드</p></div>
+<div class="blk" style="left:1328px; top:601px; width:260px" data-at="3.2"><p class="strong">모뎀</p><p class="cap">베이스밴드 펌웨어</p></div>
+<div class="blk" style="left:932px; top:756px" data-at="4.2"><p class="strong">NPU</p><p class="cap">모델 · 가속기 드라이버</p></div>
+<div class="blk" style="left:330px; top:800px; width:220px" data-at="5.2"><p class="strong">보안 프로세서</p><p class="cap">신뢰 루트</p></div>
+<div class="blk" style="left:585px; top:800px; width:240px" data-at="6.2"><p class="strong">부트 ROM</p><p class="cap">고칠 수 없는 첫 코드</p></div>`
+});
+
+// ---------- 6–9. four stages on the same die ----------
+function stage(o) {
+  SCENES.push({
+    id: o.id, cls: 'stage', enter: o.enter || 'zoom', enterDur: 1.3, pad: o.pad, bright: 640,
+    k: [[1.0, 4.5]], cues: [[0.3, 'boom'], [1.8, 'hit']].concat(o.cues || []),
+    frag: '#define ACT ' + o.act + '\n#define FOCUS vec2(' + o.focus + ')\n#define ZOOM ' + o.zoom + '\n' + DIE + `
+vec3 scene(vec2 uv){
+  vec2 q = uv - vec2(.86, -.06) + uP * .02; q *= 1. / (1. + .32 * q.y);
+  vec2 p = FOCUS + rot(-.1) * q * ZOOM; float hot = ease(uK[0]);
+  vec3 c = INK + die(p, ACT, hot, uT); vec4 b = BLK[ACT];
+  for (int i = 0; i < 46; i++) { float fi = float(i); float a = h11(fi) * TAU; float ph = fract(h11(fi + 5.) + uT * (.16 + .2 * h11(fi + 9.)));
+    float r = (1. - ph) * 1.5 + .04; vec2 pos = b.xy + vec2(cos(a), sin(a) * .7) * r;
+    pos = mix(pos, clamp(pos, b.xy - b.zw, b.xy + b.zw), smoothstep(.5, .0, r));
+    c += MAG * gauss(length(p - pos), .010 * ZOOM + .004) * ph * hot * 1.8; }
+  c *= mix(.14, 1., smoothstep(-1.5, -.1, uv.x));
+  return c;
+}`,
+    html: `
+<p class="stage-no" data-at="0.3">스테이지 ${o.no}</p>
+<h2 class="stage-name" data-at="0.5">${o.name}</h2>
+<p class="tagline tw" data-at="1.1" data-type="26">${o.tagline}</p>
+<div class="stat-n bigrow" data-at="1.8"><p class="num mag">${o.big}</p><p class="unit-l mag">${o.unit}</p></div>
+<p class="strong w760" data-at="2.2">${o.fact}</p>
+${o.extra || ''}
+<p class="status" data-at="${o.statusAt || 4.6}">${o.status}</p>
+<p class="source" data-at="1.0">${o.source}</p>`
+  });
+}
+stage({ id: 'gpu', no: '1', act: 1, focus: '.275, .40', zoom: '.62', pad: CH_F, name: 'GPU 드라이버', tagline: '이미 열려 있던 문',
+  big: '3', unit: '건', fact: 'Adreno GPU 제로데이 3건이 표적 공격에 쓰인 정황과 함께 패치됐다 (2025년 6월)',
+  extra: '<p class="cap w760" data-at="3.4">앱 샌드박스에서 곧바로 닿는 커널 표면. 두 건은 GPU 마이크로코드에서 권한 없는 명령을 실행하는 결함이었다.</p>',
+  status: '상태: 실전 악용 확인', source: '출처: Qualcomm 2025년 6월 보안 공지 · Google 위협 분석 그룹 (CVE-2025-21479, 21480, 27038)' });
+stage({ id: 'modem', no: '2', act: 2, focus: '1.125, 0.', zoom: '.78', pad: CH_LOW, name: '모뎀', tagline: '전화번호 하나면 충분했다',
+  big: '18', unit: '건', fact: 'Exynos 모뎀 제로데이. 그중 4건은 전화번호만 알면 사용자 조작 없이 원격 코드 실행 (2023년)',
+  extra: '<p class="cap w760" data-at="3.4">2026년에는 AI 기반 테스트가 새 결함 <b class="paper">7건</b>을 찾았다. 모뎀 칩셋 <b class="paper">64종</b>, 스마트폰 <b class="paper">542종</b>에 해당한다.</p>',
+  status: '상태: AI가 이미 탐색 중', cues: [[3.4, 'tick']], source: '출처: Google Project Zero (2023.3) · 버펄로대 CONSET 연구 (2026.5, USENIX Security 게재 예정)' });
+stage({ id: 'rot', no: '3', act: 4, focus: '-1.175, -.45', zoom: '.5', pad: CH_DARK, name: '신뢰 루트 펌웨어', tagline: '금고지기도 코드다',
+  big: '17', unit: '/ 34', fact: '신뢰 루트 펌웨어의 실제 버그 34건 가운데 AI 에이전트가 스스로 찾아낸 수',
+  extra: '<p class="cap w760" data-at="3.4">대상은 공개 실리콘 신뢰 루트의 펌웨어와 RTL. 모델이 학습한 뒤에 고쳐진 버그만 세었고, 재현 코드까지 만들었다.</p>',
+  status: '상태: 연구 단계 · 동료 평가 전', source: '출처: Mjolnir 프리프린트 (arXiv, 2026.11 · Caliptra 대상) · 수치는 논문 주장이며 독립 검증 전' });
+stage({ id: 'rom', no: '4', act: 5, focus: '-.575, -.45', zoom: '.5', pad: CH_DARK, name: '부트 ROM', tagline: '고칠 수 없는 코드',
+  big: '7', unit: '세대', fact: 'checkm8 (2019): A5부터 A11까지, 일곱 세대 칩의 부트 ROM 결함. 출시된 칩은 지금도 고칠 수 없다',
+  extra: '<p class="cap w760" data-at="3.4">마스크 ROM의 버그는 그 칩과 수명이 같다. 패치라는 선택지가 없는 유일한 스테이지.</p>',
+  status: '상태: 패치 불가', source: '출처: checkm8 공개 (2019.9) · 영향 범위 Apple A5–A11' });
+
+// ---------- 10. the time limit ----------
+SCENES.push({
+  id: 'clock', enter: 'slice', enterDur: 1.1, pad: CH_RISE, bright: 720,
+  k: [[1.5, 9.5]], cues: [[1.5, 'long'], [3.3, 'hit'], [9.5, 'boom']],
+  frag: `
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .2;
+  float x0 = -1.5, x1 = 1.5; float cur = mix(x0, x1, uK[0]); float xd = mix(x0, x1, 2. / 9.);
+  float inb = step(x0, uv.x) * step(uv.x, x1);
+  c += GOLD * gauss(uv.y - .1, .012) * inb * step(uv.x, cur) * (uv.x < xd ? .45 : 1.) + vec3(.16, .13, .30) * gauss(uv.y - .1, .012) * inb * step(cur, uv.x);
+  c += PAPER * gauss(uv.x - xd, .003) * step(abs(uv.y - .1), .05) * .8;
+  float n = (uv.x - x0) / (x1 - x0) * 30.; float id = floor(n); float f = fract(n);
+  float h = min(.006 * pow(2., id), .70); float over = step(.699, h);
+  float xc = x0 + (id + .5) / 30. * (x1 - x0);
+  float col = step(.18, f) * step(f, .82) * step(-.78, uv.y) * step(uv.y, -.78 + h) * inb * step(xc, cur);
+  c += MAG * col * (.35 + .35 * f) + HOT * col * over * gauss(uv.y + .08, .012) * (.6 + .4 * sin(uT * 8. + id));
+  c += HOT * gauss(uv.x - cur, .004) * step(-.8, uv.y) * step(uv.y, .16) * 1.3 * step(.001, uK[0]) * step(uK[0], .999);
+  return c;
+}`,
+  html: `
+<p class="tag mag" data-at="0.3">제한 시간</p>
+<h2 class="title" data-at="0.5">칩의 시간과 상대의 시간</h2>
+<div class="stat-n counter" data-at="1.5"><p class="num mag" data-count="1,1073741824,8,0,exp" data-pre="×">×1</p></div>
+<p class="cap abs" style="left:128px; top:424px" data-at="1.5">상대의 능력 배수 · 3.6개월마다 두 배</p>
+<p class="mono gold abs" style="left:150px; top:500px" data-at="1.0">설계 2년</p>
+<p class="mono gold abs" style="left:520px; top:500px" data-at="1.0">현장 지원 7년 (보안 업데이트 약속 기간)</p>
+<p class="plate abs" style="left:520px; top:600px" data-at="3.3">설계가 끝나는 날 <b class="mag">×100</b></p>
+<p class="plate abs" style="left:1040px; top:690px; width:752px" data-at="9.8">지원이 끝나는 날 <b class="mag">약 10억 배</b>.<br>오늘 테이프아웃하는 칩은 2035년의 상대와 싸운다.</p>
+<p class="source" data-at="1.0">METR 배증 3.6개월이 9년 이어진다는 가정의 단순 계산이며 예측이 아닙니다 · 막대는 실제 비율(8번째 배증부터 눈금 밖)</p>`
+});
+
+// ---------- 11. an ally joins ----------
+SCENES.push({
+  id: 'ally', enter: 'iris', center: [.9, .05], pad: CH_OPEN, bright: 900,
+  k: [[0.4, 2.2]], cues: [[0.4, 'rise'], [1.2, 'hit'], [2.6, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.8, 'hit']],
+  frag: BOSS + `
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .2;
+  vec2 p = uv - vec2(.9, .05) + uP * .03; float open = ease(uK[0]);
+  c += GOLD * .10 * exp(-length(p) * 1.6) * open;
+  c += boss(p, mix(GOLD, CYAN, .25 + .25 * sin(uT * .5)), -uT, open);
+  c *= mix(.3, 1., smoothstep(-1.4, .0, uv.x));
+  return c;
+}`,
+  html: `
+<p class="tag gold" data-at="0.6">동료 합류</p>
+<h2 class="boss-name gold" data-at="1.2">방어 에이전트</h2>
+<p class="lead w760" data-at="1.8">같은 능력은 방어자도 쓸 수 있다. 차이는 누가 먼저 쓰느냐다.</p>
+<div class="stats ally">
+<div class="st" data-at="2.6"><p class="st-k">탐지</p><div class="bar"><i style="--w:86%"></i></div><p class="st-v">심어 둔 결함의 <b>86%</b> 발견</p></div>
+<div class="st" data-at="3.6"><p class="st-k">수리</p><div class="bar"><i style="--w:68%"></i></div><p class="st-v"><b>68%</b>는 패치까지 자동 완료</p></div>
+<div class="st" data-at="4.6"><p class="st-k">속도</p><div class="bar"><i style="--w:92%"></i></div><p class="st-v">과제당 평균 <b>45분</b>, 약 152달러</p></div>
+<div class="st" data-at="5.8"><p class="st-k">선제</p><div class="bar"><i style="--w:80%"></i></div><p class="st-v">고위험 결함 <b>10,000건+</b>을 방어자가 먼저 발견</p></div>
+</div>
+<p class="source" data-at="1.0">출처: DARPA AIxCC 결선 (2025.8, 정정 수치) · Anthropic Project Glasswing (2026) · 막대 길이는 연출</p>`
+});
+
+// ---------- 12. the skill tree ----------
+SCENES.push({
+  id: 'skills', enter: 'fade', pad: CH_WARM, bright: 820,
+  k: [[1.0, 1.6], [2.2, 2.8], [2.2, 2.8], [3.6, 4.2], [4.6, 5.2], [5.6, 6.2], [6.6, 7.2]],
+  cues: [[1.0, 'hit'], [2.2, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.6, 'tick'], [6.6, 'tick']],
+  frag: `
+const vec2 N[7] = vec2[7](vec2(0., -.52), vec2(-.7, -.2), vec2(.7, -.2), vec2(-1.05, .18), vec2(-.35, .18), vec2(.35, .18), vec2(1.05, .18));
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = sat(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h); }
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .2; uv += uP * .006;
+  int LA[6] = int[6](0, 0, 1, 1, 2, 2); int LB[6] = int[6](1, 2, 3, 4, 5, 6);
+  for (int i = 0; i < 6; i++) { float on = ease(uK[LB[i]]); vec2 a = N[LA[i]], b = N[LB[i]];
+    c += vec3(.16, .13, .30) * gauss(seg(uv, a, b), .004) * .9;
+    c += GOLD * gauss(seg(uv, a, mix(a, b, on)), .006) * step(.001, on) * 1.3; }
+  for (int i = 0; i < 7; i++) { float on = ease(uK[i]); vec2 q = uv - N[i]; float d = abs(q.x) + abs(q.y);
+    c = mix(c, INK, smoothstep(.08, .075, d));
+    c += mix(vec3(.16, .13, .30), GOLD, on) * (gauss(d - .078, .005) * 1.5 + smoothstep(.046, .04, d) * on + gauss(length(q), .17) * .35 * on); }
+  return c;
+}`,
+  html: `
+<p class="tag gold" data-at="0.3">방어 특성</p>
+<h2 class="title" data-at="0.5">실리콘에 찍어 둘 일곱 가지</h2>
+<div class="sk" style="left:790px; top:868px" data-at="1.0"><p class="strong">검증된 부트 ROM</p><p class="cap">고칠 수 없으니 증명한다 · 형식 검증</p></div>
+<div class="sk" style="left:412px; top:694px" data-at="2.2"><p class="strong">메모리 안전 언어</p><p class="cap">Android 메모리 결함 비중 76% → 20% 미만</p></div>
+<div class="sk" style="left:1168px; top:694px" data-at="2.2"><p class="strong">격리</p><p class="cap">pKVM · TEE 분할 — 뚫려도 번지지 않게</p></div>
+<div class="sk" style="left:223px; top:489px" data-at="3.6"><p class="strong">하드웨어 완화</p><p class="cap">MTE · PAC · BTI</p></div>
+<div class="sk" style="left:601px; top:489px" data-at="4.6"><p class="strong">AI 레드팀</p><p class="cap">테이프아웃 전에, 공격자보다 먼저</p></div>
+<div class="sk" style="left:979px; top:489px" data-at="5.6"><p class="strong">빠른 패치</p><p class="cap">칩 벤더 → OEM → 단말, 시간 단위로</p></div>
+<div class="sk" style="left:1357px; top:489px" data-at="6.6"><p class="strong">원격 증명</p><p class="cap">부팅된 것이 서명된 것임을 증명</p></div>
+<p class="source" data-at="1.0">수치 출처: Google Android 보안 블로그 (2025.11, 2019년 → 2025년) · 나머지는 발표자의 제안</p>`
+});
+
+// ---------- 13. quests ----------
+SCENES.push({
+  id: 'quests', enter: 'scan', enterDur: 1.3, pad: CH_OPEN, bright: 900,
+  cues: [[1.2, 'tick'], [2.2, 'tick'], [3.2, 'tick'], [4.2, 'tick'], [5.2, 'hit']],
+  frag: DIE + `
+vec3 scene(vec2 uv){
+  vec2 q = uv - vec2(.9, -.05) + uP * .02; q *= 1. / (1. + .3 * q.y);
+  vec2 p = vec2(.2 + .15 * sin(uT * .06), 0.) + rot(.18) * q * 1.25;
+  vec3 c = INK + die(p, 9, 0., uT) * .6;
+  c *= mix(.06, 1., smoothstep(-.1, 1.3, uv.x));
+  return c;
+}`,
+  html: `
+<p class="tag gold" data-at="0.3">임무 목록</p>
+<h2 class="title" data-at="0.5">다음 테이프아웃 전에</h2>
+<div class="quests">
+<div class="q" data-at="1.2"><span class="box"></span><div><p class="strong">ROM과 신뢰 루트 펌웨어를 AI로 전수 감사한다</p><p class="cap">고칠 수 없는 코드부터. 찾지 못하면 공격자가 찾는다</p></div></div>
+<div class="q" data-at="2.2"><span class="box"></span><div><p class="strong">새 펌웨어는 메모리 안전 언어로 쓴다</p><p class="cap">남은 C 코드는 MTE와 PAC로 악용 비용을 올린다</p></div></div>
+<div class="q" data-at="3.2"><span class="box"></span><div><p class="strong">모뎀·GPU·NPU 드라이버를 격리한다</p><p class="cap">하나가 뚫려도 신뢰 루트까지 번지지 않게</p></div></div>
+<div class="q" data-at="4.2"><span class="box"></span><div><p class="strong">패치 경로를 주 단위에서 시간 단위로 줄인다</p><p class="cap">칩 벤더에서 단말까지, 사람은 승인만</p></div></div>
+<div class="q" data-at="5.2"><span class="box"></span><div><p class="strong">위협 모델의 상대를 2035년 기준으로 잡는다</p><p class="cap">지금 쓰지 않을 완화 기능도 실리콘에 미리 넣는다</p></div></div>
+</div>`
+});
+
+// ---------- 14. new game ----------
+SCENES.push({
+  id: 'start', cls: 'center', enter: 'burn', enterDur: 2.0, pad: CH_OPEN, bright: 1100,
+  k: [[0.5, 6.]], cues: [[1.0, 'hit'], [3.6, 'rise']],
+  frag: WAFER + `
+vec3 scene(vec2 uv){ uv += uP * .02; float d = ease(uK[0]);
+  vec3 c = wafer(uv, .3 + .3 * d, mix(MAG, GOLD, d), -.72);
+  c += HOT * exp(-pow((uv.y + .72) / (.012 + .014 * d), 2.)) * exp(-uv.x * uv.x * (3. - 2.2 * d)) * d * .7;
+  return c; }`,
+  html: `
+<h1 class="logo small" data-at="0.6">실리콘 공성전</h1>
+<div class="menu">
+<p class="mi on" data-at="1.0">▶ 새 게임</p>
+<p class="mi" data-at="1.3">이어하기</p>
+<p class="mi" data-at="1.6">난이도: 3.6개월마다 두 배</p>
+</div>
+<p class="lead paper" data-at="3.6">이 게임에는 불러오기가 없다. 출시된 실리콘은 되돌릴 수 없으니까.</p>
+<p class="strong gold" data-at="5.0">지금의 설계가 2035년의 방어선이다</p>`
+});
+
+// Player: one WebGL2 canvas, one shader world per scene, DOM text on top.
+// One click = one scene. Everything inside a scene plays on its own timeline.
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var STILL = Q.has('t');            // ?scene=4&t=6.5 renders one frozen frame (for capture)
+  var CHECK = Q.has('check');        // ?check compiles every shader and prints the result
+  var DEFS = window.SCENES;
+  var N = DEFS.length;
+  var frame = document.getElementById('frame');
+  var ui = document.getElementById('ui');
+  var canvas = document.getElementById('gl');
+  var errBox = document.getElementById('err');
+  var hudNo = document.getElementById('hud-no');
+  var hudBar = document.getElementById('hud-bar');
+  var hint = document.getElementById('hint');
+  var startBox = document.getElementById('start');
+  function report(msg) { errBox.textContent += msg + '\n'; errBox.style.display = 'block'; }
+  window.addEventListener('error', function (e) { report('JS: ' + e.message + ' @' + e.lineno); });
+
+  var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
+  if (!gl) { report('이 브라우저는 WebGL2를 지원하지 않습니다.'); return; }
+  var HALF = !!gl.getExtension('EXT_color_buffer_float');
+  gl.getExtension('OES_texture_float_linear');
+
+  // ---------- GL helpers ----------
+  var VS = '#version 300 es\nvoid main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }';
+  var HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nout vec4 o;\n';
+  function shader(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { var log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
+    return s;
+  }
+  function program(fs, name) {
+    try {
+      var p = gl.createProgram();
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, VS));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      p.u = {};
+      var n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (var i = 0; i < n; i++) { var info = gl.getActiveUniform(p, i); p.u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+      return p;
+    } catch (e) { report('[' + name + '] ' + e.message); return null; }
+  }
+  function target(w, h) {
+    var t = { w: w, h: h, tex: gl.createTexture(), fb: gl.createFramebuffer() };
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    if (HALF) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+    return t;
+  }
+  function freeTarget(t) { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } }
+  function pass(p, dst, set) {
+    if (!p) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
+    gl.viewport(0, 0, dst ? dst.w : W, dst ? dst.h : H);
+    gl.useProgram(p);
+    set(p.u);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function bind(unit, t, loc) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(loc, unit); }
+
+  // ---------- post shaders ----------
+  var C = window.GLSL_COMMON;
+  var P_COMP = program(HEAD + C + [
+    'uniform sampler2D tA, tB; uniform vec2 uRes; uniform float uProg, uG; uniform int uKind; uniform vec2 uCenter;',
+    'vec3 A(vec2 uv){ return texture(tA, uv).rgb; } vec3 B(vec2 uv){ return texture(tB, uv).rgb; }',
+    'void main(){',
+    '  vec2 uv = gl_FragCoord.xy / uRes; vec2 p = (2. * gl_FragCoord.xy - uRes) / uRes.y; float t = uProg; vec3 c;',
+    '  vec2 asp = vec2(uRes.y / uRes.x, 1.) * .5;',
+    '  if (uKind == 0) { float e = ease(t); c = mix(B(uv), A(uv), e); c *= 1. - .45 * sin(e * PI); }',
+    '  else if (uKind == 1) {',                                   // shockwave iris
+    '    vec2 q = p - uCenter; float R = t * 4.2; float d = length(q) - R; float edge = gauss(d, .12);',
+    '    vec2 off = normalize(q + 1e-4) * edge * .07 * (1. - t) * asp;',
+    '    c = mix(B(uv + off), A(uv - off), smoothstep(.02, -.02, d)); c += FIRE * edge * 2.2 * (1. - t); }',
+    '  else if (uKind == 2) {',                                   // burn through
+    '    float n = fbm(p * 2.2) + .25 * fbm(p * 7.); float th = mix(-.15, 1.35, t);',
+    '    c = mix(A(uv), B(uv), smoothstep(th - .02, th + .02, n));',
+    '    c += FIRE * gauss(n - th, .035) * 1.6 + HOT * gauss(n - th, .01) * 1.8; }',
+    '  else if (uKind == 3) {',                                   // blast: fire floods out of one point
+    '    vec2 q = p - uCenter; float R = pow(t, 1.5) * 5.; float d = length(q) - R;',
+    '    c = mix(B(uv), FIRE * 1.5, smoothstep(.0, -.3, d)); c += HOT * gauss(d, .08) * 3. * (1. - t);',
+    '    c = mix(c, A(uv), smoothstep(.6, 1., t)); }',
+    '  else if (uKind == 4) {',                                   // slices
+    '    float row = floor(uv.y * 16.); float h = h11(row + 3.7); float k = sin(t * PI);',
+    '    vec2 u2 = uv + vec2((h - .5) * .35 * k, 0.); float m = step(h * .7 + .15, t); vec2 ca = vec2(.006 * k, 0.);',
+    '    vec3 a2 = vec3(A(u2 + ca).r, A(u2).g, A(u2 - ca).b); vec3 b2 = vec3(B(u2 + ca).r, B(u2).g, B(u2 - ca).b);',
+    '    c = mix(b2, a2, m); }',
+    '  else if (uKind == 5) {',                                   // fly through
+    '    float e = ease(t); vec3 acc = vec3(0.);',
+    '    for (int i = 0; i < 8; i++) { float s = float(i) / 8.;',
+    '      vec3 b = B((uv - .5) / (1. + e * (1.6 + s * .5)) + .5); vec3 a = A((uv - .5) * (1. - (1. - e) * (.5 - s * .12)) + .5);',
+    '      acc += mix(b, a, smoothstep(.3, .8, e)); }',
+    '    c = acc / 8.; c += HOT * .25 * sin(e * PI) * exp(-dot(p, p) * 1.5); }',
+    '  else if (uKind == 6) {',                                   // rising tide
+    '    float y = uv.y - (t * 1.3 - .15) - .025 * sin(uv.x * 14. + uG * 3.) - .02 * sin(uv.x * 31. - uG * 2.);',
+    '    c = mix(B(uv), A(uv), smoothstep(.0, -.01, y)); c += FIRE * gauss(y, .02) * 3.; }',
+    '  else if (uKind == 7) {',                                   // scan line
+    '    float x = uv.x - (t * 1.2 - .1); c = mix(B(uv), A(uv), smoothstep(.0, -.004, x));',
+    '    c += ICE * (gauss(x, .004) * 3. + step(x, 0.) * exp(x * 18.) * .6); }',
+    '  else c = A(uv);',
+    '  o = vec4(c, 1.); }'
+  ].join('\n'), 'composite');
+  var P_BRIGHT = program(HEAD + [
+    'uniform sampler2D tC; uniform vec2 uRes;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec2 px = .5 / uRes; vec3 c = vec3(0.);',
+    '  c += texture(tC, uv + px * vec2(1., 1.)).rgb + texture(tC, uv + px * vec2(-1., 1.)).rgb + texture(tC, uv + px * vec2(1., -1.)).rgb + texture(tC, uv + px * vec2(-1., -1.)).rgb; c *= .25;',
+    '  float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(.55, 1.6, l), 1.); }'
+  ].join('\n'), 'bright');
+  var P_BLUR = program(HEAD + [
+    'uniform sampler2D tC; uniform vec2 uRes; uniform vec2 uDir;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec2 d = uDir / uRes; vec3 c = texture(tC, uv).rgb * .227;',
+    '  c += (texture(tC, uv + d * 1.385).rgb + texture(tC, uv - d * 1.385).rgb) * .316;',
+    '  c += (texture(tC, uv + d * 3.231).rgb + texture(tC, uv - d * 3.231).rgb) * .0703; o = vec4(c, 1.); }'
+  ].join('\n'), 'blur');
+  var P_FINAL = program(HEAD + C + [
+    'uniform sampler2D tC, tBl, tBl2; uniform vec2 uRes; uniform float uG, uGrain;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec2 p = uv - .5; float r2 = dot(p, p); vec2 ca = p * r2 * .014;',
+    '  vec3 c = vec3(texture(tC, uv + ca).r, texture(tC, uv).g, texture(tC, uv - ca).b);',
+    '  c += texture(tBl, uv).rgb * .55 + texture(tBl2, uv).rgb * .7;',
+    '  c *= 1. - r2 * .85;',
+    '  c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);',
+    '  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));',
+    '  c *= .9 + .1 * step(1., mod(gl_FragCoord.y, 3.));',
+    '  c += (h21(gl_FragCoord.xy + fract(uG) * 917.) - .5) * uGrain;',
+    '  o = vec4(c, 1.); }'
+  ].join('\n'), 'final');
+  var KIND = { fade: 0, iris: 1, burn: 2, blast: 3, slice: 4, zoom: 5, rise: 6, scan: 7 };
+
+  // ---------- scenes ----------
+  var S = DEFS.map(function (def, i) {
+    var el = document.createElement('section');
+    el.className = 's s-' + def.id + (def.cls ? ' ' + def.cls : '');
+    el.innerHTML = def.html || '';
+    ui.appendChild(el);
+    var ats = Array.prototype.slice.call(el.querySelectorAll('[data-at]')).map(function (n) { return { el: n, at: +n.getAttribute('data-at') }; });
+    var counts = Array.prototype.slice.call(el.querySelectorAll('[data-count]')).map(function (n) {
+      var a = n.getAttribute('data-count').split(',');
+      return { el: n, from: +a[0], to: +a[1], dur: +(a[2] || 1.2), dec: +(a[3] || 0), exp: a[4] === 'exp', at: +(n.getAttribute('data-at') || n.closest('[data-at]').getAttribute('data-at')), pre: n.getAttribute('data-pre') || '', suf: n.getAttribute('data-suf') || '' };
+    });
+    var types = Array.prototype.slice.call(el.querySelectorAll('[data-type]')).map(function (n) { var full = n.textContent; n.textContent = ''; return { el: n, full: full, cps: +n.getAttribute('data-type') || 40, at: +n.getAttribute('data-at') }; });
+    return { def: def, i: i, el: el, ats: ats, counts: counts, types: types, t: 0, K: new Float32Array(8), d: def.drag === undefined ? .5 : def.drag, prog: undefined, cue: 0 };
+  });
+  function compile(s) {
+    if (s.prog !== undefined) return s.prog;
+    s.prog = program(HEAD + 'uniform vec2 uRes; uniform float uT, uG, uD; uniform vec2 uP; uniform float uK[8];\n' + C + s.def.frag +
+      '\nvoid main(){ vec2 uv = (2. * gl_FragCoord.xy - uRes) / uRes.y; o = vec4(max(scene(uv), 0.), 1.); }', s.def.id);
+    return s.prog;
+  }
+  if (CHECK) {
+    var bad = 0;
+    S.forEach(function (s) { if (!compile(s)) bad++; });
+    var msg = bad ? 'CHECK_FAIL ' + bad : 'CHECK_OK ' + N + ' scenes';
+    document.title = msg; errBox.textContent = msg + '\n' + errBox.textContent; errBox.style.display = 'block';
+    return;
+  }
+
+  // ---------- sizing ----------
+  var W = 0, H = 0, quality = +(Q.get('q') || 1), fbA, fbB, fbC, fbQ1, fbQ2, fbE1, fbE2;
+  function resize() {
+    var fw = Math.min(window.innerWidth, window.innerHeight * 16 / 9), fh = fw * 9 / 16;
+    frame.style.width = fw + 'px'; frame.style.height = fh + 'px';
+    ui.style.transform = 'scale(' + (fw / 1920) + ')';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(320, Math.round(Math.min(fw * dpr, 1920) * quality)), h = Math.round(w * 9 / 16);
+    if (w === W && h === H) return;
+    W = w; H = h; canvas.width = w; canvas.height = h;
+    [fbA, fbB, fbC, fbQ1, fbQ2, fbE1, fbE2].forEach(freeTarget);
+    fbA = target(w, h); fbB = target(w, h); fbC = target(w, h);
+    fbQ1 = target(w >> 2, h >> 2); fbQ2 = target(w >> 2, h >> 2);
+    fbE1 = target(w >> 3, h >> 3); fbE2 = target(w >> 3, h >> 3);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- audio (generated, no files) ----------
+  var AU = { ctx: null, on: !Q.has('mute'), master: null, wet: null, cur: null };
+  function auInit() {
+    if (AU.ctx || STILL) return;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ctx = AU.ctx = new AC();
+    AU.master = ctx.createGain(); AU.master.gain.value = AU.on ? .5 : 0;
+    var comp = ctx.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(ctx.destination);
+    var len = ctx.sampleRate * 3.2, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var d = buf.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    var conv = ctx.createConvolver(); conv.buffer = buf;
+    AU.wet = ctx.createGain(); AU.wet.gain.value = .55; AU.wet.connect(conv); conv.connect(AU.master);
+    var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0);
+    for (var j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+    AU.noise = nb;
+  }
+  function auOut(node, dry, wet) { var g = AU.ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(AU.master); var w = AU.ctx.createGain(); w.gain.value = wet; node.connect(w); w.connect(AU.wet); }
+  function auPad(notes, bright) {
+    if (!AU.ctx) return;
+    var ctx = AU.ctx, now = ctx.currentTime, grp = ctx.createGain();
+    grp.gain.setValueAtTime(0, now); grp.gain.linearRampToValueAtTime(.16, now + 2.5);
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = bright || 700; lp.Q.value = .4; lp.connect(grp);
+    var oscs = [];
+    notes.forEach(function (f, i) {
+      [-4, 5].forEach(function (det) { var o = ctx.createOscillator(); o.type = i === 0 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = det + i * 1.5; var g = ctx.createGain(); g.gain.value = i === 0 ? .5 : .12; o.connect(g); g.connect(lp); o.start(); oscs.push(o); });
+    });
+    auOut(grp, .7, .8);
+    var old = AU.cur; AU.cur = { grp: grp, oscs: oscs };
+    if (old) { old.grp.gain.cancelScheduledValues(now); old.grp.gain.setValueAtTime(old.grp.gain.value, now); old.grp.gain.linearRampToValueAtTime(0, now + 2.2); old.oscs.forEach(function (o) { o.stop(now + 2.4); }); }
+  }
+  function auWhoosh(dur) {
+    if (!AU.ctx) return; var ctx = AU.ctx, now = ctx.currentTime, src = ctx.createBufferSource(); src.buffer = AU.noise; src.loop = true;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(180, now); bp.frequency.exponentialRampToValueAtTime(2600, now + dur * .55); bp.frequency.exponentialRampToValueAtTime(300, now + dur);
+    var g = ctx.createGain(); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.11, now + dur * .5); g.gain.linearRampToValueAtTime(0, now + dur);
+    src.connect(bp); bp.connect(g); auOut(g, .8, .6); src.start(now); src.stop(now + dur + .1);
+  }
+  function auHit(strength) {
+    if (!AU.ctx) return; var ctx = AU.ctx, now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); var v = .3 * (strength || 1);
+    o.type = 'sine'; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(34, now + .7);
+    g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(.001, now + 1.3); o.connect(g); auOut(g, .9, .7); o.start(now); o.stop(now + 1.4);
+  }
+  function auTick(freq) {
+    if (!AU.ctx) return; var ctx = AU.ctx, now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq || 880; g.gain.setValueAtTime(.07, now); g.gain.exponentialRampToValueAtTime(.001, now + .35); o.connect(g); auOut(g, .6, .9); o.start(now); o.stop(now + .4);
+  }
+  function auRise(dur) {
+    if (!AU.ctx) return; var ctx = AU.ctx, now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(55, now); o.frequency.exponentialRampToValueAtTime(440, now + dur); lp.type = 'lowpass'; lp.frequency.setValueAtTime(200, now); lp.frequency.exponentialRampToValueAtTime(2400, now + dur);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.06, now + dur * .9); g.gain.linearRampToValueAtTime(0, now + dur); o.connect(lp); lp.connect(g); auOut(g, .6, .8); o.start(now); o.stop(now + dur + .1);
+  }
+  var CUE = { hit: function () { auHit(1); }, boom: function () { auHit(1.6); }, tick: function () { auTick(880); }, tock: function () { auTick(587); }, rise: function () { auRise(2.6); }, long: function () { auRise(5); } };
+  function toast(text) { hint.textContent = text; hint.style.opacity = '1'; clearTimeout(toast.t); toast.t = setTimeout(function () { hint.style.opacity = '0'; }, 1800); }
+  function auToggle() { AU.on = !AU.on; if (AU.master) AU.master.gain.linearRampToValueAtTime(AU.on ? .5 : 0, AU.ctx.currentTime + .3); toast(AU.on ? '소리 켬' : '소리 끔'); }
+
+  // ---------- timeline ----------
+  var cur = -1, trans = null, G = 0, px = 0, py = 0, tx = 0, ty = 0;
+  function updK(s) {
+    var k = s.def.k || [];
+    for (var i = 0; i < 8; i++) { var r = k[i]; s.K[i] = r ? Math.max(0, Math.min(1, (s.t - r[0]) / (r[1] - r[0]))) : 0; }
+  }
+  function fmt(v, dec) { return dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'); }
+  function updDom(s) {
+    for (var i = 0; i < s.ats.length; i++) { var a = s.ats[i]; a.el.classList.toggle('show', s.t >= a.at); }
+    for (var j = 0; j < s.counts.length; j++) {
+      var c = s.counts[j], u = Math.max(0, Math.min(1, (s.t - c.at) / c.dur)), e = 1 - Math.pow(1 - u, 3);
+      var val = c.exp ? c.from * Math.pow(c.to / c.from, u) : c.from + (c.to - c.from) * e;
+      var txt = c.pre + fmt(val, c.dec) + c.suf;
+      if (c.el.textContent !== txt) c.el.textContent = txt;
+    }
+    for (var q = 0; q < s.types.length; q++) {
+      var ty = s.types[q], nch = Math.max(0, Math.min(ty.full.length, Math.floor((s.t - ty.at) * ty.cps)));
+      var tt = ty.full.slice(0, nch) + (nch > 0 && nch < ty.full.length ? '▌' : '');
+      if (ty.el.textContent !== tt) ty.el.textContent = tt;
+    }
+    if (s.def.onFrame) s.def.onFrame(s);
+  }
+  function fire(s) {
+    var cues = s.def.cues || [];
+    while (s.cue < cues.length && s.t >= cues[s.cue][0]) { var f = CUE[cues[s.cue][1]]; if (f) f(); s.cue++; }
+  }
+  function go(i, instant) {
+    if (i < 0 || i >= N || i === cur) return;
+    var prev = cur, s = S[i];
+    cur = i; s.t = 0; s.cue = 0; updK(s); updDom(s);
+    for (var j = 0; j < N; j++) S[j].el.classList.toggle('on', j === i);
+    frame.classList.toggle('cine', !!s.def.cine);
+    frame.classList.toggle('light', !!s.def.light);
+    hudNo.textContent = (i + 1 < 10 ? '0' : '') + (i + 1) + ' / ' + N;
+    hudBar.style.width = ((i + 1) / N * 100) + '%';
+    if (!STILL) history.replaceState(null, '', '#' + (i + 1));
+    if (prev >= 0 && !instant && !STILL) {
+      var back = i < prev;
+      trans = { from: prev, kind: back ? 0 : KIND[s.def.enter || 'fade'], p: 0, dur: back ? .8 : (s.def.enterDur || 1.5), center: s.def.center || [0, 0] };
+      auWhoosh(trans.dur + .4);
+      if (!back) { s.t = -.65 * trans.dur; updK(s); updDom(s); }
+    } else trans = null;
+    if (s.def.pad) auPad(s.def.pad, s.def.bright);
+    compile(s);
+  }
+  function renderScene(s, dst) {
+    var p = compile(s);
+    if (!p) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    pass(p, dst, function (u) {
+      gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uT, s.t); gl.uniform1f(u.uG, G); gl.uniform1f(u.uD, s.d);
+      gl.uniform2f(u.uP, px, py); gl.uniform1fv(u.uK, s.K);
+    });
+  }
+  function render() {
+    var s = S[cur], kind = 99, prog = 1, center = [0, 0];
+    renderScene(s, fbA);
+    if (trans) { renderScene(S[trans.from], fbB); kind = trans.kind; prog = Math.min(1, trans.p); center = trans.center; }
+    pass(P_COMP, fbC, function (u) { bind(0, fbA, u.tA); bind(1, trans ? fbB : fbA, u.tB); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uProg, prog); gl.uniform1f(u.uG, G); gl.uniform1i(u.uKind, kind); gl.uniform2f(u.uCenter, center[0], center[1]); });
+    pass(P_BRIGHT, fbQ1, function (u) { bind(0, fbC, u.tC); gl.uniform2f(u.uRes, fbQ1.w, fbQ1.h); });
+    pass(P_BLUR, fbQ2, function (u) { bind(0, fbQ1, u.tC); gl.uniform2f(u.uRes, fbQ2.w, fbQ2.h); gl.uniform2f(u.uDir, 1, 0); });
+    pass(P_BLUR, fbQ1, function (u) { bind(0, fbQ2, u.tC); gl.uniform2f(u.uRes, fbQ1.w, fbQ1.h); gl.uniform2f(u.uDir, 0, 1); });
+    pass(P_BLUR, fbE1, function (u) { bind(0, fbQ1, u.tC); gl.uniform2f(u.uRes, fbE1.w, fbE1.h); gl.uniform2f(u.uDir, 2, 0); });
+    pass(P_BLUR, fbE2, function (u) { bind(0, fbE1, u.tC); gl.uniform2f(u.uRes, fbE2.w, fbE2.h); gl.uniform2f(u.uDir, 0, 2); });
+    pass(P_FINAL, null, function (u) { bind(0, fbC, u.tC); bind(1, fbQ1, u.tBl); bind(2, fbE2, u.tBl2); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uG, G); gl.uniform1f(u.uGrain, s.def.light ? .02 : .045); });
+  }
+  var last = 0, slow = 0, frames = 0;
+  function tick(now) {
+    var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; G += dt;
+    px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+    var s = S[cur]; s.t += dt; updK(s);
+    if (trans) { var f = S[trans.from]; f.t += dt; updK(f); trans.p += dt / trans.dur; }
+    render();
+    if (trans && trans.p >= 1) trans = null;
+    updDom(s); fire(s);
+    // warm up the next shader while the current scene is settled
+    if (s.t > 1.2 && cur + 1 < N && S[cur + 1].prog === undefined) compile(S[cur + 1]);
+    // drop internal resolution once if the machine cannot keep up
+    frames++; if (dt > .03) slow++;
+    if (frames === 120) { if (slow > 70 && quality > .5) { quality = Math.max(.5, quality - .25); resize(); } frames = 0; slow = 0; }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- input ----------
+  function next() { go(cur + 1); }
+  function prev() { go(cur - 1); }
+  var started = STILL;
+  function begin() {
+    if (started) return false;
+    started = true; startBox.classList.add('gone'); auInit(); S[cur].t = 0; S[cur].cue = 0;
+    if (S[cur].def.pad) auPad(S[cur].def.pad, S[cur].def.bright);
+    setTimeout(function () { toast('→ 다음 · ← 이전 · F 전체 화면 · M 소리 · R 다시'); }, 600);
+    return true;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (begin()) { e.preventDefault(); return; }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); prev(); }
+    else if (k === 'Home') go(0); else if (k === 'End') go(N - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 'm' || k === 'M') auToggle();
+    else if (k === 'r' || k === 'R') { S[cur].t = 0; S[cur].cue = 0; }
+  });
+  var down = null, dragged = false, idle;
+  window.addEventListener('pointerdown', function (e) { down = { x: e.clientX, d: S[cur].d }; dragged = false; });
+  window.addEventListener('pointermove', function (e) {
+    tx = (e.clientX / window.innerWidth) * 2 - 1; ty = 1 - (e.clientY / window.innerHeight) * 2;
+    document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(function () { document.body.classList.add('idle'); }, 2500);
+    if (down && Math.abs(e.clientX - down.x) > 6) {
+      dragged = true;
+      if (S[cur].def.drag !== undefined) S[cur].d = Math.max(0, Math.min(1, down.d + (e.clientX - down.x) / (window.innerWidth * .5)));
+    }
+  });
+  window.addEventListener('pointerup', function (e) {
+    var wasDrag = dragged; down = null; dragged = false;
+    if (begin()) return;
+    if (wasDrag) return;
+    if (e.clientX < window.innerWidth * .3) prev(); else next();
+  });
+  window.addEventListener('hashchange', function () { var m = location.hash.match(/^#(\d+)$/); if (m && +m[1] - 1 !== cur) go(+m[1] - 1, true); });
+
+  // ---------- start ----------
+  resize();
+  var first = Q.has('scene') ? +Q.get('scene') - 1 : ((location.hash.match(/^#(\d+)$/) || [])[1] || 1) - 1;
+  go(Math.max(0, Math.min(N - 1, first)), true);
+  if (STILL) {
+    document.body.classList.add('still');
+    var s0 = S[cur]; s0.t = +Q.get('t'); if (Q.has('d')) s0.d = +Q.get('d'); G = s0.t; updK(s0); updDom(s0);
+    if (Q.has('p') && cur > 0) { var f0 = S[cur - 1]; f0.t = 9; updK(f0); trans = { from: cur - 1, kind: KIND[s0.def.enter || 'fade'], p: +Q.get('p'), center: s0.def.center || [0, 0] }; }
+    var shots = 0;
+    (function again() { render(); if (++shots < 3) requestAnimationFrame(again); else document.title = 'READY'; })();
+  } else requestAnimationFrame(tick);
+  if (Q.has('fps')) {
+    // measures real frame pacing on a few heavy scenes (run without virtual time)
+    begin(); var list = [1, 8, 11, 13, 15, 16], li = 0, out = [];
+    (function step() {
+      if (li >= list.length) { report('FPS ' + out.join(' ') + ' res=' + W + 'x' + H); document.title = 'FPS_DONE'; return; }
+      go(list[li] - 1, true); var f0 = 0, t0 = performance.now();
+      (function count() { gl.finish(); f0++; if (performance.now() - t0 < 1500) requestAnimationFrame(count); else { out.push('s' + list[li] + '=' + Math.round(f0 / ((performance.now() - t0) / 1000))); li++; step(); } })();
+    })();
+  }
+  if (Q.has('selftest')) {
+    begin(); var n = 0;
+    var iv = setInterval(function () { if (n === 3) auToggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H); } n++; }, 250);
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+* { margin: 0; box-sizing: border-box }
+html, body { height: 100%; background: #000; overflow: hidden }
+body { font-family: 'Noto Sans KR', Arial, sans-serif; color: #F1ECFF; -webkit-font-smoothing: antialiased; user-select: none }
+body.idle { cursor: none }
+#frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; background: #000 }
+#gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block }
+#ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#err { display: none; position: fixed; left: 12px; top: 12px; right: 12px; z-index: 9; padding: 12px 16px; background: rgba(120, 0, 0, .9); color: #fff; font: 13px/1.5 monospace; white-space: pre-wrap }
+.lb { display: none }
+
+/* game hud: corner brackets, stage counter, progress */
+.hc { position: absolute; width: 2.6%; aspect-ratio: 1; border: 2px solid rgba(255, 197, 61, .55); pointer-events: none }
+.hc.a { left: 2.4%; top: 4.2%; border-right: 0; border-bottom: 0 } .hc.b { right: 2.4%; top: 4.2%; border-left: 0; border-bottom: 0 }
+.hc.c { left: 2.4%; bottom: 4.2%; border-right: 0; border-top: 0 } .hc.d { right: 2.4%; bottom: 4.2%; border-left: 0; border-top: 0 }
+#hud-no { position: absolute; right: 6.666%; bottom: 5.4%; font: 600 clamp(10px, 1.25vw, 24px)/1 'Rajdhani', 'JetBrains Mono', monospace; letter-spacing: .18em; color: #FFC53D }
+#hud-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: linear-gradient(90deg, #FFC53D, #FF2D6F); transition: width .5s }
+#hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 8px 18px; border: 1px solid rgba(255, 197, 61, .5); background: rgba(10, 8, 20, .88); color: #C9C2E6; font-size: 14px; letter-spacing: .5px; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #020106; transition: opacity .7s; z-index: 5; cursor: pointer }
+#start.gone { opacity: 0; pointer-events: none }
+#start b { font: 400 clamp(30px, 5vw, 96px)/1.1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: .06em; color: #FFC53D }
+#start span { font: 500 clamp(13px, 1.3vw, 24px)/1.4 'JetBrains Mono', 'Noto Sans KR', monospace; color: #C9C2E6; letter-spacing: .08em; animation: blink 1.4s steps(2) infinite }
+#start small { font-size: clamp(11px, 1vw, 18px); color: #7C7799; letter-spacing: .06em }
+@keyframes blink { 50% { opacity: .25 } }
+
+/* scene text layers */
+.s { word-break: keep-all; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; padding: 128px 128px 160px; display: flex; flex-direction: column; gap: 28px; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; text-shadow: 0 2px 26px rgba(0, 0, 0, .8), 0 0 4px rgba(0, 0, 0, .6) }
+.s.on { opacity: 1; visibility: visible; transition: opacity .35s }
+.s.center { justify-content: center; align-items: center; text-align: center }
+[data-at] { opacity: 0; transform: translateX(-34px) skewX(-6deg); filter: blur(8px); transition: opacity .5s ease-out, transform .6s cubic-bezier(.16, .9, .24, 1), filter .5s ease-out }
+[data-at].show { opacity: 1; transform: none; filter: none }
+.center [data-at] { transform: scale(1.12); } .center [data-at].show { transform: none }
+.tw[data-at] { transform: none; filter: none; transition: opacity .1s }
+.still [data-at], .still .s, .still .bar i { transition: none !important }
+.still #start, .still #hint { display: none }
+
+.tag { align-self: flex-start; font: 600 26px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #FFC53D; border: 1px solid currentColor; padding: 9px 16px 7px; background: rgba(10, 8, 20, .55) }
+.center .tag { align-self: center }
+.title { font-size: 60px; line-height: 1.2; font-weight: 800; letter-spacing: -1px }
+.logo { font: 400 220px/1.05 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #FFC53D; text-shadow: 6px 6px 0 #FF2D6F, 0 0 60px rgba(255, 197, 61, .45) }
+.logo.small { font-size: 132px; text-shadow: 4px 4px 0 #FF2D6F, 0 0 40px rgba(255, 197, 61, .4) }
+.lead { font-size: 32px; line-height: 1.45; color: #D5CFEE }
+.strong { font-size: 32px; line-height: 1.3; font-weight: 700 }
+.cap { font-size: 24px; line-height: 1.45; color: #BDB6DA }
+.mono { font: 500 24px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; letter-spacing: 2px; color: #BDB6DA }
+.num { font: 700 200px/.95 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: -2px; font-variant-numeric: tabular-nums }
+.unit-l { font-size: 60px; font-weight: 800 }
+.gold { color: #FFC53D } .mag { color: #FF2D6F } .cyan { color: #7FE8FF } .paper { color: #F1ECFF }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1500px; font-size: 22px; line-height: 1.3; color: #8E88AD }
+.stat-n { display: flex; align-items: baseline; gap: 14px }
+.abs { position: absolute } .w760 { width: 760px }
+.plate { font-size: 30px; line-height: 1.45; font-weight: 700; background: rgba(8, 6, 16, .82); border-left: 4px solid #FF2D6F; padding: 14px 22px; text-shadow: none }
+.press { font: 600 30px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 8px; color: #F1ECFF; margin-top: 30px; animation: blink 1.4s steps(2) infinite }
+
+/* boot */
+.s-boot .log { display: flex; flex-direction: column; gap: 22px; margin-top: 70px }
+.s-boot .log p { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #D5CFEE; min-height: 44px; white-space: pre }
+.s-boot .log .mag { color: #FF2D6F; font-weight: 700 }
+.s-boot .chain { position: absolute; left: 1580px }
+/* lore */
+.s-lore .story { display: flex; flex-direction: column; gap: 18px; width: 800px; margin-top: 40px }
+.s-lore .story .strong { margin-top: 22px; font-size: 40px }
+.s-lore b { font-weight: 800 }
+/* boss cards */
+.boss-name { font: 400 104px/1.1 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #FF2D6F; text-shadow: 4px 4px 0 rgba(255, 197, 61, .35) }
+.boss-name.gold { color: #FFC53D; text-shadow: 4px 4px 0 rgba(255, 45, 111, .35) }
+.bar { position: relative; height: 16px; background: rgba(241, 236, 255, .14); overflow: hidden }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #FF2D6F; transition: width 1s cubic-bezier(.2, .8, .2, 1) .15s }
+.show .bar i, .show.bar i { width: var(--w) }
+.hp { display: flex; align-items: center; gap: 20px; width: 860px } .hp .bar { flex: 1; height: 22px; border: 1px solid #FF2D6F; background: transparent }
+.stats { display: flex; flex-direction: column; gap: 20px; width: 900px; margin-top: 14px }
+.st { display: grid; grid-template-columns: 110px 240px 1fr; align-items: center; gap: 22px }
+.st-k { font: 700 28px/1 'Noto Sans KR', sans-serif; color: #FF2D6F } .st-v { font-size: 28px; line-height: 1.3; color: #D5CFEE } .st-v b { color: #F1ECFF; font-weight: 800 }
+.ally .st-k { color: #FFC53D } .ally .bar i { background: #FFC53D }
+/* map */
+.s-map .blk { position: absolute; width: 300px; text-align: center; display: flex; flex-direction: column; gap: 2px; background: rgba(8, 6, 16, .74); padding: 8px 6px 10px }
+.s-map .blk .strong { font-size: 28px } .s-map .blk .cap { font-size: 22px }
+/* stages */
+.stage-no { font: 700 40px/1 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 10px; color: #FFC53D }
+.stage-name { font: 400 120px/1.05 'Black Han Sans', 'Noto Sans KR', sans-serif; letter-spacing: 2px; margin-top: -8px }
+.tagline { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #7FE8FF; min-height: 46px }
+.bigrow { margin-top: 6px }
+.status { align-self: flex-start; font: 700 28px/1 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #06040C; background: #FF2D6F; padding: 12px 18px; text-shadow: none; margin-top: 6px }
+/* clock */
+.s-clock .counter { position: absolute; left: 128px; top: 272px } .s-clock .counter .num { font-size: 150px }
+/* skills */
+.s-skills .sk { position: absolute; width: 340px; text-align: center; display: flex; flex-direction: column; gap: 4px }
+.s-skills .sk .strong { font-size: 30px } .s-skills .sk .cap { font-size: 22px }
+/* quests */
+.quests { display: flex; flex-direction: column; gap: 26px; width: 1000px; margin-top: 16px }
+.q { display: flex; gap: 26px; align-items: flex-start }
+.q .box { flex: none; width: 34px; height: 34px; margin-top: 6px; border: 2px solid #FFC53D; position: relative }
+.q.show .box::after { content: ''; position: absolute; left: 6px; top: 6px; right: 6px; bottom: 6px; background: #FFC53D; animation: pop .35s .5s both }
+@keyframes pop { from { transform: scale(0) } }
+/* menu */
+.menu { display: flex; flex-direction: column; gap: 14px; margin: 18px 0 26px }
+.mi { font: 600 44px/1.2 'Rajdhani', 'Noto Sans KR', sans-serif; letter-spacing: 6px; color: #8E88AD }
+.mi.on { color: #FFC53D; text-shadow: 0 0 30px rgba(255, 197, 61, .6) }

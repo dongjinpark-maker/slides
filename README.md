@@ -6,5 +6,6 @@
 |---|---|---|
 | [intelligence-explosion](intelligence-explosion/) | 보안의 미래 — 지능 폭발 (19장, 한국어) | https://dongjinpark-maker.github.io/slides/intelligence-explosion/ |
 | [intelligence-explosion-webgl](intelligence-explosion-webgl/) | 같은 내용의 WebGL판 — 실시간 그래픽, 전환, 소리 (19장면) | https://dongjinpark-maker.github.io/slides/intelligence-explosion-webgl/ |
+| [silicon-siege](silicon-siege/) | 실리콘 공성전 — 모바일 SoC 보안 개발자용, 게임 인트로 형식의 WebGL 발표 (14장면) | https://dongjinpark-maker.github.io/slides/silicon-siege/ |
 
 내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다.
