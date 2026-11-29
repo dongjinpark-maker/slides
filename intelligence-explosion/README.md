@@ -14,7 +14,9 @@ AI 능력이 스스로를 가속하는 시대에 공격과 방어가 어떻게 �
 
 ## 보기
 
-`index.html`을 브라우저로 엽니다. 파일 하나에 모든 슬라이드와 재생기가 들어 있습니다. 글꼴만 Google Fonts에서 받아 오며, 오프라인에서는 시스템 글꼴로 표시됩니다.
+**바로 재생: https://dongjinpark-maker.github.io/slides/intelligence-explosion/**
+
+내려받은 경우에는 `index.html`을 브라우저로 엽니다. 파일 하나에 모든 슬라이드와 재생기가 들어 있습니다. 글꼴만 Google Fonts에서 받아 오며, 오프라인에서는 시스템 글꼴로 표시됩니다.
 
 | 조작 | 키 |
 |---|---|
