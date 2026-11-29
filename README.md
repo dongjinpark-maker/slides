@@ -5,5 +5,6 @@
 | 덱 | 내용 | 재생 |
 |---|---|---|
 | [intelligence-explosion](intelligence-explosion/) | 보안의 미래 — 지능 폭발 (19장, 한국어) | https://dongjinpark-maker.github.io/slides/intelligence-explosion/ |
+| [intelligence-explosion-webgl](intelligence-explosion-webgl/) | 같은 내용의 WebGL판 — 실시간 그래픽, 전환, 소리 (19장면) | https://dongjinpark-maker.github.io/slides/intelligence-explosion-webgl/ |
 
 내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다.
