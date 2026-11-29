@@ -1,0 +1,29 @@
+<section id="act1" class="cine cine-low" data-transition="magic">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="act1-glow" cx="1500" cy="940" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.34"/><stop offset="0.4" stop-color="#FF6B2C" stop-opacity="0.10"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient><linearGradient id="act1-ln" x1="128" y1="0" x2="1792" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0.9"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#act1-glow)"/><path d="M0 900 C 900 900 1500 760 1920 150" fill="none" stroke="url(#act1-ln)" stroke-width="2.5"/><path d="M0 930 C 1000 930 1560 840 1920 420" fill="none" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5"/><path d="M0 950 C 1100 950 1620 900 1920 640" fill="none" stroke="#E9EEF0" stroke-opacity="0.07" stroke-width="1.5"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.x=W*(1-Math.pow(Math.random(),1.7));p.y=init?Math.random()*H:H+10;p.v=.5+Math.random()*1.8;p.s=.8+Math.random()*2;p.o=Math.random()*6.28;p.d=.4+Math.random();p.g=110+Math.floor(Math.random()*90)}
+rs();window.onresize=rs;
+for(i=0;170>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,p,al;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';
+for(i=0;P.length>i;i++){p=P[i];
+p.y-=p.v*S;p.x+=Math.sin(t*p.d+p.o)*.7*S;
+if(-10>p.y){sp(p,false)}
+al=Math.pow(Math.max(0,p.y/H),1.6)*(.6+.4*Math.sin(t*2*p.d+p.o));
+g.fillStyle='rgba(255,'+p.g+',50,'+al+')';g.beginPath();g.arc(p.x,p.y,p.s*S,0,6.2832);g.fill()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="act1-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="12"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#act1-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="spark" style="left:1637px; top:454px"></div>
+<p class="slate tl">보안의 미래 · 지능 폭발</p>
+<p class="slate tr">1막 / 3막</p>
+<p class="eyebrow f" style="--i:3">1막</p>
+<h1 class="hero b" style="--i:5">점화</h1>
+<p class="lead paper a" style="--i:14">AI 능력의 곡선, 그리고 그 곡선을 스스로 꺾는 고리</p>
+</section>

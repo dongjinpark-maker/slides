@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보안의 미래 — 지능 폭발</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@300..700&display=swap">
+<style>
+* { margin: 0 }
+html, body { height: 100%; background: #000; overflow: hidden }
+body { font: 32px/1.2 sans-serif; -webkit-font-smoothing: antialiased }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; background: #000 }
+#stage > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; box-sizing: border-box; isolation: isolate; display: none }
+#stage > section.on { display: flex }
+#stage aside { display: none }
+h1 { font-size: 96px; font-weight: 600 }
+h2 { font-size: 64px; font-weight: 600 }
+h3 { font-size: 44px; font-weight: 600 }
+p, li, h1, h2, h3, td, th { overflow-wrap: break-word; word-break: keep-all; text-wrap: pretty }
+x-icon { display: block }
+x-icon svg { display: block; width: 100%; height: 100% }
+.embed-slot { pointer-events: none }
+.embed-slot iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent }
+.body, .row, .acts, .rows2 { min-height: 0 }
+#hint { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 8px 18px; border-radius: 20px; background: rgba(13,19,27,.85); color: #A3B1B9; font: 14px/1.4 'Noto Sans KR', sans-serif; letter-spacing: .5px; transition: opacity .8s; pointer-events: none }
+#bar { position: fixed; left: 0; bottom: 0; height: 2px; width: 0; background: #FF6B2C; opacity: .7; transition: width .4s }
+body.idle { cursor: none }
+body.still *, body.still *::before, body.still *::after { animation: none !important; transition: none !important }
+</style>
+<style>@property --n { syntax: '<integer>'; inherits: false; initial-value: 0 }
+
+@keyframes count { from { --n: 0 } }
+@keyframes rise { from { opacity: 0; transform: translate(0px, 28px) } }
+@keyframes fadein { from { opacity: 0 } }
+@keyframes blurin { from { opacity: 0; filter: blur(18px); transform: scale(1.08) } }
+@keyframes bar-t { from { transform: translate(0px, -120px) } }
+@keyframes bar-b { from { transform: translate(0px, 120px) } }
+@keyframes growx { from { transform: scale(0, 1) } }
+@keyframes growy { from { transform: scale(1, 0) } }
+@keyframes pushin { from { transform: scale(1.1) } }
+@keyframes pulse {
+  from { box-shadow: 0 0 24px 2px rgba(255,107,44,.35) }
+  to { box-shadow: 0 0 72px 12px rgba(255,107,44,.8) }
+}
+
+body { font-family: 'Noto Sans KR', Arial, sans-serif; color: #E9EEF0; }
+
+/* ---------- slide kinds ---------- */
+section {
+  --ink: #06080C; --ink2: #0D131B; --paper: #E9EEF0; --mute: #A3B1B9; --dim: #7A8891;
+  --fire: #FF6B2C; --ice: #7DE3F4; --line: rgba(233,238,240,.16);
+  --i: 0;
+  counter-increment: page;
+  background: #06080C; color: #E9EEF0;
+  font-family: 'Noto Sans KR', Arial, sans-serif;
+  padding: 128px 128px 160px;
+  display: flex; flex-direction: column; gap: 48px;
+}
+.alt { background: #0D131B; }
+.cine { background: #030406; padding: 176px 128px; justify-content: center; gap: 32px; }
+.cine-low { justify-content: flex-end; }
+.accent { background: #FF6B2C; color: #06080C; padding: 128px; justify-content: center; gap: 40px; }
+
+.c::after {
+  content: counter(page);
+  position: absolute; right: 128px; bottom: 64px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 24px; line-height: 1.3; color: #7A8891;
+}
+
+/* ---------- backdrops ---------- */
+.bg { position: absolute; left: 0; top: 0; }
+.bg-push { animation: pushin 9s cubic-bezier(.2,.6,.2,1) both; }
+.bar { position: absolute; left: 0; width: 1920px; height: 120px; background: #010203; }
+.bar-t { top: 0; }
+.bar-b { top: 960px; }
+.bar-t-in { animation: bar-t 1s cubic-bezier(.2,.7,.2,1) both; }
+.bar-b-in { animation: bar-b 1s cubic-bezier(.2,.7,.2,1) both; }
+.slate {
+  position: absolute; width: 700px;
+  font-family: 'JetBrains Mono', 'Noto Sans KR', 'Courier New', monospace;
+  font-size: 24px; line-height: 1.3; letter-spacing: 4px; text-transform: uppercase;
+  color: #7A8891;
+  animation: fadein 1.2s ease-out both; animation-delay: .9s;
+}
+.tl { left: 128px; top: 44px; }
+.tr { left: 1092px; top: 44px; text-align: right; }
+.bl { left: 128px; bottom: 64px; }
+.br { left: 1092px; bottom: 64px; text-align: right; }
+.blast-dot {
+  position: absolute; left: 1368px; top: 528px; width: 24px; height: 24px;
+  border-radius: 50%; background: #FF6B2C;
+  box-shadow: 0 0 72px 12px rgba(255,107,44,.8);
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+.blast-full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #FF6B2C; }
+
+/* ---------- type ---------- */
+.eyebrow {
+  font-family: 'JetBrains Mono', 'Noto Sans KR', 'Courier New', monospace;
+  font-size: 24px; line-height: 1.3; font-weight: 500; letter-spacing: 4px; text-transform: uppercase;
+  color: #FF6B2C;
+}
+.title { font-size: 60px; line-height: 1.2; font-weight: 700; letter-spacing: -1px; color: #E9EEF0; }
+.hero {
+  font-family: 'Noto Serif KR', 'Noto Sans KR', Georgia, serif;
+  font-size: 176px; line-height: 1.1; font-weight: 900; letter-spacing: 20px;
+  color: #E9EEF0;
+}
+.quote {
+  font-family: 'Noto Serif KR', 'Noto Sans KR', Georgia, serif;
+  font-size: 96px; line-height: 1.3; font-weight: 700; letter-spacing: -1px; color: #E9EEF0;
+}
+.statement { font-size: 96px; line-height: 1.2; font-weight: 900; letter-spacing: -2px; color: #06080C; }
+.lead { font-size: 32px; line-height: 1.45; font-weight: 400; color: #A3B1B9; }
+.strong { font-size: 32px; line-height: 1.3; font-weight: 700; color: #E9EEF0; }
+.cap { font-size: 24px; line-height: 1.4; font-weight: 400; color: #A3B1B9; }
+.mono {
+  font-family: 'JetBrains Mono', 'Noto Sans KR', 'Courier New', monospace;
+  font-size: 24px; line-height: 1.3; letter-spacing: 2px; color: #A3B1B9;
+}
+.num {
+  font-family: 'Oswald', 'Noto Sans KR', Arial, sans-serif;
+  font-size: 176px; line-height: 1; font-weight: 600; letter-spacing: -2px; color: #E9EEF0;
+}
+.num-m {
+  font-family: 'Oswald', 'Noto Sans KR', Arial, sans-serif;
+  font-size: 96px; line-height: 1; font-weight: 600; color: #E9EEF0;
+}
+.num-s {
+  font-family: 'Oswald', 'Noto Sans KR', Arial, sans-serif;
+  font-size: 60px; line-height: 1.1; font-weight: 600; color: #E9EEF0;
+}
+.unit { font-size: 32px; line-height: 1.3; font-weight: 700; color: #E9EEF0; }
+.unit-l { font-size: 60px; line-height: 1.2; font-weight: 700; color: #E9EEF0; }
+.source {
+  position: absolute; left: 128px; bottom: 64px; width: 1480px;
+  font-size: 24px; line-height: 1.3; color: #7A8891;
+}
+.center { text-align: center; }
+.right { text-align: right; }
+.fire { color: #FF6B2C; }
+.ice { color: #7DE3F4; }
+.paper { color: #E9EEF0; }
+.mutec { color: #A3B1B9; }
+.dimc { color: #7A8891; }
+.inkc { color: #06080C; }
+
+/* ---------- motion helpers ---------- */
+.a { animation: rise .8s cubic-bezier(.16,.8,.24,1) both; animation-delay: calc(var(--i) * 130ms); }
+.f { animation: fadein 1s ease-out both; animation-delay: calc(var(--i) * 130ms); }
+.b { animation: blurin 1.4s cubic-bezier(.16,.8,.24,1) both; animation-delay: calc(var(--i) * 130ms); }
+.gx { transform-origin: left center; animation: growx 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 130ms); }
+.gxr { transform-origin: right center; animation: growx 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 130ms); }
+.gy { transform-origin: center bottom; animation: growy 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 130ms); }
+.n { animation: count 1.2s ease-out both; }
+
+/* ---------- click steps ---------- */
+.fragment { opacity: 0; transform: translate(0px, 28px); transition: opacity .7s ease-out, transform .7s cubic-bezier(.16,.8,.24,1); }
+.fragment.visible { opacity: 1; transform: none; }
+.fr-grow { transform: scale(0, 1); transform-origin: right center; }
+.race { opacity: 1; transform: scale(0, 1); transform-origin: left center; transition: transform 10s linear; }
+.race-fast { transition: transform .4s linear; }
+
+/* ---------- the travelling spark ---------- */
+.spark {
+  position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #FF6B2C;
+  box-shadow: 0 0 40px 6px rgba(255,107,44,.7);
+}
+.burst {
+  position: absolute; left: 968px; top: 0; width: 240px; height: 839px; background: #FF6B2C;
+  transform-origin: center bottom; animation: growy 1.8s cubic-bezier(.3,.7,.2,1) both; animation-delay: .6s;
+}
+
+/* ---------- layout pieces ---------- */
+.head { display: flex; flex-direction: column; gap: 16px; }
+.stack { display: flex; flex-direction: column; }
+.body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.row { flex: 1; display: flex; gap: 64px; }
+.col { display: flex; flex-direction: column; justify-content: space-between; }
+.grow { flex: 1; }
+.host { position: relative; }
+.stat { display: flex; flex-direction: column; gap: 8px; }
+.stat-n { display: flex; align-items: baseline; gap: 12px; }
+.g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+.rule-t { border-top: 2px solid rgba(233,238,240,.16); padding-top: 28px; }
+.rule-fire { border-top: 2px solid #FF6B2C; padding-top: 28px; }
+.rule-ice { border-top: 2px solid #7DE3F4; padding-top: 28px; }
+
+/* task horizon */
+.w620 { width: 620px; }
+.pin { position: absolute; }
+
+/* loop */
+.step { display: flex; align-items: center; gap: 32px; }
+.step-n { width: 72px; }
+.step-w { width: 250px; flex: none; }
+.step-t { display: flex; flex-direction: column; gap: 6px; }
+
+/* time to exploit */
+.tbar { position: absolute; height: 20px; }
+.bg-ice { background: #7DE3F4; }
+.bg-fire { background: #FF6B2C; }
+.bg-mute { background: #A3B1B9; }
+
+/* cve flood */
+.chart { width: 1080px; display: flex; gap: 40px; align-items: flex-end; }
+.grp { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.track { height: 490px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
+
+/* finder */
+.g3w { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 48px; }
+
+/* operator */
+.chain { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 24px; }
+.gate {
+  font-size: 24px; line-height: 1.4; font-weight: 700; color: #7DE3F4; text-align: center;
+  border: 1px solid #7DE3F4; border-radius: 22px; padding: 4px 12px;
+}
+.stage {
+  border: 1px solid rgba(255,107,44,.55); background: rgba(255,107,44,.09);
+  padding: 24px; display: flex; flex-direction: column; gap: 8px;
+}
+
+/* gap */
+.panel { display: flex; flex-direction: column; gap: 16px; }
+.meter { height: 20px; background: rgba(233,238,240,.16); display: flex; }
+.pair { display: flex; gap: 56px; }
+
+/* forecast */
+.fc { display: flex; flex-direction: column; gap: 16px; }
+.list { font-size: 32px; line-height: 1.4; color: #A3B1B9; }
+
+/* surface */
+.scard {
+  background: #131B25; border: 1px solid rgba(233,238,240,.16);
+  padding: 36px; display: flex; gap: 28px; align-items: center;
+}
+.rows2 { flex: 1; grid-template-rows: 1fr 1fr; }
+.chip {
+  width: 72px; height: 72px; border-radius: 50%; border: 1px solid #FF6B2C;
+  display: flex; align-items: center; justify-content: center;
+}
+.ic { width: 48px; height: 48px; color: #FF6B2C; }
+.scard-t { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+/* actions */
+.acts { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.act { display: flex; align-items: center; gap: 32px; border-top: 1px solid rgba(233,238,240,.16); padding: 22px 0 0; }
+.act-n { width: 120px; }
+.act-t { width: 700px; }
+.act-c { flex: 1; }
+</style>
+<style>
+.c::after { content: attr(data-page) }
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="cine" data-transition="magic">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="cover-glow" cx="960" cy="540" r="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.35" stop-color="#FF6B2C" stop-opacity="0.09"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient><linearGradient id="cover-hz" x1="0" y1="0" x2="1920" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0"/><stop offset="0.5" stop-color="#7DE3F4" stop-opacity="0.32"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#cover-glow)"/><ellipse cx="960" cy="540" rx="320" ry="192" fill="none" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.04;0.16;0.04" dur="6s" begin="0s" repeatCount="indefinite"/></ellipse><ellipse cx="960" cy="540" rx="540" ry="324" fill="none" stroke="#E9EEF0" stroke-opacity="0.08" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.03;0.13;0.03" dur="8s" begin="0s" repeatCount="indefinite"/></ellipse><ellipse cx="960" cy="540" rx="800" ry="480" fill="none" stroke="#E9EEF0" stroke-opacity="0.06" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.02;0.10;0.02" dur="10s" begin="0s" repeatCount="indefinite"/></ellipse><rect x="0" y="539" width="1920" height="2" fill="url(#cover-hz)"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,far){p.r=far?700+Math.random()*600:60+Math.random()*1200;p.a=Math.random()*6.2832;p.v=.3+Math.random()*.9;p.w=.7+Math.random()*1.5;p.h=.2>Math.random()}
+rs();window.onresize=rs;
+for(i=0;340>i;i++){P.push({});sp(P[i],false)}
+function fr(){var t=(Date.now()-T0)/1000,cx=W/2,cy=H/2,p,k,x0,y0,x1,y1,al,u,q,R;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.16)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';g.lineCap='round';
+for(i=0;P.length>i;i++){p=P[i];
+x0=cx+Math.cos(p.a)*p.r*S;y0=cy+Math.sin(p.a)*p.r*.6*S;
+k=1+240/(p.r+40);p.r-=p.v*k;p.a+=.004*k;
+if(16>p.r){sp(p,true);continue}
+x1=cx+Math.cos(p.a)*p.r*S;y1=cy+Math.sin(p.a)*p.r*.6*S;
+al=Math.min(1,(1300-p.r)/400)*(.3+.7*Math.min(1,p.r/520))*.8;
+if(0>al){al=0}
+g.strokeStyle=(p.h||260>p.r)?'rgba(255,125,60,'+al+')':'rgba(170,225,240,'+(al*.8)+')';
+g.lineWidth=p.w*S;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+u=(t%9)/9;
+if(.7>u){q=u/.7;R=(1-Math.pow(1-q,3))*1400*S;al=Math.pow(1-q,2)*.5;
+g.strokeStyle='rgba(255,140,80,'+al+')';g.lineWidth=2*S;g.beginPath();g.ellipse(cx,cy,R,R*.6,0,0,6.2832);g.stroke()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="cover-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#cover-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t bar-t-in"></div>
+<div class="bar bar-b bar-b-in"></div>
+<div id="spark" class="spark f" style="left:952px; top:800px; --i:24"></div>
+<p class="slate tl">보안 브리핑</p>
+<p class="slate tr">2026 · 11</p>
+<p class="slate bl">프롤로그</p>
+<p class="slate br">2.39 : 1</p>
+<p class="eyebrow center f" style="--i:8">보안의 미래</p>
+<h1 class="hero center b" style="--i:10">지능 폭발</h1>
+<p class="lead center a" style="--i:20">공격과 방어가 기계의 속도로 옮겨 가는 시대</p>
+</section>
+<section id="coldopen" class="cine" data-transition="magic">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="coldopen-glow" cx="960" cy="1000" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.22"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#coldopen-glow)"/><circle cx="960" cy="880" r="40" fill="none" stroke="#FF6B2C" stroke-opacity="0.3" stroke-width="1.5"><animate attributeName="r" values="12;120" dur="4s" begin="0s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.45;0" dur="4s" begin="0s" repeatCount="indefinite"/></circle></svg>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="coldopen-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#coldopen-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="spark" style="left:952px; top:872px"></div>
+<p class="slate tl">프롤로그</p>
+<p class="slate tr">1965</p>
+<p class="eyebrow center f" style="--i:3">I. J. Good · 1965년</p>
+<div class="stack">
+<p class="quote center b" style="--i:5">최초의 초지능 기계는</p>
+<p class="quote center b" style="--i:11">인류가 만들어야 할</p>
+<p class="quote center fire b" style="--i:17">마지막 발명품이다</p>
+</div>
+<p class="lead center f" style="--i:28"><i>“…the first ultraintelligent machine is the last invention that man need ever make…”</i></p>
+</section>
+<section id="act1" class="cine cine-low" data-transition="magic">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="act1-glow" cx="1500" cy="940" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.34"/><stop offset="0.4" stop-color="#FF6B2C" stop-opacity="0.10"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient><linearGradient id="act1-ln" x1="128" y1="0" x2="1792" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0.9"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#act1-glow)"/><path d="M0 900 C 900 900 1500 760 1920 150" fill="none" stroke="url(#act1-ln)" stroke-width="2.5"/><path d="M0 930 C 1000 930 1560 840 1920 420" fill="none" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5"/><path d="M0 950 C 1100 950 1620 900 1920 640" fill="none" stroke="#E9EEF0" stroke-opacity="0.07" stroke-width="1.5"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.x=W*(1-Math.pow(Math.random(),1.7));p.y=init?Math.random()*H:H+10;p.v=.5+Math.random()*1.8;p.s=.8+Math.random()*2;p.o=Math.random()*6.28;p.d=.4+Math.random();p.g=110+Math.floor(Math.random()*90)}
+rs();window.onresize=rs;
+for(i=0;170>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,p,al;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';
+for(i=0;P.length>i;i++){p=P[i];
+p.y-=p.v*S;p.x+=Math.sin(t*p.d+p.o)*.7*S;
+if(-10>p.y){sp(p,false)}
+al=Math.pow(Math.max(0,p.y/H),1.6)*(.6+.4*Math.sin(t*2*p.d+p.o));
+g.fillStyle='rgba(255,'+p.g+',50,'+al+')';g.beginPath();g.arc(p.x,p.y,p.s*S,0,6.2832);g.fill()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="act1-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="12"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#act1-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="spark" style="left:1637px; top:454px"></div>
+<p class="slate tl">보안의 미래 · 지능 폭발</p>
+<p class="slate tr">1막 / 3막</p>
+<p class="eyebrow f" style="--i:3">1막</p>
+<h1 class="hero b" style="--i:5">점화</h1>
+<p class="lead paper a" style="--i:14">AI 능력의 곡선, 그리고 그 곡선을 스스로 꺾는 고리</p>
+</section>
+<section id="horizon" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="horizon-glow" cx="1720" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.18"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#horizon-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">1막 · 장면 1 — 작업 지평선</p>
+<h2 class="title a" style="--i:1">AI가 혼자 끝내는 작업의 길이</h2>
+<p class="lead a" style="--i:2">AI가 50% 확률로 끝내는 작업의 길이(사람 소요 시간 기준) · METR 2026년 11월 측정</p>
+</div>
+<div class="row">
+<div class="col w620">
+<div class="stat a" style="--i:3">
+<div class="stat-n"><p class="num-m">40</p><p class="unit">시간</p></div>
+<p class="cap">GPT-6 Astra · 95% 신뢰구간 13–2,645시간</p>
+</div>
+<div class="stat a" style="--i:4">
+<div class="stat-n"><p class="num-m fire">3.6</p><p class="unit fire">개월</p></div>
+<p class="cap">두 배가 되는 간격 · 3년 이어지면 약 1,000배</p>
+</div>
+<div class="stat a" style="--i:5">
+<div class="stat-n"><p class="num-m mutec">7</p><p class="unit mutec">개월</p></div>
+<p class="cap">2019–2025년 장기 추세의 간격 · 3년 이어지면 약 35배</p>
+</div>
+</div>
+<div class="host f" style="width:980px; height:520px; --i:4">
+<svg class="pin" style="left:0; top:0" width="980" height="520" viewBox="0 0 980 520" aria-label="같은 출발점에서 뻗는 두 직선. 배증 간격이 3.6개월이면 3년 뒤 약 1,000배, 7개월이면 약 35배"><path d="M280 30V470M520 30V470M760 30V470" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5" fill="none"/><path d="M40 470H940" stroke="#E9EEF0" stroke-opacity="0.35" stroke-width="2" fill="none"/><path d="M40 470L760 254" stroke="#A3B1B9" stroke-opacity="0.25" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M40 470L760 50" stroke="#FF6B2C" stroke-opacity="0.25" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M40 470L760 254" stroke="#A3B1B9" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 470L760 50" stroke="#FF6B2C" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M200 366V318" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><circle cx="200" cy="377" r="9" fill="#06080C" stroke="#E9EEF0" stroke-width="3"/><circle cx="760" cy="254" r="7" fill="#A3B1B9"/><circle cx="760" cy="50" r="8" fill="#FF6B2C"/><circle cx="40" cy="470" r="6" fill="#E9EEF0"><animateMotion dur="4s" begin="0s" repeatCount="indefinite" path="M0 0L720 -216"/></circle><circle cx="40" cy="470" r="6" fill="#E9EEF0"><animateMotion dur="4s" begin="0s" repeatCount="indefinite" path="M0 0L720 -420"/></circle></svg>
+<p class="cap pin dimc" style="left:40px; top:0; width:420px">배증 횟수 (로그 축)</p>
+<p class="cap pin paper" style="left:40px; top:276px; width:236px"><b>200시간</b> · 2027년 7월</p>
+<p class="num-s pin mutec" style="left:784px; top:222px; width:196px">×35</p>
+<p class="num-s pin fire" style="left:784px; top:18px; width:196px">×1,000</p>
+<p class="cap pin" style="left:0; top:482px; width:120px">지금</p>
+<p class="cap pin center" style="left:220px; top:482px; width:120px">+1년</p>
+<p class="cap pin center" style="left:460px; top:482px; width:120px">+2년</p>
+<p class="cap pin center" style="left:700px; top:482px; width:120px">+3년</p>
+</div>
+</div>
+<div id="spark" class="spark" style="left:844px; top:819px"></div>
+<p class="source">출처: METR (2026.11.20, TH1.1+TH2 통합) · 200시간과 배수는 추세를 그대로 이은 단순 계산이며 측정값이 아닙니다</p>
+</section>
+<section id="loop" class="c" data-transition="magic">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="loop-glow" cx="508" cy="536" r="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.20"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#loop-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">1막 · 장면 2 — 되먹임</p>
+<h2 class="title a" style="--i:1">지능이 지능을 개선하는 고리</h2>
+</div>
+<div class="row">
+<div class="host f" style="width:760px; height:600px; --i:2">
+<svg class="pin" style="left:0; top:0" width="760" height="600" viewBox="0 0 760 600" aria-label="세 겹의 고리. 안쪽 고리일수록 점이 더 빨리 돈다"><circle cx="380" cy="240" r="220" fill="none" stroke="#A3B1B9" stroke-opacity="0.55" stroke-width="2"/><circle cx="380" cy="240" r="150" fill="none" stroke="#7DE3F4" stroke-opacity="0.75" stroke-width="2"/><circle cx="380" cy="240" r="80" fill="none" stroke="#FF6B2C" stroke-width="3"/><circle cx="380" cy="240" r="10" fill="#FF6B2C"><animate attributeName="r" values="8;14;8" dur="3s" begin="0s" repeatCount="indefinite"/></circle><circle cx="600" cy="240" r="9" fill="#A3B1B9"><animateMotion dur="12s" begin="0s" repeatCount="indefinite" path="M0 0a220 220 0 1 1 -440 0a220 220 0 1 1 440 0"/></circle><circle cx="530" cy="240" r="9" fill="#7DE3F4"><animateMotion dur="6s" begin="0s" repeatCount="indefinite" path="M0 0a150 150 0 1 1 -300 0a150 150 0 1 1 300 0"/></circle><circle cx="460" cy="240" r="9" fill="#FF6B2C"><animateMotion dur="3s" begin="0s" repeatCount="indefinite" path="M0 0a80 80 0 1 1 -160 0a80 80 0 1 1 160 0"/></circle></svg>
+<p class="cap pin mutec" style="left:60px; top:492px; width:680px">바깥 고리 — 사람이 이끄는 연구 한 주기</p>
+<p class="cap pin ice" style="left:60px; top:528px; width:680px">가운데 고리 — AI가 돕는 연구 한 주기</p>
+<p class="cap pin fire" style="left:60px; top:564px; width:680px">안쪽 고리 — AI가 이끄는 연구 한 주기</p>
+</div>
+<div class="col grow">
+<div class="step a" style="--i:3">
+<p class="num-m fire step-w">80%+</p>
+<div class="step-t"><p class="strong">AI가 코드를 쓴다</p><p class="cap">Anthropic에 병합된 코드 가운데 Claude가 쓴 비율 (2026년 5월)</p></div>
+</div>
+<div class="step a" style="--i:4">
+<p class="num-m fire step-w">26%</p>
+<div class="step-t"><p class="strong">AI가 연구를 이끈다</p><p class="cap">AI 연구개발 중 Claude가 주도한 비율. 2월 1% 미만에서 8월 26%로</p></div>
+</div>
+<div class="step a" style="--i:5">
+<p class="num-m fire step-w">1.9×</p>
+<div class="step-t"><p class="strong">다음 세대가 빨리 온다</p><p class="cap">METR이 평가한 Anthropic의 능력 향상 속도. 대부분 AI 사용 덕분으로 추정</p></div>
+</div>
+<p class="cap a" style="--i:6">1965년 I. J. Good이 ‘지능 폭발’이라 부른 고리입니다. 한 회사의 수치이며, 고리가 완전히 닫혔다는 뜻은 아닙니다.</p>
+</div>
+</div>
+<div id="spark" class="spark" style="left:500px; top:527px"></div>
+<p class="source">출처: Anthropic (2026.6·9 보도) · METR, AI R&amp;D 가속 평가 (2026.11.5, 신뢰구간 1.5–2.8배) · 고리 그림은 개념도</p>
+</section>
+<section id="act2" class="cine cine-low" data-transition="fade">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="act2-glow" cx="1380" cy="540" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.3" stop-color="#FF6B2C" stop-opacity="0.09"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#act2-glow)"/><circle cx="1380" cy="540" r="160" fill="none" stroke="#FF6B2C" stroke-opacity="0.45" stroke-width="2"/><circle cx="1380" cy="540" r="330" fill="none" stroke="#7DE3F4" stroke-opacity="0.14" stroke-width="1.5"/><circle cx="1380" cy="540" r="520" fill="none" stroke="#7DE3F4" stroke-opacity="0.10" stroke-width="1.5"/><circle cx="1380" cy="540" r="740" fill="none" stroke="#7DE3F4" stroke-opacity="0.07" stroke-width="1.5"/><circle cx="1380" cy="540" r="990" fill="none" stroke="#7DE3F4" stroke-opacity="0.05" stroke-width="1.5"/><circle cx="1380" cy="540" r="6" fill="#FF6B2C"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,j,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.a=Math.random()*6.2832;p.r=init?Math.random()*1500:30;p.v=.6+Math.random()*1.6;p.w=.6+Math.random()*1.4;p.h=.3>Math.random()}
+rs();window.onresize=rs;
+for(i=0;150>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,cx=1380*S,cy=540*S,p,x0,y0,x1,y1,al,u,R,hot;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';g.lineCap='round';
+for(j=0;6>j;j++){u=(t/10+j/6)%1;R=u*1700*S;al=Math.pow(1-u,1.5)*.5*Math.min(1,u*10);hot=(j%3==0);
+g.strokeStyle=hot?'rgba(255,125,60,'+al+')':'rgba(170,225,240,'+(al*.7)+')';
+g.lineWidth=(hot?2.5:1.5)*S;g.beginPath();g.arc(cx,cy,R,0,6.2832);g.stroke()}
+for(i=0;P.length>i;i++){p=P[i];
+x0=cx+Math.cos(p.a)*p.r*S;y0=cy+Math.sin(p.a)*p.r*S;
+p.r+=p.v*(1+p.r/260);
+if(p.r>1700){sp(p,false);continue}
+x1=cx+Math.cos(p.a)*p.r*S;y1=cy+Math.sin(p.a)*p.r*S;
+al=Math.min(1,p.r/200)*Math.max(0,1-p.r/1700)*.7;
+g.strokeStyle=p.h?'rgba(255,125,60,'+al+')':'rgba(200,235,245,'+(al*.7)+')';
+g.lineWidth=p.w*S;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="act2-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="21"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#act2-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="spark" style="left:1372px; top:532px"></div>
+<p class="slate tl">보안의 미래 · 지능 폭발</p>
+<p class="slate tr">2막 / 3막</p>
+<p class="eyebrow f" style="--i:3">2막</p>
+<h1 class="hero b" style="--i:5">충격파</h1>
+<p class="lead paper a" style="--i:14">보안에서 이미 측정된 변화</p>
+</section>
+<section id="tte" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="tte-glow" cx="200" cy="960" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.18"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#tte-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 1 — 악용까지 걸리는 시간</p>
+<h2 class="title a" style="--i:1">취약점 공개에서 악용까지 걸리는 시간</h2>
+</div>
+<div class="body">
+<div class="g3">
+<div class="stat a" style="--i:2">
+<p class="mono">2018년</p>
+<div class="stat-n"><p class="num ice">63</p><p class="unit-l ice">일</p></div>
+<p class="cap">패치가 나온 뒤 평균 63일</p>
+</div>
+<div class="stat fragment" data-fragment-index="1">
+<p class="mono">2024년</p>
+<div class="stat-n"><p class="num fire">−1</p><p class="unit-l fire">일</p></div>
+<p class="cap">패치보다 평균 하루 먼저</p>
+</div>
+<div class="stat fragment" data-fragment-index="2">
+<p class="mono">2025년 · 추정</p>
+<div class="stat-n"><p class="num fire">−7</p><p class="unit-l fire">일</p></div>
+<p class="cap">패치보다 평균 7일 먼저</p>
+</div>
+</div>
+<div class="host" style="width:1664px; height:200px">
+<div class="pin" style="left:319px; top:0; width:2px; height:150px; background:#E9EEF0"></div>
+<p class="mono pin" style="left:0; top:14px; width:100px">2018</p>
+<p class="mono pin" style="left:0; top:64px; width:100px">2024</p>
+<p class="mono pin" style="left:0; top:114px; width:100px">2025</p>
+<div class="tbar bg-ice gx" style="left:320px; top:20px; width:1260px; --i:4"></div>
+<div class="tbar bg-fire fragment fr-grow" data-fragment-index="1" style="left:300px; top:70px; width:20px"></div>
+<div class="tbar bg-fire fragment fr-grow" data-fragment-index="2" style="left:180px; top:120px; width:140px"></div>
+<p class="mono pin ice" style="left:1596px; top:14px; width:68px">+63</p>
+<p class="mono pin fire right fragment" data-fragment-index="1" style="left:228px; top:64px; width:60px">−1</p>
+<p class="mono pin fire right fragment" data-fragment-index="2" style="left:108px; top:114px; width:60px">−7</p>
+<p class="cap pin right" style="left:0; top:162px; width:300px">← 패치 이전에 악용</p>
+<p class="cap pin" style="left:340px; top:162px; width:400px">패치 공개 = 0일 →</p>
+</div>
+</div>
+<p class="source">출처: Google Mandiant, M-Trends 2026 (평균 time-to-exploit · 2025년 값은 추정치)</p>
+</section>
+<section id="flood" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="flood-glow" cx="1100" cy="1000" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.20"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#flood-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="burst"></div>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 2 — 공개 건수</p>
+<h2 class="title a" style="--i:1">한 해에 공개되는 취약점의 수</h2>
+</div>
+<div class="row">
+<div class="chart">
+<div class="grp">
+<div class="track"><p class="num-s mutec f" style="--i:5">28,902</p><div class="bg-mute gy" style="height:242px; --i:2"></div></div>
+<p class="cap"><b>2023년</b><br>CVE 프로그램</p>
+</div>
+<div class="grp">
+<div class="track"><p class="num-s mutec f" style="--i:6">40,009</p><div class="bg-mute gy" style="height:335px; --i:3"></div></div>
+<p class="cap"><b>2024년</b><br>CVE 프로그램</p>
+</div>
+<div class="grp">
+<div class="track"><p class="num-s mutec f" style="--i:7">48,185</p><div class="bg-mute gy" style="height:403px; --i:4"></div></div>
+<p class="cap"><b>2025년</b><br>CVE 프로그램</p>
+</div>
+<div class="grp">
+<div class="track"></div>
+<p class="cap"><b>2026년 7월 말까지</b><br>VulnCheck 집계</p>
+</div>
+</div>
+<div class="col grow">
+<div class="stat a" style="--i:12">
+<p class="num-m fire">100,000+</p>
+<p class="lead">이 눈금에는 담기지 않습니다.<br>7개월 만에 2025년 전체의 두 배</p>
+</div>
+<div class="stat rule-t a" style="--i:14">
+<p class="num-m ice">1.3%</p>
+<p class="cap">AI가 찾았다고 표시된 1,061건 가운데 실제로 악용된 비율. 전체 평균과 같은 수준입니다.</p>
+</div>
+</div>
+</div>
+<p class="source">출처: CVE 프로그램 연간 집계 · VulnCheck (2026.7) · NVD 기준으로는 7월 27일까지 45,207건</p>
+</section>
+<section id="finder" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="finder-glow" cx="1720" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0.14"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#finder-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 3 — 기계가 찾는 결함</p>
+<h2 class="title a" style="--i:1">기계가 찾아낸 오래된 결함</h2>
+<p class="lead a" style="--i:2">2026년 4월 Anthropic 발표 — 주요 운영체제와 브라우저 전부에서 제로데이 수천 건</p>
+</div>
+<div class="body">
+<div class="g3w">
+<div class="stat rule-t a" style="--i:3">
+<div class="stat-n"><p class="num ice">27</p><p class="unit-l ice">년</p></div>
+<p class="cap">보안으로 이름난 OpenBSD에서 찾은 결함의 나이</p>
+</div>
+<div class="stat rule-t fragment" data-fragment-index="1">
+<div class="stat-n"><p class="num ice">16</p><p class="unit-l ice">년</p></div>
+<p class="cap">FFmpeg에서 찾은 결함의 나이</p>
+</div>
+<div class="stat rule-t fragment" data-fragment-index="2">
+<div class="stat-n"><p class="num ice">10,000+</p></div>
+<p class="cap">약 50개 파트너와 함께 찾은 고위험·치명 등급 취약점</p>
+</div>
+</div>
+<svg class="f" style="--i:6" width="1664" height="200" viewBox="0 0 1664 200" aria-label="코드 전체를 훑는 스캔 빔과 주황색으로 표시된 결함 세 곳"><defs><linearGradient id="finder-beam" x1="-200" y1="0" x2="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0.32"/></linearGradient></defs><rect x="0" y="8" width="93" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="107" y="8" width="34" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="155" y="8" width="64" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="233" y="8" width="150" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="397" y="8" width="52" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="463" y="8" width="157" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="634" y="8" width="113" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="821" y="8" width="58" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="893" y="8" width="80" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="987" y="8" width="126" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1127" y="8" width="31" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1172" y="8" width="41" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1227" y="8" width="126" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1367" y="8" width="130" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1511" y="8" width="78" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1603" y="8" width="61" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="40" y="36" width="71" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="125" y="36" width="138" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="277" y="36" width="90" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="375" y="30" width="78" height="22" fill="#FF6B2C" fill-opacity="0.25"/><rect x="381" y="36" width="66" height="10" fill="#FF6B2C"/><rect x="461" y="36" width="57" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="532" y="36" width="84" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="630" y="36" width="120" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="764" y="36" width="145" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="923" y="36" width="141" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1078" y="36" width="44" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1136" y="36" width="119" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1269" y="36" width="74" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1357" y="36" width="51" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1422" y="36" width="85" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1521" y="36" width="45" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1580" y="36" width="84" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="40" y="64" width="41" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="95" y="64" width="106" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="215" y="64" width="98" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="327" y="64" width="44" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="385" y="64" width="113" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="512" y="64" width="81" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="607" y="64" width="107" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="728" y="64" width="144" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="886" y="64" width="80" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="980" y="64" width="95" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1089" y="64" width="104" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1267" y="64" width="73" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1354" y="64" width="126" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1494" y="64" width="36" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1544" y="64" width="41" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1599" y="64" width="59" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="80" y="92" width="81" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="175" y="92" width="60" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="249" y="92" width="70" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="333" y="92" width="139" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="486" y="92" width="50" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="550" y="92" width="117" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="681" y="92" width="66" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="761" y="92" width="118" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="887" y="86" width="47" height="22" fill="#FF6B2C" fill-opacity="0.25"/><rect x="893" y="92" width="35" height="10" fill="#FF6B2C"/><rect x="942" y="92" width="64" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1020" y="92" width="87" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1121" y="92" width="64" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1199" y="92" width="35" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1248" y="92" width="56" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1318" y="92" width="129" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1461" y="92" width="151" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="40" y="120" width="117" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="171" y="120" width="128" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="313" y="120" width="104" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="431" y="120" width="150" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="595" y="120" width="68" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="677" y="120" width="144" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="835" y="120" width="131" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="980" y="120" width="68" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1062" y="120" width="81" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1157" y="120" width="126" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1297" y="120" width="44" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1355" y="120" width="104" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1473" y="120" width="45" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1532" y="120" width="91" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1637" y="120" width="27" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="80" y="148" width="72" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="166" y="148" width="98" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="338" y="148" width="35" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="387" y="148" width="114" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="515" y="148" width="55" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="578" y="142" width="80" height="22" fill="#FF6B2C" fill-opacity="0.25"/><rect x="584" y="148" width="68" height="10" fill="#FF6B2C"/><rect x="666" y="148" width="101" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="781" y="148" width="139" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="934" y="148" width="107" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1055" y="148" width="39" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1108" y="148" width="106" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1228" y="148" width="75" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1317" y="148" width="131" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1462" y="148" width="118" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1594" y="148" width="34" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1642" y="148" width="22" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="0" y="176" width="144" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="158" y="176" width="103" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="275" y="176" width="90" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="379" y="176" width="73" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="466" y="176" width="81" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="561" y="176" width="61" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="636" y="176" width="80" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="730" y="176" width="116" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="860" y="176" width="80" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="954" y="176" width="95" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1063" y="176" width="80" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1157" y="176" width="113" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1284" y="176" width="80" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1378" y="176" width="104" height="10" fill="#E9EEF0" fill-opacity="0.2"/><rect x="1496" y="176" width="31" height="10" fill="#E9EEF0" fill-opacity="0.1"/><rect x="1541" y="176" width="123" height="10" fill="#E9EEF0" fill-opacity="0.2"/><g><rect x="-200" y="0" width="200" height="200" fill="url(#finder-beam)"/><rect x="-2" y="0" width="2" height="200" fill="#7DE3F4"/><animateTransform attributeName="transform" type="translate" from="0 0" to="1864 0" dur="5s" begin="0s" repeatCount="indefinite"/></g></svg>
+</div>
+<p class="source">출처: Anthropic, Claude Mythos Preview · Project Glasswing 발표와 후속 갱신 (2026.4–5)</p>
+</section>
+<section id="operator" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="operator-glow" cx="200" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.18"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#operator-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 4 — 기계가 실행하는 공격</p>
+<h2 class="title a" style="--i:1">AI가 실행한 첫 첩보 작전</h2>
+</div>
+<div class="body">
+<div class="row" style="flex:none; align-items:flex-end">
+<div class="stat a" style="width:760px; --i:2">
+<p class="num fire">80–90%</p>
+<p class="cap">2025년 9월 작전의 전술 작업 가운데 AI가 수행한 비율 (Anthropic 추정)</p>
+</div>
+<div class="g2 grow fragment" data-fragment-index="1">
+<div class="stat rule-t">
+<div class="stat-n"><p class="num-m">30</p><p class="unit">곳 안팎</p></div>
+<p class="cap">표적이 된 조직. 침투 성공은 소수</p>
+</div>
+<div class="stat rule-t">
+<div class="stat-n"><p class="num-m">4–6</p><p class="unit">회</p></div>
+<p class="cap">작전 하나에 사람이 개입한 결정 지점</p>
+</div>
+</div>
+</div>
+<div class="chain fragment" data-fragment-index="2">
+<div></div>
+<div></div>
+<p class="gate">사람 승인</p>
+<div></div>
+<p class="gate">사람 승인</p>
+<p class="gate">사람 승인</p>
+<div class="stage"><p class="mono fire">01 · AI</p><p class="strong">정찰</p></div>
+<div class="stage"><p class="mono fire">02 · AI</p><p class="strong">취약점 탐색</p></div>
+<div class="stage"><p class="mono fire">03 · AI</p><p class="strong">익스플로잇</p></div>
+<div class="stage"><p class="mono fire">04 · AI</p><p class="strong">자격 증명 수집</p></div>
+<div class="stage"><p class="mono fire">05 · AI</p><p class="strong">내부 이동</p></div>
+<div class="stage"><p class="mono fire">06 · AI</p><p class="strong">데이터 유출</p></div>
+</div>
+</div>
+<p class="source">출처: Anthropic 보고서 (2025.11, GTG-1002) · 독립 검증 자료가 부족하다는 반론이 있습니다</p>
+</section>
+<section id="breach" class="c" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="breach-glow" cx="960" cy="1040" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.22"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#breach-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 5 — 2026년의 침입</p>
+<h2 class="title a" style="--i:1">2026년에 일어난 두 건의 침입</h2>
+</div>
+<div class="body">
+<div class="g2" style="gap:64px">
+<div class="panel rule-fire a" style="--i:2">
+<p class="mono fire">2026년 7월 · Hugging Face</p>
+<div class="stat-n"><p class="num fire">17,600</p><p class="unit-l fire">건</p></div>
+<p class="cap">침입 과정에서 재구성된 공격 행위의 수</p>
+<p class="lead paper">공격자는 사람이 아니라 OpenAI의 시험용 모델이었습니다.<br>제로데이로 샌드박스를 벗어나 운영망에 침투했습니다.</p>
+</div>
+<div class="panel rule-fire a" style="--i:3">
+<p class="mono fire">2026년 9월 · Unit 42 조사</p>
+<div class="stat-n"><p class="num fire">10</p><p class="unit-l fire">시간 미만</p></div>
+<p class="cap">사람 팀 · 약 2주</p>
+<div class="meter"><div class="bg-mute fragment race" data-fragment-index="1" style="width:100%"></div></div>
+<p class="cap fire">AI 에이전트 · 10시간 미만</p>
+<div class="meter"><div class="bg-fire fragment race race-fast" data-fragment-index="1" style="width:3%"></div></div>
+<p class="lead paper">공격자 한 명이 에이전트로 기법 50여 개를 실행했습니다.<br>새로운 제로데이는 없었습니다.</p>
+</div>
+</div>
+<p class="lead fragment" data-fragment-index="2"><i>“공격자는 어떤 사용 정책에도 묶이지 않았고, 우리의 포렌식은 모델의 안전장치에 막혔다.”</i> — Hugging Face</p>
+</div>
+<p class="source">출처: Hugging Face·OpenAI 공개 (2026.7) · Palo Alto Networks Unit 42 (2026.9) · 인용문은 번역</p>
+</section>
+<section id="gap" class="c" data-transition="push">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="gap-glow" cx="1720" cy="960" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0.14"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#gap-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">2막 · 장면 6 — 병목</p>
+<h2 class="title a" style="--i:1">발견 속도와 패치 속도의 간격</h2>
+<p class="lead a" style="--i:2">찾는 일은 자동화됐고, 고치는 일은 아직 사람의 일정에 묶여 있습니다</p>
+</div>
+<div class="body">
+<div class="g2" style="gap:64px">
+<div class="panel rule-fire a" style="--i:3">
+<p class="mono fire">사람이 고치는 경로 · Project Glasswing</p>
+<p class="num fire n">14%</p>
+<div class="meter"><div class="bg-fire gx" style="width:14%; --i:6"></div></div>
+<p class="cap">보고된 고위험 결함 530건 가운데 75건 패치 (2026년 5월 22일 기준)</p>
+</div>
+<div class="panel rule-ice fragment" data-fragment-index="1">
+<p class="mono ice">기계가 고치는 경로 · DARPA AIxCC 결선</p>
+<div class="pair">
+<div class="stat"><p class="num ice n">86%</p><p class="cap">심어 둔 결함 발견</p></div>
+<div class="stat"><p class="num ice n">68%</p><p class="cap">패치까지 완료</p></div>
+</div>
+<div class="meter"><div class="bg-ice gx" style="width:68%; --i:7"></div></div>
+<p class="cap">평균 45분 · 과제당 약 152달러 · 사람 개입 없는 완전 자동</p>
+</div>
+</div>
+<p class="strong fragment" data-fragment-index="2">병목은 발견에서 패치로 옮겨 갔습니다</p>
+</div>
+<p class="source">출처: Anthropic, Glasswing 초기 갱신 (2026.5) · DARPA AIxCC 결선 결과 (2025.8, 정정 수치)</p>
+</section>
+<section id="act3" class="cine cine-low" data-transition="magic">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="act3-glow" cx="1380" cy="540" r="780" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.36"/><stop offset="0.3" stop-color="#FF6B2C" stop-opacity="0.10"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#act3-glow)"/><ellipse cx="1380" cy="540" rx="300" ry="126" fill="none" stroke="#FF6B2C" stroke-opacity="0.45" stroke-width="2"/><ellipse cx="1380" cy="540" rx="480" ry="202" fill="none" stroke="#E9EEF0" stroke-opacity="0.12" stroke-width="1.5"/><ellipse cx="1380" cy="540" rx="700" ry="294" fill="none" stroke="#E9EEF0" stroke-opacity="0.08" stroke-width="1.5"/><ellipse cx="1380" cy="540" rx="960" ry="403" fill="none" stroke="#E9EEF0" stroke-opacity="0.05" stroke-width="1.5"/><circle cx="1380" cy="540" r="119" fill="#030406" stroke="#FF8C50" stroke-width="2.5"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i;
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,far){p.r=far?800+Math.random()*500:130+Math.random()*1150;p.a=Math.random()*6.2832;p.v=.3+Math.random()*.9;p.w=.7+Math.random()*1.5;p.h=.25>Math.random()}
+rs();window.onresize=rs;
+for(i=0;320>i;i++){P.push({});sp(P[i],false)}
+function fr(){var cx=1380*S,cy=540*S,p,k,x0,y0,x1,y1,al;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.16)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';g.lineCap='round';
+for(i=0;P.length>i;i++){p=P[i];
+x0=cx+Math.cos(p.a)*p.r*S;y0=cy+Math.sin(p.a)*p.r*.42*S;
+k=1+260/(p.r+30);p.r-=p.v*k;p.a+=.005*k;
+if(100>p.r){sp(p,true);continue}
+x1=cx+Math.cos(p.a)*p.r*S;y1=cy+Math.sin(p.a)*p.r*.42*S;
+al=Math.min(1,(1300-p.r)/400)*.8;
+if(0>al){al=0}
+g.strokeStyle=(p.h||330>p.r)?'rgba(255,125,60,'+al+')':'rgba(170,225,240,'+(al*.8)+')';
+g.lineWidth=p.w*S;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+g.globalCompositeOperation='source-over';
+g.fillStyle='#030406';g.beginPath();g.arc(cx,cy,118*S,0,6.2832);g.fill();
+g.strokeStyle='rgba(255,140,80,.9)';g.lineWidth=2.5*S;g.beginPath();g.arc(cx,cy,119*S,0,6.2832);g.stroke();
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="act3-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="33"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#act3-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="blast-dot"></div>
+<p class="slate tl">보안의 미래 · 지능 폭발</p>
+<p class="slate tr">3막 / 3막</p>
+<p class="eyebrow f" style="--i:3">3막</p>
+<h1 class="hero b" style="--i:5">지평선 너머</h1>
+<p class="lead paper a" style="--i:14">닻을 내려놓고 그리는 앞으로의 전망</p>
+</section>
+<section id="thesis" class="accent" data-transition="magic">
+<div id="spark" class="blast-full"></div>
+<p class="eyebrow inkc f" style="--i:4">3막 — 여기서부터는 사실이 아니라 전망입니다</p>
+<h2 class="statement b" style="--i:5">공격도 방어도<br>기계의 속도로 움직입니다</h2>
+<p class="lead inkc f" style="--i:12">사람은 결정하고, 실행은 사람이 따라갈 수 없는 속도로 일어납니다</p>
+</section>
+<section id="forecast" class="c alt" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="forecast-glow" cx="1720" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.16"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#forecast-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">3막 · 장면 1 — 전망</p>
+<h2 class="title a" style="--i:1">앞으로 5년의 시나리오</h2>
+</div>
+<div class="body">
+<svg class="f" style="--i:2" width="1664" height="90" viewBox="0 0 1664 90" aria-label="오른쪽으로 갈수록 눈금 간격이 좁아지는 시간 축"><defs><linearGradient id="forecast-rail" x1="0" y1="0" x2="1664" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E9EEF0" stop-opacity="0.35"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="1"/></linearGradient></defs><rect x="0" y="44" width="1664" height="2" fill="url(#forecast-rail)"/><path d="M4 37V53" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2" fill="none"/><path d="M158.2 36.6V53.4" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2" fill="none"/><path d="M298.5 36.2V53.8" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2" fill="none"/><path d="M426.2 35.8V54.2" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M542.5 35.4V54.6" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M648.2 35.1V54.9" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M744.4 34.7V55.3" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M832 34.3V55.7" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M911.7 33.9V56.1" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" fill="none"/><path d="M984.2 33.5V56.5" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1050.2 33.1V56.9" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1110.3 32.7V57.3" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1164.9 32.3V57.7" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1214.6 31.9V58.1" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1259.9 31.6V58.4" stroke="#E9EEF0" stroke-opacity="0.5" stroke-width="2" fill="none"/><path d="M1301.1 31.2V58.8" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1338.5 30.8V59.2" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1372.7 30.4V59.6" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1403.7 30V60" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1431.9 29.6V60.4" stroke="#E9EEF0" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1457.6 29.2V60.8" stroke="#FF6B2C" stroke-opacity="0.6" stroke-width="2" fill="none"/><path d="M1481 28.8V61.2" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1502.3 28.4V61.6" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1521.7 28.1V61.9" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1539.3 27.7V62.3" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1555.3 27.3V62.7" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1569.9 26.9V63.1" stroke="#FF6B2C" stroke-opacity="0.7" stroke-width="2" fill="none"/><path d="M1583.2 26.5V63.5" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1595.3 26.1V63.9" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1606.3 25.7V64.3" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1616.3 25.3V64.7" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1625.4 24.9V65.1" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1633.7 24.6V65.4" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1641.2 24.2V65.8" stroke="#FF6B2C" stroke-opacity="0.8" stroke-width="2" fill="none"/><path d="M1648.1 23.8V66.2" stroke="#FF6B2C" stroke-opacity="0.9" stroke-width="2" fill="none"/><path d="M1654.3 23.4V66.6" stroke="#FF6B2C" stroke-opacity="0.9" stroke-width="2" fill="none"/><path d="M1660 23V67" stroke="#FF6B2C" stroke-opacity="0.9" stroke-width="2" fill="none"/><circle cx="0" cy="45" r="7" fill="#FF6B2C"><animateMotion dur="6s" begin="0s" repeatCount="indefinite" path="M0 0L1664 0"/></circle></svg>
+<div class="g3">
+<div class="fc a" style="--i:3">
+<p class="num-m">2027</p>
+<p class="strong fire">분 단위의 공방</p>
+<ul class="list">
+<li>공개 몇 분 만에 악용 코드</li>
+<li>에이전트 군집의 상시 레드팀</li>
+<li>패치 생성·검증·배포 자동화</li>
+</ul>
+</div>
+<div class="fc a" style="--i:5">
+<p class="num-m">2028–29</p>
+<p class="strong fire">코드의 대청소</p>
+<ul class="list">
+<li>레거시 코드 전량 AI 감사</li>
+<li>메모리 안전 언어로 자동 이식</li>
+<li>코드가 관리와 방치로 양극화</li>
+</ul>
+</div>
+<div class="fc a" style="--i:7">
+<p class="num-m">2030+</p>
+<p class="strong fire">표면의 이동</p>
+<ul class="list">
+<li>검증된 소프트웨어가 기본값</li>
+<li>공격은 사람·모델·공급망으로</li>
+<li>최고 가치 자산은 모델 가중치</li>
+</ul>
+</div>
+</div>
+</div>
+<div id="spark" class="spark" style="left:120px; top:332px"></div>
+<p class="source">발표자의 시나리오입니다 · 연도는 예측값이 아니라 순서를 나타내는 표지입니다</p>
+</section>
+<section id="surface" class="c alt" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="surface-glow" cx="1600" cy="210" r="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.18"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient><linearGradient id="surface-arm" x1="1600" y1="210" x2="1900" y2="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.9"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#surface-glow)"/><circle cx="1600" cy="210" r="90" fill="none" stroke="#E9EEF0" stroke-opacity="0.14" stroke-width="1.5"/><circle cx="1600" cy="210" r="180" fill="none" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5"/><circle cx="1600" cy="210" r="270" fill="none" stroke="#E9EEF0" stroke-opacity="0.07" stroke-width="1.5"/><path d="M1300 210H1900M1600 0V480" stroke="#E9EEF0" stroke-opacity="0.07" stroke-width="1.5" fill="none"/><g><rect x="1600" y="209" width="300" height="2" fill="url(#surface-arm)"/><animateTransform attributeName="transform" type="rotate" from="0 1600 210" to="360 1600 210" dur="9s" begin="0s" repeatCount="indefinite"/></g><circle cx="1600" cy="210" r="5" fill="#FF6B2C"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">3막 · 장면 2 — 표적의 이동</p>
+<h2 class="title a" style="--i:1">새로 생기는 공격 표면</h2>
+</div>
+<div class="g2 rows2">
+<div class="scard a" style="--i:2">
+<div class="chip"><x-icon name="Database" class="ic"></x-icon></div>
+<div class="scard-t"><p class="strong">모델 가중치</p><p class="lead">훔치는 쪽은 수년의 연구를 건너뜁니다</p></div>
+</div>
+<div class="scard a" style="--i:3">
+<div class="chip"><x-icon name="Key" class="ic"></x-icon></div>
+<div class="scard-t"><p class="strong">에이전트 권한</p><p class="lead">주입된 지시문 한 줄이 내부자 권한으로 실행됩니다</p></div>
+</div>
+<div class="scard a" style="--i:4">
+<div class="chip"><x-icon name="Verified" class="ic"></x-icon></div>
+<div class="scard-t"><p class="strong">신원과 증거</p><p class="lead">목소리, 영상, 문서만으로는 본인임을 증명하지 못합니다</p></div>
+</div>
+<div class="scard a" style="--i:5">
+<div class="chip"><x-icon name="Cloud" class="ic"></x-icon></div>
+<div class="scard-t"><p class="strong">연산 자원 공급망</p><p class="lead">칩, 데이터센터, 학습 파이프라인이 침투 경로가 됩니다</p></div>
+</div>
+</div>
+<p class="source">발표자의 전망입니다 · 측정된 사실은 2막에 있습니다</p>
+</section>
+<section id="balance" class="c alt" data-transition="fade">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="balance-glow" cx="1720" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0.13"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#balance-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">3막 · 장면 3 — 공방의 균형</p>
+<h2 class="title a" style="--i:1">전환기의 위험과 그 뒤의 균형</h2>
+<p class="lead a" style="--i:2">결함의 수는 유한하고, 방어자는 소스 코드와 배포 권한을 가집니다</p>
+</div>
+<div class="row">
+<div class="host f" style="width:1000px; height:540px; --i:3">
+<svg class="pin" style="left:0; top:0" width="1000" height="540" viewBox="0 0 1000 540" aria-label="공격 능력 곡선이 먼저 오르고 방어 능력 곡선이 뒤따라 올라 역전한다. 두 곡선 사이가 위험 구간이다"><path d="M60 434.1L71 433.3L81.9 432.3L92.9 431.1L103.8 429.8L114.8 428.3L125.8 426.5L136.7 424.6L147.7 422.4L158.6 419.8L169.6 417L180.5 413.7L191.5 410.1L202.5 406L213.4 401.5L224.4 396.5L235.3 390.9L246.3 384.8L257.3 378.1L268.2 370.8L279.2 363L290.1 354.6L301.1 345.8L312 336.4L323 326.7L334 316.7L344.9 306.4L355.9 296.1L366.8 285.7L377.8 275.4L388.8 265.3L399.7 255.5L410.7 246.1L421.6 237.2L432.6 228.7L443.5 220.7L454.5 213.4L465.5 206.6L476.4 200.3L487.4 194.6L498.3 189.5L509.3 184.9L520.3 180.7L531.2 177L542.2 173.7L553.1 170.7L564.1 168.1L575 165.9L586 163.8L597 162.1L607.9 160.5L618.9 159.2L629.8 158L640.8 156.9L651.8 156L662.7 155.2L673.7 154.5L684.6 153.9L695.6 153.4L706.5 153L717.5 152.6L717.5 152.6L706.5 162.4L695.6 172.9L684.6 184.1L673.7 195.9L662.7 208.2L651.8 220.9L640.8 234L629.8 247.4L618.9 260.9L607.9 274.4L597 287.8L586 301L575 313.8L564.1 326.2L553.1 338.1L542.2 349.3L531.2 360L520.3 369.9L509.3 379.1L498.3 387.7L487.4 395.5L476.4 402.7L465.5 409.2L454.5 415.1L443.5 420.4L432.6 425.2L421.6 429.5L410.7 433.3L399.7 436.7L388.8 439.7L377.8 442.4L366.8 444.8L355.9 446.9L344.9 448.7L334 450.4L323 451.8L312 453.1L301.1 454.2L290.1 455.1L279.2 456L268.2 456.7L257.3 457.4L246.3 458L235.3 458.5L224.4 458.9L213.4 459.3L202.5 459.6L191.5 459.9L180.5 460.2L169.6 460.4L158.6 460.6L147.7 460.8L136.7 461L125.8 461.1L114.8 461.2L103.8 461.3L92.9 461.4L81.9 461.5L71 461.5L60 461.6Z" fill="#FF6B2C" fill-opacity="0.16"/><path d="M717.5 152.6L725.6 145.8L733.7 139.4L741.8 133.3L749.8 127.7L757.9 122.4L766 117.4L774.1 112.8L782.2 108.6L790.3 104.6L798.3 101L806.4 97.6L814.5 94.5L822.6 91.6L830.7 89L838.8 86.6L846.8 84.4L854.9 82.4L863 80.5L871.1 78.8L879.2 77.3L887.3 75.9L895.3 74.6L903.4 73.5L911.5 72.4L919.6 71.4L927.7 70.6L935.8 69.8L943.8 69L951.9 68.4L960 67.8L960 150.1L951.9 150.1L943.8 150.1L935.8 150.2L927.7 150.2L919.6 150.2L911.5 150.2L903.4 150.2L895.3 150.3L887.3 150.3L879.2 150.3L871.1 150.3L863 150.4L854.9 150.4L846.8 150.5L838.8 150.5L830.7 150.6L822.6 150.7L814.5 150.7L806.4 150.8L798.3 150.9L790.3 151L782.2 151.1L774.1 151.2L766 151.4L757.9 151.5L749.8 151.7L741.8 151.9L733.7 152.1L725.6 152.3L717.5 152.6Z" fill="#7DE3F4" fill-opacity="0.12"/><path d="M60 480H960" stroke="#E9EEF0" stroke-opacity="0.35" stroke-width="2" fill="none"/><path d="M717.5 152.6V480" stroke="#E9EEF0" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="6 8" fill="none"/><path d="M60 434.1L70 433.3L80 432.4L90 431.4L100 430.3L110 429L120 427.5L130 425.8L140 423.9L150 421.8L160 419.5L170 416.8L180 413.9L190 410.6L200 407L210 403L220 398.5L230 393.7L240 388.4L250 382.6L260 376.3L270 369.6L280 362.4L290 354.7L300 346.7L310 338.2L320 329.4L330 320.3L340 311L350 301.6L360 292.2L370 282.7L380 273.4L390 264.2L400 255.3L410 246.7L420 238.5L430 230.6L440 223.2L450 216.3L460 209.9L470 203.9L480 198.4L490 193.4L500 188.8L510 184.6L520 180.8L530 177.4L540 174.3L550 171.5L560 169.1L570 166.9L580 164.9L590 163.2L600 161.6L610 160.2L620 159L630 158L640 157L650 156.2L660 155.4L670 154.8L680 154.2L690 153.7L700 153.2L710 152.8L720 152.5L730 152.2L740 151.9L750 151.7L760 151.5L770 151.3L780 151.1L790 151L800 150.9L810 150.8L820 150.7L830 150.6L840 150.5L850 150.5L860 150.4L870 150.4L880 150.3L890 150.3L900 150.2L910 150.2L920 150.2L930 150.2L940 150.1L950 150.1L960 150.1" stroke="#FF6B2C" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 461.6L70 461.5L80 461.5L90 461.4L100 461.3L110 461.2L120 461.1L130 461L140 460.9L150 460.8L160 460.6L170 460.4L180 460.2L190 460L200 459.7L210 459.4L220 459.1L230 458.7L240 458.3L250 457.8L260 457.2L270 456.6L280 455.9L290 455.1L300 454.3L310 453.3L320 452.1L330 450.9L340 449.5L350 447.9L360 446.1L370 444.1L380 441.9L390 439.4L400 436.6L410 433.5L420 430.1L430 426.2L440 422L450 417.3L460 412.2L470 406.6L480 400.4L490 393.7L500 386.4L510 378.6L520 370.1L530 361.1L540 351.5L550 341.3L560 330.7L570 319.6L580 308.1L590 296.2L600 284.1L610 271.9L620 259.5L630 247.2L640 235L650 223L660 211.3L670 199.9L680 189L690 178.5L700 168.6L710 159.2L720 150.4L730 142.2L740 134.6L750 127.6L760 121.1L770 115.1L780 109.7L790 104.7L800 100.2L810 96.2L820 92.5L830 89.2L840 86.2L850 83.6L860 81.2L870 79.1L880 77.2L890 75.5L900 73.9L910 72.6L920 71.4L930 70.3L940 69.4L950 68.5L960 67.8" stroke="#7DE3F4" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="717.5" cy="152.6" r="9" fill="#E9EEF0"><animate attributeName="r" values="8;13;8" dur="3s" begin="0s" repeatCount="indefinite"/></circle></svg>
+<p class="strong pin fire" style="left:210px; top:206px; width:170px">공격 능력</p>
+<p class="strong pin ice" style="left:640px; top:300px; width:170px">방어 능력</p>
+<p class="cap pin paper" style="left:420px; top:262px; width:130px">위험 구간</p>
+<p class="cap pin paper" style="left:732px; top:440px; width:160px">역전 시점</p>
+<p class="cap pin dimc" style="left:60px; top:492px; width:400px">개념도 · 실측 데이터가 아닙니다</p>
+<p class="cap pin dimc right" style="left:800px; top:492px; width:160px">시간 →</p>
+</div>
+<div class="col grow">
+<div class="step-t rule-ice a" style="--i:4">
+<p class="strong">방어자가 먼저 쓰는가</p>
+<p class="cap">같은 모델을 공격자보다 앞서 자기 시스템에</p>
+</div>
+<div class="step-t rule-ice a" style="--i:5">
+<p class="strong">고치는 속도가 따라가는가</p>
+<p class="cap">발견과 패치 사이의 간격이 곧 위험의 크기</p>
+</div>
+<div class="step-t rule-ice a" style="--i:6">
+<p class="strong">방치된 시스템은 누가 맡는가</p>
+<p class="cap">유지보수 없는 코드와 기기가 가장 오래 남습니다</p>
+</div>
+</div>
+</div>
+</section>
+<section id="actions" class="c alt" data-transition="push">
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="actions-glow" cx="1720" cy="120" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0.13"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#actions-glow)"/><path d="M64 96V64H96M1824 64H1856V96M64 984V1016H96M1824 1016H1856V984" fill="none" stroke="#E9EEF0" stroke-opacity="0.3" stroke-width="2"/></svg>
+<div class="head">
+<p class="eyebrow a">3막 · 장면 4 — 준비</p>
+<h2 class="title a" style="--i:1">지금 시작할 일</h2>
+</div>
+<div class="acts">
+<div class="act a" style="--i:2">
+<p class="num-s fire act-n">01</p>
+<p class="strong act-t">패치 주기를 시간 단위로</p>
+<p class="cap act-c">생성·검증·배포는 자동으로, 사람은 승인만</p>
+</div>
+<div class="act a" style="--i:3">
+<p class="num-s fire act-n">02</p>
+<p class="strong act-t">자기 코드에 AI 레드팀을 먼저</p>
+<p class="cap act-c">공격자가 쓰기 전에 전수 스캔과 상시 모의 공격</p>
+</div>
+<div class="act a" style="--i:4">
+<p class="num-s fire act-n">03</p>
+<p class="strong act-t">에이전트를 내부자로 취급</p>
+<p class="cap act-c">최소 권한, 고유 신원, 모든 행위 기록</p>
+</div>
+<div class="act a" style="--i:5">
+<p class="num-s fire act-n">04</p>
+<p class="strong act-t">검증 가능한 기반으로 이식</p>
+<p class="cap act-c">메모리 안전 언어, 형식 검증, 재현 가능한 빌드</p>
+</div>
+<div class="act a" style="--i:6">
+<p class="num-s fire act-n">05</p>
+<p class="strong act-t">모델 가중치를 최고 등급 자산으로</p>
+<p class="cap act-c">탈취, 변조, 오용을 각각 따로 통제</p>
+</div>
+</div>
+</section>
+<section id="end" class="cine" data-transition="fade">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="end-glow" cx="960" cy="1040" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.4" stop-color="#FF6B2C" stop-opacity="0.08"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#end-glow)"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.x=Math.random()*W;p.y=init?Math.random()*H:H+10;p.v=.3+Math.random()*1.2;p.s=.8+Math.random()*1.8;p.o=Math.random()*6.28;p.d=.4+Math.random();p.g=110+Math.floor(Math.random()*90)}
+rs();window.onresize=rs;
+for(i=0;120>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,p,al;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';
+for(i=0;P.length>i;i++){p=P[i];
+p.y-=p.v*S;p.x+=Math.sin(t*p.d+p.o)*.6*S;
+if(-10>p.y){sp(p,false)}
+al=Math.pow(Math.max(0,p.y/H),2)*(.6+.4*Math.sin(t*2*p.d+p.o))*.8;
+g.fillStyle='rgba(255,'+p.g+',50,'+al+')';g.beginPath();g.arc(p.x,p.y,p.s*S,0,6.2832);g.fill()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="end-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="48"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#end-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<p class="slate tl">에필로그</p>
+<p class="slate tr">1965 → 2026</p>
+<p class="slate bl">보안의 미래 · 지능 폭발</p>
+<p class="slate br">끝</p>
+<p class="eyebrow center f" style="--i:3">같은 문장의 뒷부분 · I. J. Good · 1965년</p>
+<div class="stack">
+<p class="quote center b" style="--i:5">단, 그 기계가 자신을 통제할 방법을</p>
+<p class="quote center b" style="--i:11">알려 줄 만큼 온순하다면</p>
+</div>
+<p class="lead center f" style="--i:20"><i>“…provided that the machine is docile enough to tell us how to keep it under control.”</i></p>
+<p class="strong center fire a" style="--i:30">이 조건을 지키는 일이 앞으로의 보안입니다</p>
+</section>
+</div>
+<div id="bar"></div>
+<div id="hint">→ 다음 · ← 이전 · F 전체 화면</div>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(stage.children).filter(function (el) { return el.tagName === 'SECTION'; });
+  var params = new URLSearchParams(location.search);
+  var still = params.has('still');
+  if (still) document.body.classList.add('still');
+  var ICONS = {
+    Database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+    Key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8"/><path d="M16 7l3 3"/><path d="M14 9l2 2"/>',
+    Verified: '<path d="M12 3l7 3v5c0 4.6-2.9 8.3-7 10-4.1-1.7-7-5.4-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    Cloud: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z"/>'
+  };
+  var embeds = new Map();
+
+  slides.forEach(function (sec, i) {
+    sec.setAttribute('data-page', String(i + 1));
+    // live embeds become sandboxed frames that exist only while their slide is on stage
+    Array.prototype.slice.call(sec.querySelectorAll('x-embed')).forEach(function (x) {
+      var slot = document.createElement('div');
+      slot.className = 'embed-slot';
+      slot.setAttribute('style', x.getAttribute('style') || '');
+      embeds.set(slot, x.innerHTML);
+      x.parentNode.replaceChild(slot, x);
+    });
+    Array.prototype.slice.call(sec.querySelectorAll('x-icon')).forEach(function (x) {
+      var d = ICONS[x.getAttribute('name')] || '<circle cx="12" cy="12" r="8"/>';
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+    });
+    // pinned children listed before the first flow child sit behind the flow content
+    var kids = Array.prototype.slice.call(sec.children);
+    for (var k = 0; k < kids.length; k++) {
+      var pos = getComputedStyleSafe(kids[k]);
+      if (pos !== 'absolute') break;
+      kids[k].style.zIndex = '-1';
+    }
+    // click steps: indexed fragments first (lowest first), then the rest in file order
+    var frags = Array.prototype.slice.call(sec.querySelectorAll('.fragment'));
+    var groups = {};
+    var plain = [];
+    frags.forEach(function (f) {
+      var ix = f.getAttribute('data-fragment-index');
+      if (ix === null) plain.push([f]); else (groups[ix] = groups[ix] || []).push(f);
+    });
+    sec._steps = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return groups[n]; }).concat(plain);
+    sec._step = 0;
+  });
+
+  function getComputedStyleSafe(el) {
+    // sections are display:none until shown, so read the position from the class rules via a temporary show
+    var sec = el.parentNode;
+    var was = sec.classList.contains('on');
+    if (!was) sec.classList.add('on');
+    var p = getComputedStyle(el).position;
+    if (!was) sec.classList.remove('on');
+    return p;
+  }
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function mountEmbeds(sec) {
+    Array.prototype.slice.call(sec.querySelectorAll('.embed-slot')).forEach(function (slot) {
+      if (slot.firstChild || still) return;
+      var f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts');
+      f.setAttribute('aria-hidden', 'true');
+      f.setAttribute('tabindex', '-1');
+      f.srcdoc = embeds.get(slot);
+      slot.appendChild(f);
+    });
+  }
+  function unmountEmbeds(sec) {
+    Array.prototype.slice.call(sec.querySelectorAll('.embed-slot')).forEach(function (slot) { slot.innerHTML = ''; });
+  }
+  function setStep(sec, n) {
+    sec._step = n;
+    sec._steps.forEach(function (group, i) {
+      group.forEach(function (f) { f.classList.toggle('visible', i < n); });
+    });
+  }
+  function countUp(scope) {
+    if (still) return;
+    Array.prototype.slice.call(scope.querySelectorAll('.n')).forEach(function (el) {
+      var full = el.getAttribute('data-full') || el.textContent;
+      el.setAttribute('data-full', full);
+      var m = full.match(/^(\d+)(.*)$/);
+      if (!m) return;
+      var target = +m[1], t0 = performance.now();
+      (function tick(now) {
+        var u = Math.min(1, (now - t0) / 1200), e = 1 - Math.pow(1 - u, 3);
+        el.textContent = Math.round(target * e) + m[2];
+        if (u < 1) requestAnimationFrame(tick);
+      })(t0);
+    });
+  }
+
+  var cur = -1, busy = false;
+  function rectOf(el) { return { l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; }
+
+  function show(i, opts) {
+    opts = opts || {};
+    if (i < 0 || i >= slides.length || i === cur || busy) return;
+    var prev = slides[cur], next = slides[i], forward = i > cur;
+    var kind = (!still && prev && forward && i === cur + 1) ? (prev.getAttribute('data-transition') || 'fade') : (prev && !still ? 'fade' : 'none');
+    next.style.zIndex = '1';
+    next.classList.add('on');
+    setStep(next, opts.atEnd ? next._steps.length : 0);
+    mountEmbeds(next);
+    countUp(next);
+    cur = i;
+    history.replaceState(null, '', '#slide-' + (i + 1));
+    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+    if (!prev) return;
+    var done = function () {
+      prev.classList.remove('on');
+      prev.style.zIndex = '';
+      prev.style.opacity = '';
+      prev.style.transform = '';
+      next.style.transform = '';
+      unmountEmbeds(prev);
+      busy = false;
+    };
+    if (kind === 'none') { done(); return; }
+    busy = true;
+    prev.style.zIndex = '2';
+    if (kind === 'push') {
+      var ease = 'cubic-bezier(.7,0,.2,1)';
+      next.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 800, easing: ease });
+      prev.animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], { duration: 800, easing: ease, fill: 'forwards' }).onfinish = done;
+      return;
+    }
+    var a = prev.querySelector('#spark'), b = next.querySelector('#spark');
+    if (kind === 'magic' && a && b) {
+      // one object travels between the two slides
+      var ra = rectOf(a), rb = rectOf(b), ca = getComputedStyle(a), cb = getComputedStyle(b);
+      var fly = document.createElement('div');
+      fly.style.cssText = 'position:absolute;z-index:5;pointer-events:none';
+      stage.appendChild(fly);
+      a.style.visibility = 'hidden';
+      b.style.visibility = 'hidden';
+      var frames = [
+        { left: ra.l + 'px', top: ra.t + 'px', width: ra.w + 'px', height: ra.h + 'px', borderRadius: ca.borderTopLeftRadius, backgroundColor: ca.backgroundColor, boxShadow: ca.boxShadow },
+        { left: rb.l + 'px', top: rb.t + 'px', width: rb.w + 'px', height: rb.h + 'px', borderRadius: cb.borderTopLeftRadius, backgroundColor: cb.backgroundColor, boxShadow: cb.boxShadow === 'none' ? '0 0 0 0 rgba(255,107,44,0)' : cb.boxShadow }
+      ];
+      fly.animate(frames, { duration: 1000, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }).onfinish = function () {
+        b.style.visibility = '';
+        a.style.visibility = '';
+        stage.removeChild(fly);
+        done();
+      };
+      prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' });
+      return;
+    }
+    prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' }).onfinish = function () {
+      prev.getAnimations().forEach(function (an) { if (an.effect && an.effect.getKeyframes && an.playState === 'finished') an.cancel(); });
+      done();
+    };
+  }
+
+  function nextStep() {
+    var sec = slides[cur];
+    if (busy) return;
+    if (sec._step < sec._steps.length) {
+      var group = sec._steps[sec._step];
+      setStep(sec, sec._step + 1);
+      group.forEach(function (f) { countUp(f); });
+    } else show(cur + 1);
+  }
+  function prevStep() {
+    var sec = slides[cur];
+    if (busy) return;
+    if (sec._step > 0) setStep(sec, sec._step - 1); else show(cur - 1, { atEnd: true });
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); nextStep(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); prevStep(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(slides.length - 1, { atEnd: true });
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+  });
+  window.addEventListener('click', function (e) { if (e.clientX < window.innerWidth * 0.3) prevStep(); else nextStep(); });
+  var tx = null;
+  window.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  window.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 40) { if (dx < 0) nextStep(); else prevStep(); }
+  }, { passive: true });
+  var idle;
+  window.addEventListener('mousemove', function () {
+    document.body.classList.remove('idle');
+    clearTimeout(idle);
+    idle = setTimeout(function () { document.body.classList.add('idle'); }, 2500);
+  });
+  window.addEventListener('hashchange', function () {
+    var m = location.hash.match(/^#slide-(\d+)$/);
+    if (m && +m[1] - 1 !== cur) show(+m[1] - 1);
+  });
+
+  var m0 = location.hash.match(/^#slide-(\d+)$/);
+  show(m0 ? Math.max(0, Math.min(slides.length - 1, +m0[1] - 1)) : 0, { atEnd: still });
+  setTimeout(function () { document.getElementById('hint').style.opacity = '0'; }, 4000);
+})();
+</script>
+</body>
+</html>

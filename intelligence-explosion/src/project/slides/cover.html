@@ -1,0 +1,38 @@
+<section id="cover" class="cine" data-transition="magic">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="cover-glow" cx="960" cy="540" r="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.35" stop-color="#FF6B2C" stop-opacity="0.09"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient><linearGradient id="cover-hz" x1="0" y1="0" x2="1920" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7DE3F4" stop-opacity="0"/><stop offset="0.5" stop-color="#7DE3F4" stop-opacity="0.32"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#cover-glow)"/><ellipse cx="960" cy="540" rx="320" ry="192" fill="none" stroke="#E9EEF0" stroke-opacity="0.10" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.04;0.16;0.04" dur="6s" begin="0s" repeatCount="indefinite"/></ellipse><ellipse cx="960" cy="540" rx="540" ry="324" fill="none" stroke="#E9EEF0" stroke-opacity="0.08" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.03;0.13;0.03" dur="8s" begin="0s" repeatCount="indefinite"/></ellipse><ellipse cx="960" cy="540" rx="800" ry="480" fill="none" stroke="#E9EEF0" stroke-opacity="0.06" stroke-width="1.5"><animate attributeName="stroke-opacity" values="0.02;0.10;0.02" dur="10s" begin="0s" repeatCount="indefinite"/></ellipse><rect x="0" y="539" width="1920" height="2" fill="url(#cover-hz)"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,far){p.r=far?700+Math.random()*600:60+Math.random()*1200;p.a=Math.random()*6.2832;p.v=.3+Math.random()*.9;p.w=.7+Math.random()*1.5;p.h=.2>Math.random()}
+rs();window.onresize=rs;
+for(i=0;340>i;i++){P.push({});sp(P[i],false)}
+function fr(){var t=(Date.now()-T0)/1000,cx=W/2,cy=H/2,p,k,x0,y0,x1,y1,al,u,q,R;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.16)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';g.lineCap='round';
+for(i=0;P.length>i;i++){p=P[i];
+x0=cx+Math.cos(p.a)*p.r*S;y0=cy+Math.sin(p.a)*p.r*.6*S;
+k=1+240/(p.r+40);p.r-=p.v*k;p.a+=.004*k;
+if(16>p.r){sp(p,true);continue}
+x1=cx+Math.cos(p.a)*p.r*S;y1=cy+Math.sin(p.a)*p.r*.6*S;
+al=Math.min(1,(1300-p.r)/400)*(.3+.7*Math.min(1,p.r/520))*.8;
+if(0>al){al=0}
+g.strokeStyle=(p.h||260>p.r)?'rgba(255,125,60,'+al+')':'rgba(170,225,240,'+(al*.8)+')';
+g.lineWidth=p.w*S;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+u=(t%9)/9;
+if(.7>u){q=u/.7;R=(1-Math.pow(1-q,3))*1400*S;al=Math.pow(1-q,2)*.5;
+g.strokeStyle='rgba(255,140,80,'+al+')';g.lineWidth=2*S;g.beginPath();g.ellipse(cx,cy,R,R*.6,0,0,6.2832);g.stroke()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="cover-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#cover-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t bar-t-in"></div>
+<div class="bar bar-b bar-b-in"></div>
+<div id="spark" class="spark f" style="left:952px; top:800px; --i:24"></div>
+<p class="slate tl">보안 브리핑</p>
+<p class="slate tr">2026 · 11</p>
+<p class="slate bl">프롤로그</p>
+<p class="slate br">2.39 : 1</p>
+<p class="eyebrow center f" style="--i:8">보안의 미래</p>
+<h1 class="hero center b" style="--i:10">지능 폭발</h1>
+<p class="lead center a" style="--i:20">공격과 방어가 기계의 속도로 옮겨 가는 시대</p>
+</section>

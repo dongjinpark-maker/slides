@@ -1,0 +1,35 @@
+<section id="act2" class="cine cine-low" data-transition="fade">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="act2-glow" cx="1380" cy="540" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.3" stop-color="#FF6B2C" stop-opacity="0.09"/><stop offset="1" stop-color="#7DE3F4" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#act2-glow)"/><circle cx="1380" cy="540" r="160" fill="none" stroke="#FF6B2C" stroke-opacity="0.45" stroke-width="2"/><circle cx="1380" cy="540" r="330" fill="none" stroke="#7DE3F4" stroke-opacity="0.14" stroke-width="1.5"/><circle cx="1380" cy="540" r="520" fill="none" stroke="#7DE3F4" stroke-opacity="0.10" stroke-width="1.5"/><circle cx="1380" cy="540" r="740" fill="none" stroke="#7DE3F4" stroke-opacity="0.07" stroke-width="1.5"/><circle cx="1380" cy="540" r="990" fill="none" stroke="#7DE3F4" stroke-opacity="0.05" stroke-width="1.5"/><circle cx="1380" cy="540" r="6" fill="#FF6B2C"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,j,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.a=Math.random()*6.2832;p.r=init?Math.random()*1500:30;p.v=.6+Math.random()*1.6;p.w=.6+Math.random()*1.4;p.h=.3>Math.random()}
+rs();window.onresize=rs;
+for(i=0;150>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,cx=1380*S,cy=540*S,p,x0,y0,x1,y1,al,u,R,hot;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';g.lineCap='round';
+for(j=0;6>j;j++){u=(t/10+j/6)%1;R=u*1700*S;al=Math.pow(1-u,1.5)*.5*Math.min(1,u*10);hot=(j%3==0);
+g.strokeStyle=hot?'rgba(255,125,60,'+al+')':'rgba(170,225,240,'+(al*.7)+')';
+g.lineWidth=(hot?2.5:1.5)*S;g.beginPath();g.arc(cx,cy,R,0,6.2832);g.stroke()}
+for(i=0;P.length>i;i++){p=P[i];
+x0=cx+Math.cos(p.a)*p.r*S;y0=cy+Math.sin(p.a)*p.r*S;
+p.r+=p.v*(1+p.r/260);
+if(p.r>1700){sp(p,false);continue}
+x1=cx+Math.cos(p.a)*p.r*S;y1=cy+Math.sin(p.a)*p.r*S;
+al=Math.min(1,p.r/200)*Math.max(0,1-p.r/1700)*.7;
+g.strokeStyle=p.h?'rgba(255,125,60,'+al+')':'rgba(200,235,245,'+(al*.7)+')';
+g.lineWidth=p.w*S;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="act2-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="21"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#act2-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<div id="spark" class="spark" style="left:1372px; top:532px"></div>
+<p class="slate tl">보안의 미래 · 지능 폭발</p>
+<p class="slate tr">2막 / 3막</p>
+<p class="eyebrow f" style="--i:3">2막</p>
+<h1 class="hero b" style="--i:5">충격파</h1>
+<p class="lead paper a" style="--i:14">보안에서 이미 측정된 변화</p>
+</section>

@@ -1,0 +1,34 @@
+<section id="end" class="cine" data-transition="fade">
+<svg class="bg bg-push" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><radialGradient id="end-glow" cx="960" cy="1040" r="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6B2C" stop-opacity="0.30"/><stop offset="0.4" stop-color="#FF6B2C" stop-opacity="0.08"/><stop offset="1" stop-color="#FF6B2C" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#end-glow)"/></svg>
+<x-embed style="position:absolute; left:0; top:0; width:1920px; height:1080px"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+(function(){var c=document.getElementById('c'),g=c.getContext('2d'),W,H,S,P=[],i,T0=Date.now();
+function rs(){W=c.width=window.innerWidth||1920;H=c.height=window.innerHeight||1080;S=W/1920}
+function sp(p,init){p.x=Math.random()*W;p.y=init?Math.random()*H:H+10;p.v=.3+Math.random()*1.2;p.s=.8+Math.random()*1.8;p.o=Math.random()*6.28;p.d=.4+Math.random();p.g=110+Math.floor(Math.random()*90)}
+rs();window.onresize=rs;
+for(i=0;120>i;i++){P.push({});sp(P[i],true)}
+function fr(){var t=(Date.now()-T0)/1000,p,al;
+g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,W,H);
+g.globalCompositeOperation='lighter';
+for(i=0;P.length>i;i++){p=P[i];
+p.y-=p.v*S;p.x+=Math.sin(t*p.d+p.o)*.6*S;
+if(-10>p.y){sp(p,false)}
+al=Math.pow(Math.max(0,p.y/H),2)*(.6+.4*Math.sin(t*2*p.d+p.o))*.8;
+g.fillStyle='rgba(255,'+p.g+',50,'+al+')';g.beginPath();g.arc(p.x,p.y,p.s*S,0,6.2832);g.fill()}
+requestAnimationFrame(fr)}
+requestAnimationFrame(fr)})();
+</script></x-embed>
+<svg class="bg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="end-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="48"/><feColorMatrix type="matrix" values="0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 0.95 0 0 0 0.9 -0.36"/></filter></defs><rect width="1920" height="1080" filter="url(#end-grain)" opacity="0.4"/></svg>
+<div class="bar bar-t"></div>
+<div class="bar bar-b"></div>
+<p class="slate tl">에필로그</p>
+<p class="slate tr">1965 → 2026</p>
+<p class="slate bl">보안의 미래 · 지능 폭발</p>
+<p class="slate br">끝</p>
+<p class="eyebrow center f" style="--i:3">같은 문장의 뒷부분 · I. J. Good · 1965년</p>
+<div class="stack">
+<p class="quote center b" style="--i:5">단, 그 기계가 자신을 통제할 방법을</p>
+<p class="quote center b" style="--i:11">알려 줄 만큼 온순하다면</p>
+</div>
+<p class="lead center f" style="--i:20"><i>“…provided that the machine is docile enough to tell us how to keep it under control.”</i></p>
+<p class="strong center fire a" style="--i:30">이 조건을 지키는 일이 앞으로의 보안입니다</p>
+</section>

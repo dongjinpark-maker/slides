@@ -1,0 +1,75 @@
+{
+  "v": 5,
+  "attachments": {},
+  "cover": "cover",
+  "createdOnFiles": {
+    "at": "2026-11-29T10:51:03Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "faces": {
+    "jetbrains-mono": {
+      "family": "JetBrains Mono",
+      "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&display=swap"
+    },
+    "noto-sans-kr": {
+      "family": "Noto Sans KR",
+      "href": "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300..900&display=swap"
+    },
+    "noto-serif-kr": {
+      "family": "Noto Serif KR",
+      "href": "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap"
+    },
+    "oswald": {
+      "family": "Oswald",
+      "href": "https://fonts.googleapis.com/css2?family=Oswald:wght@300..700&display=swap"
+    }
+  },
+  "format": {
+    "shared": [
+      "project/deck.css"
+    ],
+    "v": 1
+  },
+  "lists": "css",
+  "order": [
+    "cover",
+    "coldopen",
+    "act1",
+    "horizon",
+    "loop",
+    "act2",
+    "tte",
+    "flood",
+    "finder",
+    "operator",
+    "breach",
+    "gap",
+    "act3",
+    "thesis",
+    "forecast",
+    "surface",
+    "balance",
+    "actions",
+    "end"
+  ],
+  "sections": {
+    "s0": {
+      "description": "프롤로그: 1965년 I. J. Good의 문장으로 여는 도입부",
+      "start": "cover"
+    },
+    "s1": {
+      "description": "1막 점화: AI 능력 곡선과 스스로를 개선하는 고리",
+      "start": "act1"
+    },
+    "s2": {
+      "description": "2막 충격파: 보안에서 이미 측정된 변화",
+      "start": "act2"
+    },
+    "s3": {
+      "description": "3막 지평선 너머: 앞으로의 시나리오와 지금 할 일",
+      "start": "act3"
+    }
+  },
+  "title": "보안의 미래 — 지능 폭발"
+}
