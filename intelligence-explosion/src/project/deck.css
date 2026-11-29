@@ -126,12 +126,9 @@ section {
 .gy { transform-origin: center bottom; animation: growy 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 130ms); }
 .n { animation: count 1.2s ease-out both; }
 
-/* ---------- click steps ---------- */
-.fragment { opacity: 0; transform: translate(0px, 28px); transition: opacity .7s ease-out, transform .7s cubic-bezier(.16,.8,.24,1); }
-.fragment.visible { opacity: 1; transform: none; }
-.fr-grow { transform: scale(0, 1); transform-origin: right center; }
-.race { opacity: 1; transform: scale(0, 1); transform-origin: left center; transition: transform 10s linear; }
-.race-fast { transition: transform .4s linear; }
+/* ---------- two bars racing on one clock ---------- */
+.race { transform-origin: left center; animation: growx 10s linear both; animation-delay: 1.6s; }
+.race-fast { transform-origin: left center; animation: growx .4s linear both; animation-delay: 1.6s; }
 
 /* ---------- the travelling spark ---------- */
 .spark {

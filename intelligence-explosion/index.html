@@ -160,12 +160,9 @@ section {
 .gy { transform-origin: center bottom; animation: growy 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 130ms); }
 .n { animation: count 1.2s ease-out both; }
 
-/* ---------- click steps ---------- */
-.fragment { opacity: 0; transform: translate(0px, 28px); transition: opacity .7s ease-out, transform .7s cubic-bezier(.16,.8,.24,1); }
-.fragment.visible { opacity: 1; transform: none; }
-.fr-grow { transform: scale(0, 1); transform-origin: right center; }
-.race { opacity: 1; transform: scale(0, 1); transform-origin: left center; transition: transform 10s linear; }
-.race-fast { transition: transform .4s linear; }
+/* ---------- two bars racing on one clock ---------- */
+.race { transform-origin: left center; animation: growx 10s linear both; animation-delay: 1.6s; }
+.race-fast { transform-origin: left center; animation: growx .4s linear both; animation-delay: 1.6s; }
 
 /* ---------- the travelling spark ---------- */
 .spark {
@@ -463,12 +460,12 @@ requestAnimationFrame(fr)})();
 <div class="stat-n"><p class="num ice">63</p><p class="unit-l ice">일</p></div>
 <p class="cap">패치가 나온 뒤 평균 63일</p>
 </div>
-<div class="stat fragment" data-fragment-index="1">
+<div class="stat a" style="--i:12">
 <p class="mono">2024년</p>
 <div class="stat-n"><p class="num fire">−1</p><p class="unit-l fire">일</p></div>
 <p class="cap">패치보다 평균 하루 먼저</p>
 </div>
-<div class="stat fragment" data-fragment-index="2">
+<div class="stat a" style="--i:24">
 <p class="mono">2025년 · 추정</p>
 <div class="stat-n"><p class="num fire">−7</p><p class="unit-l fire">일</p></div>
 <p class="cap">패치보다 평균 7일 먼저</p>
@@ -480,11 +477,11 @@ requestAnimationFrame(fr)})();
 <p class="mono pin" style="left:0; top:64px; width:100px">2024</p>
 <p class="mono pin" style="left:0; top:114px; width:100px">2025</p>
 <div class="tbar bg-ice gx" style="left:320px; top:20px; width:1260px; --i:4"></div>
-<div class="tbar bg-fire fragment fr-grow" data-fragment-index="1" style="left:300px; top:70px; width:20px"></div>
-<div class="tbar bg-fire fragment fr-grow" data-fragment-index="2" style="left:180px; top:120px; width:140px"></div>
+<div class="tbar bg-fire gxr" style="left:300px; top:70px; width:20px; --i:12"></div>
+<div class="tbar bg-fire gxr" style="left:180px; top:120px; width:140px; --i:24"></div>
 <p class="mono pin ice" style="left:1596px; top:14px; width:68px">+63</p>
-<p class="mono pin fire right fragment" data-fragment-index="1" style="left:228px; top:64px; width:60px">−1</p>
-<p class="mono pin fire right fragment" data-fragment-index="2" style="left:108px; top:114px; width:60px">−7</p>
+<p class="mono pin fire right f" style="left:228px; top:64px; width:60px; --i:12">−1</p>
+<p class="mono pin fire right f" style="left:108px; top:114px; width:60px; --i:24">−7</p>
 <p class="cap pin right" style="left:0; top:162px; width:300px">← 패치 이전에 악용</p>
 <p class="cap pin" style="left:340px; top:162px; width:400px">패치 공개 = 0일 →</p>
 </div>
@@ -543,11 +540,11 @@ requestAnimationFrame(fr)})();
 <div class="stat-n"><p class="num ice">27</p><p class="unit-l ice">년</p></div>
 <p class="cap">보안으로 이름난 OpenBSD에서 찾은 결함의 나이</p>
 </div>
-<div class="stat rule-t fragment" data-fragment-index="1">
+<div class="stat rule-t a" style="--i:12">
 <div class="stat-n"><p class="num ice">16</p><p class="unit-l ice">년</p></div>
 <p class="cap">FFmpeg에서 찾은 결함의 나이</p>
 </div>
-<div class="stat rule-t fragment" data-fragment-index="2">
+<div class="stat rule-t a" style="--i:24">
 <div class="stat-n"><p class="num ice">10,000+</p></div>
 <p class="cap">약 50개 파트너와 함께 찾은 고위험·치명 등급 취약점</p>
 </div>
@@ -568,7 +565,7 @@ requestAnimationFrame(fr)})();
 <p class="num fire">80–90%</p>
 <p class="cap">2025년 9월 작전의 전술 작업 가운데 AI가 수행한 비율 (Anthropic 추정)</p>
 </div>
-<div class="g2 grow fragment" data-fragment-index="1">
+<div class="g2 grow a" style="--i:12">
 <div class="stat rule-t">
 <div class="stat-n"><p class="num-m">30</p><p class="unit">곳 안팎</p></div>
 <p class="cap">표적이 된 조직. 침투 성공은 소수</p>
@@ -579,7 +576,7 @@ requestAnimationFrame(fr)})();
 </div>
 </div>
 </div>
-<div class="chain fragment" data-fragment-index="2">
+<div class="chain a" style="--i:24">
 <div></div>
 <div></div>
 <p class="gate">사람 승인</p>
@@ -614,13 +611,13 @@ requestAnimationFrame(fr)})();
 <p class="mono fire">2026년 9월 · Unit 42 조사</p>
 <div class="stat-n"><p class="num fire">10</p><p class="unit-l fire">시간 미만</p></div>
 <p class="cap">사람 팀 · 약 2주</p>
-<div class="meter"><div class="bg-mute fragment race" data-fragment-index="1" style="width:100%"></div></div>
+<div class="meter"><div class="bg-mute race" style="width:100%"></div></div>
 <p class="cap fire">AI 에이전트 · 10시간 미만</p>
-<div class="meter"><div class="bg-fire fragment race race-fast" data-fragment-index="1" style="width:3%"></div></div>
+<div class="meter"><div class="bg-fire race-fast" style="width:3%"></div></div>
 <p class="lead paper">공격자 한 명이 에이전트로 기법 50여 개를 실행했습니다.<br>새로운 제로데이는 없었습니다.</p>
 </div>
 </div>
-<p class="lead fragment" data-fragment-index="2"><i>“공격자는 어떤 사용 정책에도 묶이지 않았고, 우리의 포렌식은 모델의 안전장치에 막혔다.”</i> — Hugging Face</p>
+<p class="lead f" style="--i:24"><i>“공격자는 어떤 사용 정책에도 묶이지 않았고, 우리의 포렌식은 모델의 안전장치에 막혔다.”</i> — Hugging Face</p>
 </div>
 <p class="source">출처: Hugging Face·OpenAI 공개 (2026.7) · Palo Alto Networks Unit 42 (2026.9) · 인용문은 번역</p>
 </section>
@@ -639,7 +636,7 @@ requestAnimationFrame(fr)})();
 <div class="meter"><div class="bg-fire gx" style="width:14%; --i:6"></div></div>
 <p class="cap">보고된 고위험 결함 530건 가운데 75건 패치 (2026년 5월 22일 기준)</p>
 </div>
-<div class="panel rule-ice fragment" data-fragment-index="1">
+<div class="panel rule-ice a" style="--i:12">
 <p class="mono ice">기계가 고치는 경로 · DARPA AIxCC 결선</p>
 <div class="pair">
 <div class="stat"><p class="num ice n">86%</p><p class="cap">심어 둔 결함 발견</p></div>
@@ -649,7 +646,7 @@ requestAnimationFrame(fr)})();
 <p class="cap">평균 45분 · 과제당 약 152달러 · 사람 개입 없는 완전 자동</p>
 </div>
 </div>
-<p class="strong fragment" data-fragment-index="2">병목은 발견에서 패치로 옮겨 갔습니다</p>
+<p class="strong a" style="--i:24">병목은 발견에서 패치로 옮겨 갔습니다</p>
 </div>
 <p class="source">출처: Anthropic, Glasswing 초기 갱신 (2026.5) · DARPA AIxCC 결선 결과 (2025.8, 정정 수치)</p>
 </section>
