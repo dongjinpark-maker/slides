@@ -93,6 +93,13 @@ body.idle { cursor: none }
 .tagline { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #7FE8FF; min-height: 46px }
 .bigrow { margin-top: 6px }
 .status { align-self: flex-start; font: 700 28px/1 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #06040C; background: #FF2D6F; padding: 12px 18px; text-shadow: none; margin-top: 6px }
+/* hidden stage: crypto */
+.s-crypto { gap: 16px } .s-crypto .stage-name { margin-top: -4px }
+.costs { display: flex; flex-direction: column; gap: 12px; width: 760px }
+.costs .st { grid-template-columns: 90px 1fr 120px } .costs .st-k { font-family: 'Rajdhani', sans-serif; font-size: 32px; color: #FFC53D }
+.costs .bar i { min-width: 3px }
+.mag.stage-no { color: #FF2D6F } .nw { white-space: nowrap }
+.note { font-size: 26px; line-height: 1.3; font-weight: 700; background: rgba(8, 6, 16, .78); padding: 8px 14px }
 /* clock */
 .s-clock .counter { position: absolute; left: 128px; top: 272px } .s-clock .counter .num { font-size: 150px }
 /* skills */
@@ -209,7 +216,7 @@ vec3 scene(vec2 uv){
 <p class="tag" data-at="0.2">부팅 기록</p>
 <div class="log">
 <p class="tw" data-at="0.4" data-type="46">&gt; 전원 인가. 리셋 해제.</p>
-<p class="tw" data-at="1.0" data-type="60">&gt; 부트 ROM ............ 서명 검증 통과</p>
+<p class="tw" data-at="1.0" data-type="60">&gt; 부트 ROM ............ 서명 검증 통과 [ECDSA + ML-DSA]</p>
 <p class="tw" data-at="2.0" data-type="60">&gt; 부트로더 ............ 서명 검증 통과</p>
 <p class="tw" data-at="3.0" data-type="60">&gt; 보안 세계 (TEE) ..... 적재 완료</p>
 <p class="tw" data-at="4.0" data-type="60">&gt; 하이퍼바이저 ........ 적재 완료</p>
@@ -289,7 +296,7 @@ vec3 boss(vec2 p, vec3 col, float t, float open){
 }`;
 SCENES.push({
   id: 'enemy', enter: 'iris', center: [.9, .05], pad: CH_LOW, bright: 520,
-  k: [[0.4, 2.4]], cues: [[0.4, 'long'], [1.2, 'boom'], [2.6, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.6, 'tick'], [6.6, 'hit']],
+  k: [[0.4, 2.4]], cues: [[0.4, 'long'], [1.2, 'boom'], [2.6, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.6, 'tick'], [6.6, 'tick'], [7.6, 'hit']],
   frag: BOSS + `
 vec3 scene(vec2 uv){
   vec3 c = INK; c += STAR * stars(uv, 30.) * .2;
@@ -312,8 +319,9 @@ vec3 scene(vec2 uv){
 <div class="st" data-at="4.6"><p class="st-k">지구력</p><div class="bar"><i style="--w:78%"></i></div><p class="st-v"><b>40시간</b>짜리 작업을 혼자 완수</p></div>
 <div class="st" data-at="5.6"><p class="st-k">자율성</p><div class="bar"><i style="--w:84%"></i></div><p class="st-v">샌드박스를 벗어나 <b>사람 없이</b> 침입 완수</p></div>
 <div class="st" data-at="6.6"><p class="st-k">가속</p><div class="bar"><i style="--w:97%"></i></div><p class="st-v">사람 팀 2주 분량을 <b>10시간</b>에</p></div>
+<div class="st" data-at="7.6"><p class="st-k">발명</p><div class="bar"><i style="--w:72%"></i></div><p class="st-v">새 암호 공격법 발견에 <b>약 60시간</b></p></div>
 </div>
-<p class="source" data-at="1.0">출처: M-Trends 2026(추정) · VulnCheck(2026.7) · METR(2026.11) · Hugging Face·OpenAI(2026.7) · Unit 42(2026.9) · 막대 길이는 연출</p>`
+<p class="source" data-at="1.0">출처: M-Trends 2026(추정) · VulnCheck(2026.7) · METR(2026.11) · Hugging Face·OpenAI(2026.7) · Unit 42(2026.9) · Anthropic(2026.7) · 막대는 연출</p>`
 });
 
 // ---------- 5. the map ----------
@@ -384,7 +392,65 @@ stage({ id: 'rom', no: '4', act: 5, focus: '-.575, -.45', zoom: '.5', pad: CH_DA
   extra: '<p class="cap w760" data-at="3.4">마스크 ROM의 버그는 그 칩과 수명이 같다. 패치라는 선택지가 없는 유일한 스테이지.</p>',
   status: '상태: 패치 불가', source: '출처: checkm8 공개 (2019.9) · 영향 범위 Apple A5–A11' });
 
-// ---------- 10. the time limit ----------
+// ---------- 10. hidden stage: the attack algorithms themselves improve ----------
+SCENES.push({
+  id: 'crypto', cls: 'stage', enter: 'scan', enterDur: 1.3, pad: CH_RISE, bright: 640,
+  k: [[0.8, 2.4], [5.6, 7.8], [7.8, 8.6]],
+  cues: [[0.3, 'boom'], [1.8, 'hit'], [2.6, 'tick'], [3.3, 'tick'], [4.0, 'tick'], [5.4, 'rise'], [7.8, 'boom'], [9.4, 'hit']],
+  frag: `
+const mat2 LB = mat2(.21, .05, .08, .19);
+float latt(vec2 p, float r){ vec2 q = inverse(LB) * p; vec2 d = LB * (fract(q + .5) - .5); return gauss(length(d), r); }
+float sg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = sat(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h); }
+vec3 scene(vec2 uv){
+  vec3 c = INK; c += STAR * stars(uv, 30.) * .2;
+  vec2 p = uv - vec2(.88, .04) + uP * .02;
+  float app = ease(uK[0]), fold = ease(uK[1]), found = ease(uK[2]);
+  float R = .68; float tw = .7 + .3 * sin(uT * 1.7 + p.x * 9. + p.y * 7.);
+  c += VIO * .05 * exp(-length(p) * 2.2) * app;
+  // the lock: one half of the lattice stays put
+  if (p.x < 0.) c += GOLD * latt(p, .012) * smoothstep(R, R - .3, length(p)) * app * tw * 1.5;
+  // what the folded half leaves behind
+  if (p.x > 0.) c += VIO * latt(p, .012) * smoothstep(R, R - .3, length(p)) * fold * .5;
+  // the other half folds over the symmetry axis onto it
+  float cz = cos(PI * fold);
+  if (abs(cz) > .015) { vec2 s = vec2(p.x / cz, p.y);
+    if (s.x > 0.) { float m = smoothstep(R, R - .3, length(s)) * app; vec3 fc = mix(GOLD, MAG, fold);
+      c += fc * latt(s, .012) * m * tw * (1.5 + .8 * fold);
+      // the long, skewed basis the search started from
+      float bad = min(sg(s, vec2(0.), LB * vec2(2., 1.)), sg(s, vec2(0.), LB * vec2(1., 2.)));
+      c += PAPER * gauss(bad, .005) * m * .55 * (1. - found); } }
+  // exhaustive search: a slowly widening ring, until the symmetry is found
+  float r0 = .06 + .028 * min(uT, 5.6);
+  c += MAG * gauss(length(p) - r0, .006) * .7 * app * (1. - fold) * (.6 + .4 * sin(uT * 6.));
+  // the axis
+  c += CYAN * gauss(p.x, .004) * step(abs(p.y), R * .92) * smoothstep(0., .2, uK[1]) * (1. - .6 * found) * .9;
+  // the short vector, and the flash when it lands
+  vec2 sv = vec2(-.21, .05);
+  c += HOT * gauss(sg(p, vec2(0.), sv), .007) * found * (1.6 + .5 * sin(uT * 5.)) + MAG * gauss(length(p - sv), .03) * found * 1.2;
+  c += MAG * gauss(length(p) - found * 1.1, .03) * found * (1. - found) * 3.;
+  c += HOT * gauss(length(p), .022) * app;
+  c *= mix(.14, 1., smoothstep(-1.5, -.1, uv.x));
+  return c;
+}`,
+  html: `
+<p class="stage-no mag" data-at="0.3">숨은 스테이지</p>
+<h2 class="stage-name" data-at="0.5">암호 알고리즘</h2>
+<p class="tagline tw" data-at="1.1" data-type="26">자물쇠는 그대로다. 따는 법이 진화한다</p>
+<p class="cap w760" data-at="2.0">RSA-2048을 깨는 데 필요한 큐비트 추정치. 13년에 1/1000. 줄인 것은 더 나은 알고리즘과 오류 정정이다.</p>
+<div class="costs">
+<div class="st" data-at="2.6"><p class="st-k">2012</p><div class="bar"><i style="--w:100%"></i></div><p class="st-v"><b>10억</b></p></div>
+<div class="st" data-at="3.3"><p class="st-k">2019</p><div class="bar"><i style="--w:2%"></i></div><p class="st-v"><b>2천만</b></p></div>
+<div class="st" data-at="4.0"><p class="st-k">2025</p><div class="bar"><i style="--w:.1%"></i></div><p class="st-v"><b>100만</b></p></div>
+</div>
+<p class="plate w760" data-at="5.4"><b class="mag">2026년 7월</b>, AI가 양자 내성 서명 후보 HAWK에서 아무도 쓰지 않던 대칭을 찾았다. 유효 키 길이가 절반이 됐다. 사람이 한 일은 일정 관리뿐이었다.</p>
+<p class="cap w760" data-at="8.4">같은 날 7라운드 AES 공격도 200–800배 빨라졌다. 표준 <span class="nw">ML-DSA · ML-KEM</span>과 10라운드 AES는 건재하다.</p>
+<p class="status" data-at="9.4">상태: 공격법이 진화 중</p>
+<p class="mono cyan abs" style="left:1456px; top:120px" data-at="5.8">대칭축 ζ → −ζ</p>
+<p class="note abs" style="left:1080px; top:892px" data-at="8.0">문제가 반으로 접혔다 · <b class="mag">약 60시간, 약 10만 달러</b></p>
+<p class="source" data-at="1.0">출처: Google 보안 블로그 (2025.5) · Anthropic, Claude Mythos Preview 암호 분석 결과 (2026.7.28) · 막대는 실제 비율</p>`
+});
+
+// ---------- 11. the time limit ----------
 SCENES.push({
   id: 'clock', enter: 'slice', enterDur: 1.1, pad: CH_RISE, bright: 720,
   k: [[1.5, 9.5]], cues: [[1.5, 'long'], [3.3, 'hit'], [9.5, 'boom']],
@@ -415,7 +481,7 @@ vec3 scene(vec2 uv){
 <p class="source" data-at="1.0">METR 배증 3.6개월이 9년 이어진다는 가정의 단순 계산이며 예측이 아닙니다 · 막대는 실제 비율(8번째 배증부터 눈금 밖)</p>`
 });
 
-// ---------- 11. an ally joins ----------
+// ---------- 12. an ally joins ----------
 SCENES.push({
   id: 'ally', enter: 'iris', center: [.9, .05], pad: CH_OPEN, bright: 900,
   k: [[0.4, 2.2]], cues: [[0.4, 'rise'], [1.2, 'hit'], [2.6, 'tick'], [3.6, 'tick'], [4.6, 'tick'], [5.8, 'hit']],
@@ -441,7 +507,7 @@ vec3 scene(vec2 uv){
 <p class="source" data-at="1.0">출처: DARPA AIxCC 결선 (2025.8, 정정 수치) · Anthropic Project Glasswing (2026) · 막대 길이는 연출</p>`
 });
 
-// ---------- 12. the skill tree ----------
+// ---------- 13. the skill tree ----------
 SCENES.push({
   id: 'skills', enter: 'fade', pad: CH_WARM, bright: 820,
   k: [[1.0, 1.6], [2.2, 2.8], [2.2, 2.8], [3.6, 4.2], [4.6, 5.2], [5.6, 6.2], [6.6, 7.2]],
@@ -473,7 +539,7 @@ vec3 scene(vec2 uv){
 <p class="source" data-at="1.0">수치 출처: Google Android 보안 블로그 (2025.11, 2019년 → 2025년) · 나머지는 발표자의 제안</p>`
 });
 
-// ---------- 13. quests ----------
+// ---------- 14. quests ----------
 SCENES.push({
   id: 'quests', enter: 'scan', enterDur: 1.3, pad: CH_OPEN, bright: 900,
   cues: [[1.2, 'tick'], [2.2, 'tick'], [3.2, 'tick'], [4.2, 'tick'], [5.2, 'hit']],
@@ -493,11 +559,11 @@ vec3 scene(vec2 uv){
 <div class="q" data-at="2.2"><span class="box"></span><div><p class="strong">새 펌웨어는 메모리 안전 언어로 쓴다</p><p class="cap">남은 C 코드는 MTE와 PAC로 악용 비용을 올린다</p></div></div>
 <div class="q" data-at="3.2"><span class="box"></span><div><p class="strong">모뎀·GPU·NPU 드라이버를 격리한다</p><p class="cap">하나가 뚫려도 신뢰 루트까지 번지지 않게</p></div></div>
 <div class="q" data-at="4.2"><span class="box"></span><div><p class="strong">패치 경로를 주 단위에서 시간 단위로 줄인다</p><p class="cap">칩 벤더에서 단말까지, 사람은 승인만</p></div></div>
-<div class="q" data-at="5.2"><span class="box"></span><div><p class="strong">위협 모델의 상대를 2035년 기준으로 잡는다</p><p class="cap">지금 쓰지 않을 완화 기능도 실리콘에 미리 넣는다</p></div></div>
+<div class="q" data-at="5.2"><span class="box"></span><div><p class="strong">위협 모델의 상대를 2035년 기준으로 잡는다</p><p class="cap">암호의 여유분과 교체 경로, 지금 쓰지 않을 완화 기능까지 실리콘에 미리 넣는다</p></div></div>
 </div>`
 });
 
-// ---------- 14. new game ----------
+// ---------- 15. new game ----------
 SCENES.push({
   id: 'start', cls: 'center', enter: 'burn', enterDur: 2.0, pad: CH_OPEN, bright: 1100,
   k: [[0.5, 6.]], cues: [[1.0, 'hit'], [3.6, 'rise']],

@@ -80,6 +80,13 @@ body.idle { cursor: none }
 .tagline { font: 500 34px/1.3 'JetBrains Mono', 'Noto Sans KR', monospace; color: #7FE8FF; min-height: 46px }
 .bigrow { margin-top: 6px }
 .status { align-self: flex-start; font: 700 28px/1 'Noto Sans KR', sans-serif; letter-spacing: 2px; color: #06040C; background: #FF2D6F; padding: 12px 18px; text-shadow: none; margin-top: 6px }
+/* hidden stage: crypto */
+.s-crypto { gap: 16px } .s-crypto .stage-name { margin-top: -4px }
+.costs { display: flex; flex-direction: column; gap: 12px; width: 760px }
+.costs .st { grid-template-columns: 90px 1fr 120px } .costs .st-k { font-family: 'Rajdhani', sans-serif; font-size: 32px; color: #FFC53D }
+.costs .bar i { min-width: 3px }
+.mag.stage-no { color: #FF2D6F } .nw { white-space: nowrap }
+.note { font-size: 26px; line-height: 1.3; font-weight: 700; background: rgba(8, 6, 16, .78); padding: 8px 14px }
 /* clock */
 .s-clock .counter { position: absolute; left: 128px; top: 272px } .s-clock .counter .num { font-size: 150px }
 /* skills */
