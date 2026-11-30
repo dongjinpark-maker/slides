@@ -355,15 +355,15 @@
   }
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    var k = e.key;
+    var k = e.key, c = e.code;      // e.code is the physical key, so letters work with Caps Lock or a Korean input method on
     if (begin()) { e.preventDefault(); return; }
     if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); prev(); }
     else if (k === 'Home') go(0); else if (k === 'End') go(N - 1);
-    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
-    else if (k === 'm' || k === 'M') toast(AU.toggle() ? '소리 켬' : '소리 끔');
-    else if (k === 'r' || k === 'R') { S[cur].t = 0; S[cur].cue = 0; }
-    else if (k === 'a' || k === 'A') { auto = !auto; toast(auto ? '자동 진행 켬 · 장면마다 읽을 시간이 지나면 넘어갑니다' : '자동 진행 끔'); }
+    else if (k === 'f' || k === 'F' || c === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 'm' || k === 'M' || c === 'KeyM') toast(AU.toggle() ? '소리 켬' : '소리 끔');
+    else if (k === 'r' || k === 'R' || c === 'KeyR') { S[cur].t = 0; S[cur].cue = 0; }
+    else if (k === 'a' || k === 'A' || c === 'KeyA') { auto = !auto; toast(auto ? '자동 진행 켬 · 장면마다 읽을 시간이 지나면 넘어갑니다' : '자동 진행 끔'); }
   });
   var idle;
   window.addEventListener('pointermove', function (e) {
@@ -396,7 +396,7 @@
     if (Q.has('autotest')) { for (var bi = 0; bi < N; bi++) ensure(bi); begin(); auto = true; }
     if (Q.has('selftest')) {
       begin(); var n = 0; ['click', 'thud', 'boom', 'crack', 'warn', 'alarm', 'bell', 'tick', 'gen', 'whoosh'].forEach(function (c) { AU.cue(c); });
-      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' need=' + S.map(function (x) { return Math.round(x.need); }).join(',') + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
+      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); var keys = [['a', 'KeyA'], ['A', 'KeyA'], ['ㅁ', 'KeyA'], ['Process', 'KeyA']].map(function (kc) { var b0 = auto; window.dispatchEvent(new KeyboardEvent('keydown', { key: kc[0], code: kc[1] })); return kc[0] + (auto !== b0 ? ':ok' : ':FAIL'); }).join(' '); report('SELFTEST_DONE keys[' + keys + '] scenes=' + N + ' need=' + S.map(function (x) { return Math.round(x.need); }).join(',') + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
     }
   }
   // particle numerals are sampled from the web font, so wait for it (briefly) before building anything
