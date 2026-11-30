@@ -31,13 +31,13 @@ body.idle { cursor: none }
 #hud-chap { position: absolute; left: 128px; top: 66px; font: 500 18px/1 'IBM Plex Mono', monospace; letter-spacing: .22em; color: #6B7686 }
 #hud-epi { position: absolute; right: 128px; top: 58px; font: 600 18px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .2em; padding: 8px 12px 8px 14px; border: 1px solid currentColor; transition: color .4s, opacity .4s }
 #hud-epi.fact { color: #E6ECF3 } #hud-epi.calc { color: #FFB020 } #hud-epi.view { color: #5EC8FF } #hud-epi.off { opacity: 0 }
-#hud-live { position: absolute; right: 128px; bottom: 44px; text-align: right; font: 500 18px/1.2 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .08em; color: #AEB8C6 }
+#hud-live { position: absolute; right: 128px; bottom: 44px; text-align: right; font-variant-numeric: tabular-nums; font: 500 18px/1.2 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .08em; color: #AEB8C6 }
 #hud-live small { display: block; margin-top: 5px; font-size: 13px; color: #56606E; letter-spacing: .06em }
-#hud-live.ping span { animation: ping 1.6s ease-out }
-@keyframes ping { 0% { color: #fff; text-shadow: 0 0 18px #FF4A3D } 100% { color: #AEB8C6; text-shadow: none } }
 #hud-count { position: absolute; left: 128px; bottom: 50px; display: flex; align-items: center; gap: 14px; font: 500 13px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .2em; color: #56606E }
 #hud-count u { display: block; width: 200px; height: 3px; background: rgba(230, 236, 243, .12); text-decoration: none }
 #hud-meter { display: block; height: 100%; width: 0; background: #5EC8FF; box-shadow: 0 0 10px #5EC8FF }
+#hud-auto { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; font: 600 13px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .2em; color: #5EC8FF; opacity: 0; transition: opacity .4s }
+#hud-auto u { display: block; width: 120px; height: 2px; background: rgba(94, 200, 255, .2); text-decoration: none } #hud-auto-bar { display: block; height: 100%; width: 0; background: #5EC8FF }
 #hud-no { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 500 14px/1 'IBM Plex Mono', monospace; letter-spacing: .24em; color: #56606E }
 #hud-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: linear-gradient(90deg, #5EC8FF, #FF4A3D); transition: width .8s }
 
@@ -109,16 +109,20 @@ body.idle { cursor: none }
 .rb i { font: 700 58px/1 'Barlow Condensed', sans-serif; color: #5EC8FF; width: 34px }
 .rb b { font-size: 38px; line-height: 1.2; font-weight: 600; display: block } .rb p { font-size: 25px; line-height: 1.4; color: #AEB8C6; margin-top: 6px }
 /* end */
-.endn { font: 700 170px/1 'Barlow Condensed', sans-serif } .endn i { font: 500 54px 'IBM Plex Sans KR', sans-serif; margin-left: 10px }
+.endn { font: 700 124px/1 'Barlow Condensed', 'IBM Plex Sans KR', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap }
+.lg { display: flex; flex-direction: column; gap: 20px; width: 920px }
+.lg > div { display: flex; align-items: flex-start; gap: 18px }
+.lg i { flex: none; width: 16px; height: 16px; background: currentColor; margin-top: 12px } .lg i.dot { border-radius: 50% }
+.lg b { display: block; font-weight: 600; color: #fff; font-size: 30px; line-height: 1.3 } .lg p { font-size: 24px; line-height: 1.35; color: #AEB8C6 }
 
 </style>
 </head>
 <body>
 <div id="frame">
 <canvas id="gl" aria-label="임계 — 지능 폭발과 보안"></canvas>
-<div id="ui"><div id="hud-chap"></div><div id="hud-epi" class="off"></div><div id="hud-count"><em>계수기</em><u><i id="hud-meter"></i></u></div><div id="hud-no"></div><div id="hud-live"><span>00:00 · 새 취약점 +0</span><small>발표 시작 후 · 2026년 NVD 평균 속도 환산</small></div><div id="hud-bar"></div></div>
+<div id="ui"><div id="hud-chap"></div><div id="hud-epi" class="off"></div><div id="hud-count"><em>계수기</em><u><i id="hud-meter"></i></u></div><div id="hud-no"></div><div id="hud-auto">자동<u><i id="hud-auto-bar"></i></u></div><div id="hud-live"><span>T −</span><small>이 시계가 향하는 날짜는 마지막 장면에</small></div><div id="hud-bar"></div></div>
 </div>
-<div id="start"><b>임계</b><span>▶ 클릭하거나 아무 키나 눌러 시작</span><small>소리가 납니다 · M 소리 켜기/끄기 · F 전체 화면</small></div>
+<div id="start"><b>임계</b><span>▶ 클릭하거나 아무 키나 눌러 시작</span><small>소리가 납니다 · A 자동 진행 · M 소리 켜기/끄기 · F 전체 화면</small></div>
 <div id="hint"></div>
 <pre id="err"></pre>
 <script>
@@ -246,12 +250,14 @@ body.idle { cursor: none }
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // Sound, generated in the browser (no files).
-// Three continuous instruments follow the scene: a counter that clicks once per event, the hum of the core,
-// and an endlessly rising tone. One-shot cues mark what happens on screen.
+// Continuous instruments follow the scene: a counter that clicks once per event, a drone whose chord changes with
+// the act, a pulse whose tempo follows the tension, sparse notes from the scene's scale, and an endlessly rising tone.
+// One-shot cues mark what happens on screen.
 (function () {
   'use strict';
   var A = window.AU = { ctx: null, on: true, rate: 0, hum: 0, shep: 0 };
-  var master, wet, noise, clicks = [], humG, humLP, humO = [], shG, shO = [], shPhase = 0, pad = null, nextClick = 0, timer = null;
+  var master, wet, noise, clicks = [], humG, humLP, sub, V = [], shG, shO = [], shPhase = 0, pad = null, nextClick = 0, nextBeat = 0, nextNote = 0, timer = null;
+  var KEY = { root: 73.42, chord: [1, 1.4983, 2], bpm: 0, pl: 0, motif: 0, scale: [1, 1.189, 1.335, 1.498, 1.782, 2], clock: 0 };
 
   A.init = function (muted) {
     if (A.ctx) return;
@@ -270,15 +276,18 @@ body.idle { cursor: none }
       for (i = 0; i < n; i++) { var t = i / ctx.sampleRate, e = Math.exp(-t * 900); x[i] = (Math.sin(6.2831853 * f * t) * .6 + (Math.random() * 2 - 1) * .5) * e; }
       clicks.push(b);
     }
-    // hum of the core
-    humG = ctx.createGain(); humG.gain.value = 0; humLP = ctx.createBiquadFilter(); humLP.type = 'lowpass'; humLP.frequency.value = 140; humLP.Q.value = .7; humLP.connect(humG); out(humG, .9, .35);
-    [[55, 'sawtooth', .5, -5], [55, 'sawtooth', .5, 6], [27.5, 'sine', .9, 0], [110.4, 'triangle', .25, 0]].forEach(function (h) {
-      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = h[1]; o.frequency.value = h[0]; o.detune.value = h[3]; g.gain.value = h[2]; o.connect(g); g.connect(humLP); o.start(); humO.push(o);
-    });
+    // drone: five voices tuned to the scene's chord, each breathing at its own slow rate, plus a sub an octave below
+    humG = ctx.createGain(); humG.gain.value = 0; humLP = ctx.createBiquadFilter(); humLP.type = 'lowpass'; humLP.frequency.value = 160; humLP.Q.value = .8; humLP.connect(humG); out(humG, .85, .5);
+    for (i = 0; i < 5; i++) {
+      var vg = ctx.createGain(); vg.gain.value = 0; vg.connect(humLP); var os = [];
+      [['sawtooth', -6], ['triangle', 5]].forEach(function (w) { var o = ctx.createOscillator(); o.type = w[0]; o.detune.value = w[1]; o.frequency.value = 73.42; o.connect(vg); o.start(); os.push(o); });
+      V.push({ g: vg, o: os, rate: .05 + i * .037, ph: i * 1.7 });
+    }
+    sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = 36.7; var sg0 = ctx.createGain(); sg0.gain.value = .8; sub.connect(sg0); sg0.connect(humLP); sub.start();
     // endless rise: octave-spaced partials that fade in at the bottom and out at the top
     shG = ctx.createGain(); shG.gain.value = 0; out(shG, .7, .6);
     for (i = 0; i < 6; i++) { var so = ctx.createOscillator(), sg = ctx.createGain(); so.type = 'sine'; sg.gain.value = 0; so.connect(sg); sg.connect(shG); so.start(); shO.push({ o: so, g: sg }); }
-    nextClick = ctx.currentTime + .1;
+    nextClick = nextBeat = ctx.currentTime + .1; nextNote = ctx.currentTime + 2;
     timer = setInterval(pump, 40);
   };
   function out(node, dry, w) { var g = A.ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(master); var x = A.ctx.createGain(); x.gain.value = w; node.connect(x); x.connect(wet); }
@@ -298,15 +307,40 @@ body.idle { cursor: none }
       var g = .16 / Math.sqrt(Math.max(1, r / 14)), guard = 0;
       while (nextClick < horizon && guard++ < 40) { click(nextClick, g * (.6 + Math.random() * .6)); nextClick += -Math.log(1 - Math.random() * .9999) / r; }
     }
-    // hum
-    humG.gain.setTargetAtTime(A.hum * .16, now, .25); humLP.frequency.setTargetAtTime(110 + A.hum * A.hum * 900, now, .3);
-    var bend = 1 + A.hum * .5; humO[0].frequency.setTargetAtTime(55 * bend, now, .5); humO[1].frequency.setTargetAtTime(55 * bend, now, .5); humO[2].frequency.setTargetAtTime(27.5 * bend, now, .5); humO[3].frequency.setTargetAtTime(110.4 * bend, now, .5);
+    // drone
+    var lvl = A.hum, k = KEY;
+    humG.gain.setTargetAtTime(lvl * .15, now, .25);
+    humLP.frequency.setTargetAtTime(150 + lvl * lvl * 1100 + 140 * Math.sin(now * .13) * lvl, now, .3);
+    sub.frequency.setTargetAtTime(k.root / 2, now, 1.2);
+    for (var v = 0; v < V.length; v++) { var ratio = k.chord[v] || 0, vo = V[v], breath = .55 + .45 * Math.sin(now * vo.rate * 6.2831853 + vo.ph);
+      vo.g.gain.setTargetAtTime(ratio ? (v ? .34 : .5) * breath : 0, now, .4);
+      if (ratio) { vo.o[0].frequency.setTargetAtTime(k.root * ratio, now, 1.2); vo.o[1].frequency.setTargetAtTime(k.root * ratio, now, 1.2); } }
+    // pulse: a heartbeat whose tempo belongs to the scene (or a clock tick once a second)
+    var gate = Math.min(1, lvl * 3);
+    if (k.clock) { if (nextBeat < now) nextBeat = Math.ceil(now); while (nextBeat < horizon) { click(nextBeat, .22); nextBeat += 1; } }
+    else if (k.bpm > 0 && gate > .02) {
+      var beat = 60 / k.bpm; if (nextBeat < now) nextBeat = now + .02;
+      while (nextBeat < horizon) { thump(nextBeat, .30 * k.pl * gate, 62); thump(nextBeat + beat * .3, .17 * k.pl * gate, 52); nextBeat += beat; }
+    } else nextBeat = now;
+    // sparse notes from the scene's scale
+    if (k.motif > 0 && gate > .02) {
+      if (now >= nextNote) { var sc = k.scale, f = k.root * 4 * sc[(Math.random() * sc.length) | 0] * (Math.random() < .3 ? 2 : 1);
+        pluck(f, .034 * gate, 0); if (Math.random() < .45) pluck(f * (Math.random() < .5 ? 1.4983 : .75), .02 * gate, .32 + Math.random() * .2);
+        nextNote = now + (1.6 + Math.random() * 3.6) / k.motif; }
+    } else nextNote = now + 1.5;
     // endless rise
-    shG.gain.setTargetAtTime(A.shep * .07, now, .3);
+    shG.gain.setTargetAtTime(A.shep * .045 * (.75 + .25 * Math.sin(now * 1.9)), now, .3);
     shPhase = (shPhase + .04 * (.03 + A.shep * .22)) % 1;
     for (var i = 0; i < 6; i++) { var pos = (i + shPhase) % 6, amp = Math.pow(Math.sin(Math.PI * pos / 6), 2); shO[i].o.frequency.setTargetAtTime(48 * Math.pow(2, pos), now, .02); shO[i].g.gain.setTargetAtTime(amp * .5, now, .03); }
   }
+  function thump(when, vol, f) { var ctx = A.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, when); o.frequency.exponentialRampToValueAtTime(f * .6, when + .16);
+    g.gain.setValueAtTime(.0001, when); g.gain.linearRampToValueAtTime(vol, when + .012); g.gain.exponentialRampToValueAtTime(.0008, when + .26); o.connect(g); g.connect(master); o.start(when); o.stop(when + .3); }
+  function pluck(f, vol, delay) { var ctx = A.ctx, t = ctx.currentTime + .03 + delay, o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2.001;
+    var g2 = ctx.createGain(); g2.gain.value = .18; o2.connect(g2); g2.connect(g); o.connect(g);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0006, t + 2.6); out(g, .5, 1); o.start(t); o2.start(t); o.stop(t + 2.7); o2.stop(t + 2.7); }
   A.set = function (rate, hum, shep) { A.rate = rate; A.hum = hum; A.shep = shep; };
+  // the scene's harmony and pulse: { root, chord:[ratios], bpm, pl, motif, scale:[ratios], clock }
+  A.key = function (k) { k = k || {}; KEY = { root: k.root || 73.42, chord: k.chord || [1, 1.4983, 2], bpm: k.bpm || 0, pl: k.pl === undefined ? .6 : k.pl, motif: k.motif || 0, scale: k.scale || [1, 1.189, 1.335, 1.498, 1.782, 2], clock: k.clock || 0 }; };
   A.toggle = function () { A.on = !A.on; if (master) master.gain.linearRampToValueAtTime(A.on ? .55 : 0, A.ctx.currentTime + .3); return A.on; };
 
   A.pad = function (notes) {
@@ -380,7 +414,7 @@ body.idle { cursor: none }
   SC.push({
     id: 'dot', chap: '서막', epi: [[0, ''], [6.4, '사실']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0,
     build: function (F) { firstDots(F, false); },
-    au: { g: 0, hum: 0, shep: 0 }, cues: FIRST.map(function (t) { return [t, 'click']; }),
+    au: { g: 0, hum: 0, shep: 0 }, end: 12, cues: FIRST.map(function (t) { return [t, 'click']; }),
     html: [
       '<p class="n c" style="top:650px" data-at="1.8" data-out="6">점 하나는 발견된 취약점 <b>한 건</b>이다.</p>',
       '<p class="n c" style="top:722px" data-at="3.6" data-out="6">소리 한 번도 한 건이다.</p>',
@@ -415,7 +449,7 @@ body.idle { cursor: none }
       }
     },
     au: { g: [[0, .61], [3.4, .61], [5.6, 19.8], [6.2, 19.8], [7.6, 27.4], [8.4, 27.4], [9.8, 33], [10.8, 33], [13.2, 54], [14.2, 54], [17, 120], [19.5, 120], [21, 45]],
-      hum: [[0, 0], [5, .12], [10, .3], [17, .8], [21, .5]], shep: [[0, 0], [4, .15], [10, .45], [17, 1], [21, .5]] },
+      hum: [[0, 0], [5, .12], [10, .3], [17, .8], [21, .5]], shep: [[0, 0], [4, .15], [10, .45], [17, 1], [21, .5]], key: { root: 73.42, chord: [1, 1.4983, 2], bpm: 72, pl: .6 } },
     cues: [[3.4, 'tick'], [6.2, 'tick'], [8.4, 'tick'], [10.8, 'thud'], [14.2, 'warn'], [17, 'boom']],
     onFrame: function (s, t) {
       var y, n, sub = 'CVE 프로그램 · 한 해 동안';
@@ -446,7 +480,7 @@ body.idle { cursor: none }
       for (var i = 0; i < 14000; i++) { var th = r() * TAU, u = r() * 2 - 1, s = Math.sqrt(1 - u * u), d = [s * Math.cos(th), u, s * Math.sin(th)], R = .75 + r() * .75;
         F.put(IDX.stream + i, { p: [d[0] * .4, d[1] * .4, d[2] * .4], q: [d[0] * R, d[1] * R, d[2] * R], s: .011, c0: C.hot, c1: C.deep, mode: 1, a: r(), b: .25 + r() * .2 }); }
     },
-    au: { g: [[0, 0], [1.4, .5]], hum: [[0, 0], [1.4, 0], [3, .42]], shep: 0 }, cues: [[1.4, 'boom']],
+    au: { g: [[0, 0], [1.4, .5]], hum: [[0, 0], [1.4, 0], [3, .42]], shep: 0, key: { root: 73.42, chord: [1, 1.4983, 2, 2.3784], motif: .5 } }, end: 9, cues: [[1.4, 'boom']],
     html: [
       '<h1 class="title c" style="top:520px" data-at="1.6">임계</h1>',
       '<p class="k c" style="top:812px" data-at="2.8">臨界 · 지능 폭발과 보안</p>',
@@ -474,7 +508,7 @@ body.idle { cursor: none }
   SC.push({
     id: 'chain', chap: '1막 · 노심', epi: [[0, '']], cam: treeCam(TG, T0), core: [[0, 1], [8, .5]], fly: { dur: 2.2, style: 'inner' },
     build: function (F) { treeForm(F, TG, T0, C.blue, C.hot); },
-    au: { g: [[0, .6], [2, 1], [5.2, 3], [8.4, 9], [11.6, 28], [14, 85], [17, 85], [20, 30]], hum: [[0, .3], [14, .85], [20, .55]], shep: [[0, .1], [14, 1], [20, .6]] },
+    au: { g: [[0, .6], [2, 1], [5.2, 3], [8.4, 9], [11.6, 28], [14, 85], [17, 85], [20, 30]], hum: [[0, .3], [14, .85], [20, .55]], shep: [[0, .1], [14, 1], [20, .6]], key: { root: 73.42, chord: [1, 1.4983, 2, 2.3784], bpm: 84, pl: .7, motif: .4 } },
     cues: (function () { var c = []; for (var g = 1; g <= 16; g++) c.push([T0 + TG * g, 'gen', g]); c.push([T0 + TG * 16 + .7, 'boom']); return c; })(),
     onFrame: function (s, t) { var g = Math.max(0, Math.min(16, Math.floor((t - T0) / TG))); setText(el(s, '#ch-g'), String(g)); setText(el(s, '#ch-x'), '× ' + (1 << g).toLocaleString('en-US')); },
     html: [
@@ -500,7 +534,7 @@ body.idle { cursor: none }
       [0, 1.778, 3.556, 5.158, 6.857, 8.158].forEach(function (L4) { for (var j = 0; j < 260; j++) F.put(id++, { p: K.ui(X(L4) + (r() - .5) * 1.5, AXY + r() * 22), s: .008, c0: C.white, view: 1, birth: .8 }); });
       hero(F, '40', 128, 384, 240, { birth: 5.6, c0: C.white });
     },
-    au: { g: [[0, 3], [10, 5], [13, 14]], hum: [[0, .4], [13, .6]], shep: [[0, .25], [10, .3], [13, .7]] },
+    au: { g: [[0, 3], [10, 5], [13, 14]], hum: [[0, .4], [13, .6]], shep: [[0, .25], [10, .3], [13, .7]], key: { root: 87.31, chord: [1, 1.4983, 2, 2.3784], motif: .7 } },
     cues: [[1.4, 'tick'], [2.4, 'tick'], [3.8, 'tick'], [5.2, 'tick'], [6, 'thud'], [10.2, 'warn'], [12.6, 'warn']],
     html: [
       '<p class="k" style="left:128px; top:150px" data-at="0.4">AI가 혼자 끝내는 작업의 길이</p>',
@@ -529,7 +563,7 @@ body.idle { cursor: none }
           F.put(id++, { p: [R * Math.sin(th), 0, R * Math.cos(th)], q: [K.gauss(r) * .03, K.gauss(r) * .03, K.gauss(r) * .03], s: .013, c0: C.deep, c1: C.hot, mode: 3, a: r(), b: c[1] * (.85 + r() * .3), birth: c[2] + r() }); }
       });
     },
-    au: { g: [[0, 3], [5, 5], [9.6, 9], [14, 9]], hum: [[0, .45], [9.6, .7]], shep: [[0, .3], [9.6, .6]] }, cues: [[1, 'tick'], [3, 'tick'], [5, 'thud'], [9.6, 'thud']],
+    au: { g: [[0, 3], [5, 5], [9.6, 9], [14, 9]], hum: [[0, .45], [9.6, .7]], shep: [[0, .3], [9.6, .6]], key: { root: 65.41, chord: [1, 1.4983, 2, 2.3784, 2.1189], bpm: 66, pl: .7, motif: .5 } }, cues: [[1, 'tick'], [3, 'tick'], [5, 'thud'], [9.6, 'thud']],
     html: [
       '<div class="st" style="left:128px; top:210px" data-at="1"><b>80<i>%+</i></b><p>병합된 코드 가운데<br>AI가 쓴 비율</p></div>',
       '<div class="st" style="left:128px; top:520px" data-at="3"><b>26<i>%</i></b><p>AI가 주도한 AI 연구개발.<br>반년 전에는 1% 미만</p></div>',
@@ -547,7 +581,7 @@ body.idle { cursor: none }
   SC.push({
     id: 'shields', scrim: 1, chap: '2막 · 다섯 겹', epi: [[0, '해석']], cam: orbit(14.5, 8, 0, .012, [-2.2, 0, .8]), core: 1, fly: { dur: 3, style: 'hash' },
     build: function (F) { K.world(F, { broken: 0, breaking: -1, frontier: RING[0], ringBirth: [1.6, 3.0, 4.4, 5.8, 7.2], fieldBirth: 9.4 }); },
-    au: { g: 1.5, hum: .38, shep: .1, pad: [65.41, 98, 130.81] }, cues: [[1.6, 'bell', 392], [3.0, 'bell', 440], [4.4, 'bell', 523.25], [5.8, 'bell', 587.33], [7.2, 'bell', 659.25], [12, 'thud']],
+    au: { g: 1.5, hum: .38, shep: .1, key: { root: 55, chord: [1, 1.4983, 2, 3], motif: .8 } }, cues: [[1.6, 'bell', 392], [3.0, 'bell', 440], [4.4, 'bell', 523.25], [5.8, 'bell', 587.33], [7.2, 'bell', 659.25], [12, 'thud']],
     html: [
       '<p class="n" style="left:128px; top:150px" data-at="0.5">보안은 <b>다섯 겹의 가정</b> 뒤에 있었다.</p>',
       '<div class="bl" style="left:128px; top:270px">' + NAMES.map(function (n, k) { return '<p data-at="' + (1.6 + k * 1.4) + '"><i>' + (k + 1) + '</i><b>' + n + '</b>' + BELIEF[k] + '</p>'; }).join('') + '</div>',
@@ -569,7 +603,7 @@ body.idle { cursor: none }
       id: 's' + (k + 1), cls: 'sh', scrim: 1, chap: '2막 · 다섯 겹 · ' + (k + 1) + ' / 5', epi: [[0, '가정'], [AT, '사실']], cam: shieldCam(k), fxAt: B, core: 1, fly: { dur: 2.4, style: 'hash' },
       build: function (F) { K.world(F, { broken: k, breaking: k, at: AT, frontier: RING[k], frontier2: k < 4 ? RING[k + 1] : 7.3, jetOnly: k === 4 }); o.hero(F, AT); },
       alarm: [[0, 0], [AT, 0], [AT + .3, .6], [AT + 2.6, .05 + k * .02]],
-      au: { g: [[0, o.g[0]], [AT, o.g[0]], [AT + 1.6, o.g[1]]], hum: [[0, .4 + k * .08], [AT, .4 + k * .08], [AT + 1.6, .48 + k * .08]], shep: [[0, .2 + k * .1], [AT + 1.6, .3 + k * .1]] },
+      au: { g: [[0, o.g[0]], [AT, o.g[0]], [AT + 1.6, o.g[1]]], hum: [[0, .4 + k * .08], [AT, .4 + k * .08], [AT + 1.6, .48 + k * .08]], shep: [[0, .2 + k * .1], [AT + 1.6, .3 + k * .1]], key: { root: 73.42 * Math.pow(2, k / 12), chord: k < 2 ? [1, 1.4983, 2, 2.3784] : [1, 1.4983, 2, 2.3784, 2.1189], bpm: 76 + 8 * k, pl: .55 + .1 * k, motif: .35 } },
       cues: [[AT, 'crack'], [AT + 1, 'warn']],
       html: [
         '<p class="k" style="left:128px; top:150px" data-at="0.3">' + (k + 1) + '겹 · ' + NAMES[k] + '</p>',
@@ -618,7 +652,7 @@ body.idle { cursor: none }
     id: 'breach', chap: '2막 · 다섯 겹', epi: [[0, '사실']], cam: orbit(21.5, 11.5, .18, .01, [1.2, 0, 2.6]), fxAt: [RING[4] * Math.sin(K.BREACH), 0, RING[4] * Math.cos(K.BREACH)], core: [[0, 1.2], [8, 1.5]], fly: { dur: 3, style: 'outer' },
     build: function (F) { K.world(F, { broken: 5, breaking: -1, frontier: RING[4], jet: 17, infect: 1.2 }); },
     alarm: [[0, 0], [1, .9], [7.8, .9], [8.1, 0]],
-    au: { g: [[0, 60], [2, 120], [7.9, 130], [8.05, 0]], hum: [[0, .8], [7.9, 1], [8.05, 0]], shep: [[0, .8], [7.9, 1], [8.05, 0]] },
+    au: { g: [[0, 60], [2, 120], [7.9, 130], [8.05, 0]], hum: [[0, .8], [7.9, 1], [8.05, 0]], shep: [[0, .8], [7.9, 1], [8.05, 0]], key: { root: 98, chord: [1, 1.4142, 2, 2.1189, 2.8284], bpm: 138, pl: 1 } },
     cues: [[1, 'alarm'], [1.2, 'crack'], [4.2, 'alarm'], [8.05, 'thud']],
     html: [
       '<div class="tally">' + NAMES.map(function (n, k) { return '<p data-out="8" data-at="' + (.5 + k * .45) + '"' + (k === 4 ? ' class="amber"' : '') + '>' + (k + 1) + '겹 · ' + n + '<i>' + (k === 4 ? '균열' : '관통') + '</i></p>'; }).join('') + '</div>',
@@ -646,7 +680,7 @@ body.idle { cursor: none }
         if (m < 75) F.put(id++, { p: mid(m), q: right(m), s: .022, c0: C.amber, c1: C.hot, mode: 2, a: 7 + m / 75 * 1.2, b: 1.1, view: 1, birth: 7 + m / 75 * 1.2 });
       }
     },
-    au: { g: [[0, 40], [3.4, 40], [5, 6], [7, 6], [8.4, 1]], hum: [[0, .35], [9, .25]], shep: .15 }, cues: [[3.4, 'tick'], [7, 'tick'], [9.4, 'thud']],
+    au: { g: [[0, 40], [3.4, 40], [5, 6], [7, 6], [8.4, 1]], hum: [[0, .35], [9, .25]], shep: .15, key: { root: 55, chord: [1, 1.4983, 2, 2.3784], bpm: 54, pl: .8, motif: .3 } }, cues: [[3.4, 'tick'], [7, 'tick'], [9.4, 'thud']],
     html: [
       '<p class="n" style="left:128px; top:150px" data-at="0.4">찾는 속도는 <b>기계의 속도</b>가 됐다.</p>',
       '<div class="pile" style="left:170px; top:756px" data-at="1"><b class="red">10,000<i>건+</i></b><p>기계가 찾은 고위험·치명 결함</p></div>',
@@ -663,7 +697,7 @@ body.idle { cursor: none }
   SC.push({
     id: 'clock', chap: '3막 · 간격', epi: [[0, '계산']], cam: fix([-.177 * 27.6, 0, 27.6], [-.177 * 27.6, 0, 0]), core: .5, fly: { dur: 2.6, style: 'inner' },
     build: function (F) { treeForm(F, TG2, T02, C.amber, C.amber); },
-    au: { g: [[0, 2], [T02 + TG2 * 16, 85], [9, 85], [11, 25]], hum: [[0, .4], [6, .7]], shep: [[0, .3], [6, 1], [11, .6]] },
+    au: { g: [[0, 2], [T02 + TG2 * 16, 85], [9, 85], [11, 25]], hum: [[0, .4], [6, .7]], shep: [[0, .3], [6, 1], [11, .6]], key: { root: 65.41, chord: [1, 1.4983, 2, 2.3784, 3.1748], bpm: 96, pl: .7, motif: .25 } },
     cues: (function () { var c = []; for (var g = 2; g <= 16; g += 2) c.push([T02 + TG2 * g, 'gen', g]); c.push([T02 + TG2 * 16 + .4, 'thud']); return c; })(),
     html: [
       '<p class="n" style="left:128px; top:150px; width:700px" data-at="0.4">오늘 만든 시스템은<br><b class="amber">수명이 끝나는 날의 공격자</b>와 싸운다.</p>',
@@ -684,7 +718,7 @@ body.idle { cursor: none }
     id: 'rebuild', scrim: 1, chap: '4막 · 재건', epi: [[0, '해석'], [3, '사실 · 제안']], cam: orbit(18.2, 9.4, .3, .01, [-5.4, 0, 1.2]), core: 1.2, fly: { dur: 3, style: 'hash' },
     build: function (F) { K.world(F, { broken: 5, breaking: -1, rebuild: RB, frontier: RING[4], frontier2: RING[0], at: RB + 1.6, heal: 4.6 }); },
     alarm: [[0, .25], [3, 0]],
-    au: { g: [[0, 110], [3, 60], [10.5, 5], [14, 2]], hum: [[0, .9], [10.5, .4]], shep: [[0, .8], [6, .2], [10.5, 0]], pad: [65.41, 98, 164.81, 196] },
+    au: { g: [[0, 110], [3, 60], [10.5, 5], [14, 2]], hum: [[0, .9], [10.5, .4]], shep: [[0, .8], [6, .2], [10.5, 0]], key: { root: 73.42, chord: [1, 1.4983, 2, 2.5198, 3], motif: .9, scale: [1, 1.1225, 1.2599, 1.4983, 1.6818, 2] } }, end: 14,
     cues: [[RB + 1.6, 'bell', 392], [RB + 3.1, 'bell', 440], [RB + 4.6, 'bell', 523.25], [RB + 6.1, 'bell', 587.33], [RB + 7.6, 'bell', 659.25]],
     html: [
       '<p class="n" style="left:128px; top:140px" data-at="0.5">노심은 끌 수 없다. <b class="blue">같은 불로 차폐를 다시 짓는다.</b></p>',
@@ -696,18 +730,33 @@ body.idle { cursor: none }
     ].join('')
   });
 
-  // 17 ───────── the next one
+  // 17 ───────── what is left: one dot = one day, one row = one month, 730 days = the two years it takes to ship what we start today
+  var DAY = 864e5, NOW = Date.now(), SAR0 = new Date(2027, 4, 1).getTime(), SAR1 = new Date(2028, 0, 1).getTime(), TED1 = new Date(2028, 9, 1).getTime();
+  window.T_TARGET = SAR0;
+  var GX = 1090, GY = 262, GS = 22;
+  function dayXY(i) { return [GX + (i % 30) * GS, GY + Math.floor(i / 30) * GS]; }
   SC.push({
-    id: 'end', chap: '', epi: [[0, '']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0, fly: { dur: 3.2, style: 'core' },
-    build: function (F) { F.put(0, { p: [0, 0, 0], s: .013, c0: C.white }); },
-    au: { g: [[0, 0], [2, .4]], hum: 0, shep: 0, pad: [55, 110, 164.81] }, cues: [[2, 'click']],
-    onFrame: function (s) { setText(el(s, '#end-n'), String(window.LIVE_N || 0)); },
+    id: 'end', chap: '임계 · 지능 폭발과 보안', epi: [[0, '예측']], cam: orbit(21.5, 11.5, .9, .004, [1.2, 0, 2.6]), core: 0, fly: { dur: 3.2, style: 'core' }, end: 30,
+    build: function (F) {
+      for (var i = 0; i < 730; i++) { var t = NOW + i * DAY, xy = dayXY(i), last = i === 729, c = t < SAR0 ? C.white : (t < SAR1 ? C.blue : (t < TED1 ? C.amber : C.dim));
+        F.put(i, { p: K.ui(xy[0], xy[1]), s: (i === 0 || last) ? .024 : .014, c0: i === 0 ? C.hot : (last ? C.red : c), view: 1, birth: 1 + i * .0045 }); }
+    },
+    au: { g: 0, hum: [[0, 0], [2, .22]], shep: 0, key: { root: 73.42, chord: [1, 2], clock: 1, motif: .25 } }, cues: [[1, 'thud']],
+    onFrame: function (s) { setText(el(s, '#end-t'), window.COUNTDOWN()); },
     html: [
-      '<p class="k c" style="top:170px" data-at="1">이 발표가 시작된 뒤 새로 공개된 취약점</p>',
-      '<p class="endn c" style="top:204px" data-at="1.4"><span id="end-n">0</span><i>건</i></p>',
-      '<p class="m c" style="top:372px" data-at="2">2026년 NVD 평균 속도 환산 · 6분 38초에 한 건</p>',
-      '<p class="n c" style="top:760px" data-at="4.6"><b>다음 한 건을 누가 먼저 찾는가.</b></p>',
-      '<p class="k c" style="top:900px" data-at="7">임계 · 지능 폭발과 보안</p>'
+      '<p class="k" style="left:128px; top:150px" data-at="0.8">점 하나는 하루 · 한 줄은 한 달</p>',
+      '<p class="endn" style="left:128px; top:178px" data-at="1.4" id="end-t">0일 00:00:00</p>',
+      '<p class="n sm" style="left:128px; top:316px" data-at="2.4">가장 이른 예측 중앙값까지 남은 시간</p>',
+      '<p class="q" style="left:128px; top:384px; width:900px" data-at="5">“지능 폭발은 결국 2027년에 일어날 것으로 보인다”<span>AI 2027 저자들의 전망 갱신 제목 · 2026.11.10</span></p>',
+      '<div class="lg" style="left:128px; top:512px">',
+      '<div data-at="7.5"><i class="blue"></i><div><b>2027년 5–12월</b><p>사람 연구자를 넘는 AI 연구자. 저자 전원이 2027년으로 예측</p></div></div>',
+      '<div data-at="10"><i class="amber"></i><div><b>2028년 9월까지</b><p>거의 모든 일에서 최고 전문가를 넘는 AI. 2028년 전 확률 35–65%</p></div></div>',
+      '<div data-at="12.5"><i class="red dot"></i><div><b>730일째</b><p>오늘 설계를 시작한 제품이 출시되는 날</p></div></div>',
+      '</div>',
+      '<p class="n sm dim" style="left:128px; top:782px; width:900px" data-at="16">예측은 틀릴 수 있다. 저자들도 근거가 아직 얇다고 적었다.</p>',
+      '<p class="n" style="left:128px; top:838px; width:950px; font-size:40px" data-at="18.5"><b>그래도 전부, 오늘 만드는 것이 세상에 나오기 전이다.</b></p>',
+      '<p class="lab dimlab" style="left:' + (GX - 14) + 'px; top:' + GY + 'px; transform:translate(-100%,-50%); border-left:0; border-right:2px solid #8A94A3" data-at="1.2">오늘</p>',
+      '<p class="src" data-at="5">출처: AI Futures Project, Q3.5 Timelines Update (2026.11.10) · 의도적 감속이 없다는 조건의 예측이며 사실이 아닙니다 · 730일은 설계 기간 2년을 가정한 표시입니다</p>'
     ].join('')
   });
 })();
@@ -721,7 +770,7 @@ body.idle { cursor: none }
   var K = window.FORMS, DEFS = window.SCENES, N = DEFS.length, NP = K.N, AU = window.AU;
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame'), ui = $('ui'), canvas = $('gl'), errBox = $('err'), hint = $('hint'), startBox = $('start');
-  var hudNo = $('hud-no'), hudBar = $('hud-bar'), hudChap = $('hud-chap'), hudEpi = $('hud-epi'), hudLive = $('hud-live'), hudMeter = $('hud-meter');
+  var hudNo = $('hud-no'), hudBar = $('hud-bar'), hudChap = $('hud-chap'), hudEpi = $('hud-epi'), hudLive = $('hud-live'), hudMeter = $('hud-meter'), hudAuto = $('hud-auto'), hudAutoBar = $('hud-auto-bar');
   function report(msg) { errBox.textContent += msg + '\n'; errBox.style.display = 'block'; }
   window.addEventListener('error', function (e) { report('JS: ' + e.message + ' @' + e.lineno); });
 
@@ -896,7 +945,10 @@ body.idle { cursor: none }
     });
     var anchors = q('[data-anchor]').map(function (n) { var a = n.getAttribute('data-anchor').split(',').map(Number); return { el: n, p: a, dx: num(n, 'data-dx', 0), dy: num(n, 'data-dy', 0) }; });
     var flips = q('[data-flip]').map(function (n) { return { el: n, at: +n.getAttribute('data-flip') }; });
-    return { def: def, i: i, el: el, ats: ats, counts: counts, anchors: anchors, flips: flips, t: 0, cue: 0 };
+    // how long the scene needs in auto mode: every line gets time to be read after it appears
+    var need = def.end || 0;
+    q('[data-at]').forEach(function (n) { if (/\b(src|lab|tk|mk|tag|m|k)\b/.test(n.className)) return; var len = n.textContent.replace(/\s+/g, '').length; need = Math.max(need, +n.getAttribute('data-at') + 1.8 + len / 7); });
+    return { def: def, i: i, el: el, ats: ats, counts: counts, anchors: anchors, flips: flips, t: 0, cue: 0, need: need + 1 };
   });
 
   // ---------- sizing ----------
@@ -971,7 +1023,7 @@ body.idle { cursor: none }
       AU.cue('whoosh', trans.dur + .3);
       if (!back) s.t = -.6 * trans.dur;
     } else trans = null;
-    if (AU.ctx) AU.pad(s.def.au && s.def.au.pad);
+    if (AU.ctx) AU.key(s.def.au && s.def.au.key);
     updDom(s);
   }
   function fx(s) {            // screen effects, derived from cue times so that a still frame shows them too
@@ -1020,26 +1072,36 @@ body.idle { cursor: none }
     AU.set(r, h, sh);
     hudMeter.style.width = Math.max(0, Math.min(100, Math.log(1 + r * 3) / Math.log(400) * 100)) + '%';
   }
-  function live() {            // how many vulnerabilities were published since the talk began, at the 2026 NVD pace (45,207 in 208 days)
-    var el = started && t0wall ? (performance.now() - t0wall) / 1000 : 0, n = Math.floor(el / 397.6);
-    var mm = Math.floor(el / 60), ss = Math.floor(el % 60);
-    hudLive.firstChild.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ' · 새 취약점 +' + n;
-    if (n !== liveN) { if (liveN >= 0 && n > liveN) { AU.cue('click'); hudLive.classList.remove('ping'); void hudLive.offsetWidth; hudLive.classList.add('ping'); } liveN = n; window.LIVE_N = n; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function countdown() {       // time left until the earliest forecast shown in the last scene
+    var ms = Math.max(0, window.T_TARGET - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+    return d.toLocaleString('en-US') + '일 ' + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
   }
-  var last = 0, slow = 0, frames = 0, bg = 0;
+  window.COUNTDOWN = countdown;
+  function live() { var txt = 'T − ' + countdown(); if (hudLive.firstChild.textContent !== txt) hudLive.firstChild.textContent = txt; }
+  var auto = Q.has('auto');
+  function autoStep(s) {
+    hudAuto.style.opacity = auto ? '1' : '0';
+    if (!auto) return;
+    hudAutoBar.style.width = Math.max(0, Math.min(100, s.t / s.need * 100)) + '%';
+    if (!trans && s.t >= s.need) { if (cur < N - 1) next(); else { auto = false; toast('자동 진행 끝'); if (Q.has('autotest')) report('AUTOTEST_DONE cur=' + cur + ' G=' + Math.round(G) + 's glerr=' + gl.getError()); } }
+  }
+  var last = 0, slow = 0, frames = 0, bg = 0, SPEED = +(Q.get('speed') || 1);
+  // headless browsers throttle animation frames, so the auto-mode test drives the loop with a timer instead
+  var raf = Q.has('autotest') ? function (f) { setTimeout(function () { f(performance.now()); }, 16); } : function (f) { requestAnimationFrame(f); };
   function tick(now) {
-    var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; G += dt;
+    var dt = Math.min(.05, (now - last) / 1000 || 0) * SPEED; last = now; G += dt;
     px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
     var s = S[cur]; if (started) s.t += dt;
     if (trans) { S[trans.from].t += dt; trans.p += dt / trans.dur; }
     render();
     if (trans && trans.p >= 1) trans = null;
-    updDom(s); if (started) { fire(s); audioFrame(s); live(); }
+    updDom(s); if (started) { fire(s); audioFrame(s); live(); autoStep(s); }
     // build the remaining formations in the background, one per quiet frame
     if (!trans && bg < N) { if (built[bg]) bg++; else if (frames % 6 === 0) { ensure(bg); bg++; } }
-    frames++; if (dt > .034) slow++;
+    frames++; if (dt > .034 * SPEED) slow++;
     if (frames % 150 === 0) { if (slow > 90 && quality > .5) { quality = Math.max(.5, quality - .25); resize(); } slow = 0; }
-    requestAnimationFrame(tick);
+    raf(tick);
   }
 
   // ---------- input ----------
@@ -1050,8 +1112,8 @@ body.idle { cursor: none }
   function begin() {
     if (started || !ready) return !started;
     started = true; startBox.classList.add('gone'); AU.init(Q.has('mute')); t0wall = performance.now();
-    S[cur].t = 0; S[cur].cue = 0; AU.pad(S[cur].def.au && S[cur].def.au.pad);
-    setTimeout(function () { toast('→ 다음 · ← 이전 · F 전체 화면 · M 소리 · R 다시'); }, 800);
+    S[cur].t = 0; S[cur].cue = 0; AU.key(S[cur].def.au && S[cur].def.au.key);
+    setTimeout(function () { toast('→ 다음 · ← 이전 · A 자동 진행 · F 전체 화면 · M 소리 · R 다시'); }, 800);
     return true;
   }
   window.addEventListener('keydown', function (e) {
@@ -1064,6 +1126,7 @@ body.idle { cursor: none }
     else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
     else if (k === 'm' || k === 'M') toast(AU.toggle() ? '소리 켬' : '소리 끔');
     else if (k === 'r' || k === 'R') { S[cur].t = 0; S[cur].cue = 0; }
+    else if (k === 'a' || k === 'A') { auto = !auto; toast(auto ? '자동 진행 켬 · 장면마다 읽을 시간이 지나면 넘어갑니다' : '자동 진행 끔'); }
   });
   var idle;
   window.addEventListener('pointermove', function (e) {
@@ -1092,10 +1155,11 @@ body.idle { cursor: none }
       if (Q.has('p') && cur > 0) { ensure(cur - 1); var f0 = S[cur - 1]; f0.t = +(Q.get('ft') || 14); var fl = s0.def.fly || {}; trans = { from: cur - 1, p: +Q.get('p'), dur: fl.dur || 2.2, style: FLY[fl.style] || 0 }; }
       var shots = 0;
       (function again() { render(); updDom(s0); if (++shots < 3) requestAnimationFrame(again); else document.title = 'READY ' + W + 'x' + H + ' err=' + gl.getError() + ' fb=' + (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE); })();
-    } else requestAnimationFrame(tick);
+    } else raf(tick);
+    if (Q.has('autotest')) { for (var bi = 0; bi < N; bi++) ensure(bi); begin(); auto = true; }
     if (Q.has('selftest')) {
       begin(); var n = 0; ['click', 'thud', 'boom', 'crack', 'warn', 'alarm', 'bell', 'tick', 'gen', 'whoosh'].forEach(function (c) { AU.cue(c); });
-      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
+      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' need=' + S.map(function (x) { return Math.round(x.need); }).join(',') + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
     }
   }
   // particle numerals are sampled from the web font, so wait for it (briefly) before building anything

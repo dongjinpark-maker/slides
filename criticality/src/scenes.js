@@ -32,7 +32,7 @@
   SC.push({
     id: 'dot', chap: '서막', epi: [[0, ''], [6.4, '사실']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0,
     build: function (F) { firstDots(F, false); },
-    au: { g: 0, hum: 0, shep: 0 }, cues: FIRST.map(function (t) { return [t, 'click']; }),
+    au: { g: 0, hum: 0, shep: 0 }, end: 12, cues: FIRST.map(function (t) { return [t, 'click']; }),
     html: [
       '<p class="n c" style="top:650px" data-at="1.8" data-out="6">점 하나는 발견된 취약점 <b>한 건</b>이다.</p>',
       '<p class="n c" style="top:722px" data-at="3.6" data-out="6">소리 한 번도 한 건이다.</p>',
@@ -67,7 +67,7 @@
       }
     },
     au: { g: [[0, .61], [3.4, .61], [5.6, 19.8], [6.2, 19.8], [7.6, 27.4], [8.4, 27.4], [9.8, 33], [10.8, 33], [13.2, 54], [14.2, 54], [17, 120], [19.5, 120], [21, 45]],
-      hum: [[0, 0], [5, .12], [10, .3], [17, .8], [21, .5]], shep: [[0, 0], [4, .15], [10, .45], [17, 1], [21, .5]] },
+      hum: [[0, 0], [5, .12], [10, .3], [17, .8], [21, .5]], shep: [[0, 0], [4, .15], [10, .45], [17, 1], [21, .5]], key: { root: 73.42, chord: [1, 1.4983, 2], bpm: 72, pl: .6 } },
     cues: [[3.4, 'tick'], [6.2, 'tick'], [8.4, 'tick'], [10.8, 'thud'], [14.2, 'warn'], [17, 'boom']],
     onFrame: function (s, t) {
       var y, n, sub = 'CVE 프로그램 · 한 해 동안';
@@ -98,7 +98,7 @@
       for (var i = 0; i < 14000; i++) { var th = r() * TAU, u = r() * 2 - 1, s = Math.sqrt(1 - u * u), d = [s * Math.cos(th), u, s * Math.sin(th)], R = .75 + r() * .75;
         F.put(IDX.stream + i, { p: [d[0] * .4, d[1] * .4, d[2] * .4], q: [d[0] * R, d[1] * R, d[2] * R], s: .011, c0: C.hot, c1: C.deep, mode: 1, a: r(), b: .25 + r() * .2 }); }
     },
-    au: { g: [[0, 0], [1.4, .5]], hum: [[0, 0], [1.4, 0], [3, .42]], shep: 0 }, cues: [[1.4, 'boom']],
+    au: { g: [[0, 0], [1.4, .5]], hum: [[0, 0], [1.4, 0], [3, .42]], shep: 0, key: { root: 73.42, chord: [1, 1.4983, 2, 2.3784], motif: .5 } }, end: 9, cues: [[1.4, 'boom']],
     html: [
       '<h1 class="title c" style="top:520px" data-at="1.6">임계</h1>',
       '<p class="k c" style="top:812px" data-at="2.8">臨界 · 지능 폭발과 보안</p>',
@@ -126,7 +126,7 @@
   SC.push({
     id: 'chain', chap: '1막 · 노심', epi: [[0, '']], cam: treeCam(TG, T0), core: [[0, 1], [8, .5]], fly: { dur: 2.2, style: 'inner' },
     build: function (F) { treeForm(F, TG, T0, C.blue, C.hot); },
-    au: { g: [[0, .6], [2, 1], [5.2, 3], [8.4, 9], [11.6, 28], [14, 85], [17, 85], [20, 30]], hum: [[0, .3], [14, .85], [20, .55]], shep: [[0, .1], [14, 1], [20, .6]] },
+    au: { g: [[0, .6], [2, 1], [5.2, 3], [8.4, 9], [11.6, 28], [14, 85], [17, 85], [20, 30]], hum: [[0, .3], [14, .85], [20, .55]], shep: [[0, .1], [14, 1], [20, .6]], key: { root: 73.42, chord: [1, 1.4983, 2, 2.3784], bpm: 84, pl: .7, motif: .4 } },
     cues: (function () { var c = []; for (var g = 1; g <= 16; g++) c.push([T0 + TG * g, 'gen', g]); c.push([T0 + TG * 16 + .7, 'boom']); return c; })(),
     onFrame: function (s, t) { var g = Math.max(0, Math.min(16, Math.floor((t - T0) / TG))); setText(el(s, '#ch-g'), String(g)); setText(el(s, '#ch-x'), '× ' + (1 << g).toLocaleString('en-US')); },
     html: [
@@ -152,7 +152,7 @@
       [0, 1.778, 3.556, 5.158, 6.857, 8.158].forEach(function (L4) { for (var j = 0; j < 260; j++) F.put(id++, { p: K.ui(X(L4) + (r() - .5) * 1.5, AXY + r() * 22), s: .008, c0: C.white, view: 1, birth: .8 }); });
       hero(F, '40', 128, 384, 240, { birth: 5.6, c0: C.white });
     },
-    au: { g: [[0, 3], [10, 5], [13, 14]], hum: [[0, .4], [13, .6]], shep: [[0, .25], [10, .3], [13, .7]] },
+    au: { g: [[0, 3], [10, 5], [13, 14]], hum: [[0, .4], [13, .6]], shep: [[0, .25], [10, .3], [13, .7]], key: { root: 87.31, chord: [1, 1.4983, 2, 2.3784], motif: .7 } },
     cues: [[1.4, 'tick'], [2.4, 'tick'], [3.8, 'tick'], [5.2, 'tick'], [6, 'thud'], [10.2, 'warn'], [12.6, 'warn']],
     html: [
       '<p class="k" style="left:128px; top:150px" data-at="0.4">AI가 혼자 끝내는 작업의 길이</p>',
@@ -181,7 +181,7 @@
           F.put(id++, { p: [R * Math.sin(th), 0, R * Math.cos(th)], q: [K.gauss(r) * .03, K.gauss(r) * .03, K.gauss(r) * .03], s: .013, c0: C.deep, c1: C.hot, mode: 3, a: r(), b: c[1] * (.85 + r() * .3), birth: c[2] + r() }); }
       });
     },
-    au: { g: [[0, 3], [5, 5], [9.6, 9], [14, 9]], hum: [[0, .45], [9.6, .7]], shep: [[0, .3], [9.6, .6]] }, cues: [[1, 'tick'], [3, 'tick'], [5, 'thud'], [9.6, 'thud']],
+    au: { g: [[0, 3], [5, 5], [9.6, 9], [14, 9]], hum: [[0, .45], [9.6, .7]], shep: [[0, .3], [9.6, .6]], key: { root: 65.41, chord: [1, 1.4983, 2, 2.3784, 2.1189], bpm: 66, pl: .7, motif: .5 } }, cues: [[1, 'tick'], [3, 'tick'], [5, 'thud'], [9.6, 'thud']],
     html: [
       '<div class="st" style="left:128px; top:210px" data-at="1"><b>80<i>%+</i></b><p>병합된 코드 가운데<br>AI가 쓴 비율</p></div>',
       '<div class="st" style="left:128px; top:520px" data-at="3"><b>26<i>%</i></b><p>AI가 주도한 AI 연구개발.<br>반년 전에는 1% 미만</p></div>',
@@ -199,7 +199,7 @@
   SC.push({
     id: 'shields', scrim: 1, chap: '2막 · 다섯 겹', epi: [[0, '해석']], cam: orbit(14.5, 8, 0, .012, [-2.2, 0, .8]), core: 1, fly: { dur: 3, style: 'hash' },
     build: function (F) { K.world(F, { broken: 0, breaking: -1, frontier: RING[0], ringBirth: [1.6, 3.0, 4.4, 5.8, 7.2], fieldBirth: 9.4 }); },
-    au: { g: 1.5, hum: .38, shep: .1, pad: [65.41, 98, 130.81] }, cues: [[1.6, 'bell', 392], [3.0, 'bell', 440], [4.4, 'bell', 523.25], [5.8, 'bell', 587.33], [7.2, 'bell', 659.25], [12, 'thud']],
+    au: { g: 1.5, hum: .38, shep: .1, key: { root: 55, chord: [1, 1.4983, 2, 3], motif: .8 } }, cues: [[1.6, 'bell', 392], [3.0, 'bell', 440], [4.4, 'bell', 523.25], [5.8, 'bell', 587.33], [7.2, 'bell', 659.25], [12, 'thud']],
     html: [
       '<p class="n" style="left:128px; top:150px" data-at="0.5">보안은 <b>다섯 겹의 가정</b> 뒤에 있었다.</p>',
       '<div class="bl" style="left:128px; top:270px">' + NAMES.map(function (n, k) { return '<p data-at="' + (1.6 + k * 1.4) + '"><i>' + (k + 1) + '</i><b>' + n + '</b>' + BELIEF[k] + '</p>'; }).join('') + '</div>',
@@ -221,7 +221,7 @@
       id: 's' + (k + 1), cls: 'sh', scrim: 1, chap: '2막 · 다섯 겹 · ' + (k + 1) + ' / 5', epi: [[0, '가정'], [AT, '사실']], cam: shieldCam(k), fxAt: B, core: 1, fly: { dur: 2.4, style: 'hash' },
       build: function (F) { K.world(F, { broken: k, breaking: k, at: AT, frontier: RING[k], frontier2: k < 4 ? RING[k + 1] : 7.3, jetOnly: k === 4 }); o.hero(F, AT); },
       alarm: [[0, 0], [AT, 0], [AT + .3, .6], [AT + 2.6, .05 + k * .02]],
-      au: { g: [[0, o.g[0]], [AT, o.g[0]], [AT + 1.6, o.g[1]]], hum: [[0, .4 + k * .08], [AT, .4 + k * .08], [AT + 1.6, .48 + k * .08]], shep: [[0, .2 + k * .1], [AT + 1.6, .3 + k * .1]] },
+      au: { g: [[0, o.g[0]], [AT, o.g[0]], [AT + 1.6, o.g[1]]], hum: [[0, .4 + k * .08], [AT, .4 + k * .08], [AT + 1.6, .48 + k * .08]], shep: [[0, .2 + k * .1], [AT + 1.6, .3 + k * .1]], key: { root: 73.42 * Math.pow(2, k / 12), chord: k < 2 ? [1, 1.4983, 2, 2.3784] : [1, 1.4983, 2, 2.3784, 2.1189], bpm: 76 + 8 * k, pl: .55 + .1 * k, motif: .35 } },
       cues: [[AT, 'crack'], [AT + 1, 'warn']],
       html: [
         '<p class="k" style="left:128px; top:150px" data-at="0.3">' + (k + 1) + '겹 · ' + NAMES[k] + '</p>',
@@ -270,7 +270,7 @@
     id: 'breach', chap: '2막 · 다섯 겹', epi: [[0, '사실']], cam: orbit(21.5, 11.5, .18, .01, [1.2, 0, 2.6]), fxAt: [RING[4] * Math.sin(K.BREACH), 0, RING[4] * Math.cos(K.BREACH)], core: [[0, 1.2], [8, 1.5]], fly: { dur: 3, style: 'outer' },
     build: function (F) { K.world(F, { broken: 5, breaking: -1, frontier: RING[4], jet: 17, infect: 1.2 }); },
     alarm: [[0, 0], [1, .9], [7.8, .9], [8.1, 0]],
-    au: { g: [[0, 60], [2, 120], [7.9, 130], [8.05, 0]], hum: [[0, .8], [7.9, 1], [8.05, 0]], shep: [[0, .8], [7.9, 1], [8.05, 0]] },
+    au: { g: [[0, 60], [2, 120], [7.9, 130], [8.05, 0]], hum: [[0, .8], [7.9, 1], [8.05, 0]], shep: [[0, .8], [7.9, 1], [8.05, 0]], key: { root: 98, chord: [1, 1.4142, 2, 2.1189, 2.8284], bpm: 138, pl: 1 } },
     cues: [[1, 'alarm'], [1.2, 'crack'], [4.2, 'alarm'], [8.05, 'thud']],
     html: [
       '<div class="tally">' + NAMES.map(function (n, k) { return '<p data-out="8" data-at="' + (.5 + k * .45) + '"' + (k === 4 ? ' class="amber"' : '') + '>' + (k + 1) + '겹 · ' + n + '<i>' + (k === 4 ? '균열' : '관통') + '</i></p>'; }).join('') + '</div>',
@@ -298,7 +298,7 @@
         if (m < 75) F.put(id++, { p: mid(m), q: right(m), s: .022, c0: C.amber, c1: C.hot, mode: 2, a: 7 + m / 75 * 1.2, b: 1.1, view: 1, birth: 7 + m / 75 * 1.2 });
       }
     },
-    au: { g: [[0, 40], [3.4, 40], [5, 6], [7, 6], [8.4, 1]], hum: [[0, .35], [9, .25]], shep: .15 }, cues: [[3.4, 'tick'], [7, 'tick'], [9.4, 'thud']],
+    au: { g: [[0, 40], [3.4, 40], [5, 6], [7, 6], [8.4, 1]], hum: [[0, .35], [9, .25]], shep: .15, key: { root: 55, chord: [1, 1.4983, 2, 2.3784], bpm: 54, pl: .8, motif: .3 } }, cues: [[3.4, 'tick'], [7, 'tick'], [9.4, 'thud']],
     html: [
       '<p class="n" style="left:128px; top:150px" data-at="0.4">찾는 속도는 <b>기계의 속도</b>가 됐다.</p>',
       '<div class="pile" style="left:170px; top:756px" data-at="1"><b class="red">10,000<i>건+</i></b><p>기계가 찾은 고위험·치명 결함</p></div>',
@@ -315,7 +315,7 @@
   SC.push({
     id: 'clock', chap: '3막 · 간격', epi: [[0, '계산']], cam: fix([-.177 * 27.6, 0, 27.6], [-.177 * 27.6, 0, 0]), core: .5, fly: { dur: 2.6, style: 'inner' },
     build: function (F) { treeForm(F, TG2, T02, C.amber, C.amber); },
-    au: { g: [[0, 2], [T02 + TG2 * 16, 85], [9, 85], [11, 25]], hum: [[0, .4], [6, .7]], shep: [[0, .3], [6, 1], [11, .6]] },
+    au: { g: [[0, 2], [T02 + TG2 * 16, 85], [9, 85], [11, 25]], hum: [[0, .4], [6, .7]], shep: [[0, .3], [6, 1], [11, .6]], key: { root: 65.41, chord: [1, 1.4983, 2, 2.3784, 3.1748], bpm: 96, pl: .7, motif: .25 } },
     cues: (function () { var c = []; for (var g = 2; g <= 16; g += 2) c.push([T02 + TG2 * g, 'gen', g]); c.push([T02 + TG2 * 16 + .4, 'thud']); return c; })(),
     html: [
       '<p class="n" style="left:128px; top:150px; width:700px" data-at="0.4">오늘 만든 시스템은<br><b class="amber">수명이 끝나는 날의 공격자</b>와 싸운다.</p>',
@@ -336,7 +336,7 @@
     id: 'rebuild', scrim: 1, chap: '4막 · 재건', epi: [[0, '해석'], [3, '사실 · 제안']], cam: orbit(18.2, 9.4, .3, .01, [-5.4, 0, 1.2]), core: 1.2, fly: { dur: 3, style: 'hash' },
     build: function (F) { K.world(F, { broken: 5, breaking: -1, rebuild: RB, frontier: RING[4], frontier2: RING[0], at: RB + 1.6, heal: 4.6 }); },
     alarm: [[0, .25], [3, 0]],
-    au: { g: [[0, 110], [3, 60], [10.5, 5], [14, 2]], hum: [[0, .9], [10.5, .4]], shep: [[0, .8], [6, .2], [10.5, 0]], pad: [65.41, 98, 164.81, 196] },
+    au: { g: [[0, 110], [3, 60], [10.5, 5], [14, 2]], hum: [[0, .9], [10.5, .4]], shep: [[0, .8], [6, .2], [10.5, 0]], key: { root: 73.42, chord: [1, 1.4983, 2, 2.5198, 3], motif: .9, scale: [1, 1.1225, 1.2599, 1.4983, 1.6818, 2] } }, end: 14,
     cues: [[RB + 1.6, 'bell', 392], [RB + 3.1, 'bell', 440], [RB + 4.6, 'bell', 523.25], [RB + 6.1, 'bell', 587.33], [RB + 7.6, 'bell', 659.25]],
     html: [
       '<p class="n" style="left:128px; top:140px" data-at="0.5">노심은 끌 수 없다. <b class="blue">같은 불로 차폐를 다시 짓는다.</b></p>',
@@ -348,18 +348,33 @@
     ].join('')
   });
 
-  // 17 ───────── the next one
+  // 17 ───────── what is left: one dot = one day, one row = one month, 730 days = the two years it takes to ship what we start today
+  var DAY = 864e5, NOW = Date.now(), SAR0 = new Date(2027, 4, 1).getTime(), SAR1 = new Date(2028, 0, 1).getTime(), TED1 = new Date(2028, 9, 1).getTime();
+  window.T_TARGET = SAR0;
+  var GX = 1090, GY = 262, GS = 22;
+  function dayXY(i) { return [GX + (i % 30) * GS, GY + Math.floor(i / 30) * GS]; }
   SC.push({
-    id: 'end', chap: '', epi: [[0, '']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0, fly: { dur: 3.2, style: 'core' },
-    build: function (F) { F.put(0, { p: [0, 0, 0], s: .013, c0: C.white }); },
-    au: { g: [[0, 0], [2, .4]], hum: 0, shep: 0, pad: [55, 110, 164.81] }, cues: [[2, 'click']],
-    onFrame: function (s) { setText(el(s, '#end-n'), String(window.LIVE_N || 0)); },
+    id: 'end', chap: '임계 · 지능 폭발과 보안', epi: [[0, '예측']], cam: orbit(21.5, 11.5, .9, .004, [1.2, 0, 2.6]), core: 0, fly: { dur: 3.2, style: 'core' }, end: 30,
+    build: function (F) {
+      for (var i = 0; i < 730; i++) { var t = NOW + i * DAY, xy = dayXY(i), last = i === 729, c = t < SAR0 ? C.white : (t < SAR1 ? C.blue : (t < TED1 ? C.amber : C.dim));
+        F.put(i, { p: K.ui(xy[0], xy[1]), s: (i === 0 || last) ? .024 : .014, c0: i === 0 ? C.hot : (last ? C.red : c), view: 1, birth: 1 + i * .0045 }); }
+    },
+    au: { g: 0, hum: [[0, 0], [2, .22]], shep: 0, key: { root: 73.42, chord: [1, 2], clock: 1, motif: .25 } }, cues: [[1, 'thud']],
+    onFrame: function (s) { setText(el(s, '#end-t'), window.COUNTDOWN()); },
     html: [
-      '<p class="k c" style="top:170px" data-at="1">이 발표가 시작된 뒤 새로 공개된 취약점</p>',
-      '<p class="endn c" style="top:204px" data-at="1.4"><span id="end-n">0</span><i>건</i></p>',
-      '<p class="m c" style="top:372px" data-at="2">2026년 NVD 평균 속도 환산 · 6분 38초에 한 건</p>',
-      '<p class="n c" style="top:760px" data-at="4.6"><b>다음 한 건을 누가 먼저 찾는가.</b></p>',
-      '<p class="k c" style="top:900px" data-at="7">임계 · 지능 폭발과 보안</p>'
+      '<p class="k" style="left:128px; top:150px" data-at="0.8">점 하나는 하루 · 한 줄은 한 달</p>',
+      '<p class="endn" style="left:128px; top:178px" data-at="1.4" id="end-t">0일 00:00:00</p>',
+      '<p class="n sm" style="left:128px; top:316px" data-at="2.4">가장 이른 예측 중앙값까지 남은 시간</p>',
+      '<p class="q" style="left:128px; top:384px; width:900px" data-at="5">“지능 폭발은 결국 2027년에 일어날 것으로 보인다”<span>AI 2027 저자들의 전망 갱신 제목 · 2026.11.10</span></p>',
+      '<div class="lg" style="left:128px; top:512px">',
+      '<div data-at="7.5"><i class="blue"></i><div><b>2027년 5–12월</b><p>사람 연구자를 넘는 AI 연구자. 저자 전원이 2027년으로 예측</p></div></div>',
+      '<div data-at="10"><i class="amber"></i><div><b>2028년 9월까지</b><p>거의 모든 일에서 최고 전문가를 넘는 AI. 2028년 전 확률 35–65%</p></div></div>',
+      '<div data-at="12.5"><i class="red dot"></i><div><b>730일째</b><p>오늘 설계를 시작한 제품이 출시되는 날</p></div></div>',
+      '</div>',
+      '<p class="n sm dim" style="left:128px; top:782px; width:900px" data-at="16">예측은 틀릴 수 있다. 저자들도 근거가 아직 얇다고 적었다.</p>',
+      '<p class="n" style="left:128px; top:838px; width:950px; font-size:40px" data-at="18.5"><b>그래도 전부, 오늘 만드는 것이 세상에 나오기 전이다.</b></p>',
+      '<p class="lab dimlab" style="left:' + (GX - 14) + 'px; top:' + GY + 'px; transform:translate(-100%,-50%); border-left:0; border-right:2px solid #8A94A3" data-at="1.2">오늘</p>',
+      '<p class="src" data-at="5">출처: AI Futures Project, Q3.5 Timelines Update (2026.11.10) · 의도적 감속이 없다는 조건의 예측이며 사실이 아닙니다 · 730일은 설계 기간 2년을 가정한 표시입니다</p>'
     ].join('')
   });
 })();

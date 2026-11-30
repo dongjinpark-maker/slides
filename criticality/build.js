@@ -25,9 +25,9 @@ ${src('style.css')}
 <body>
 <div id="frame">
 <canvas id="gl" aria-label="${title}"></canvas>
-<div id="ui"><div id="hud-chap"></div><div id="hud-epi" class="off"></div><div id="hud-count"><em>계수기</em><u><i id="hud-meter"></i></u></div><div id="hud-no"></div><div id="hud-live"><span>00:00 · 새 취약점 +0</span><small>발표 시작 후 · 2026년 NVD 평균 속도 환산</small></div><div id="hud-bar"></div></div>
+<div id="ui"><div id="hud-chap"></div><div id="hud-epi" class="off"></div><div id="hud-count"><em>계수기</em><u><i id="hud-meter"></i></u></div><div id="hud-no"></div><div id="hud-auto">자동<u><i id="hud-auto-bar"></i></u></div><div id="hud-live"><span>T −</span><small>이 시계가 향하는 날짜는 마지막 장면에</small></div><div id="hud-bar"></div></div>
 </div>
-<div id="start"><b>임계</b><span>▶ 클릭하거나 아무 키나 눌러 시작</span><small>소리가 납니다 · M 소리 켜기/끄기 · F 전체 화면</small></div>
+<div id="start"><b>임계</b><span>▶ 클릭하거나 아무 키나 눌러 시작</span><small>소리가 납니다 · A 자동 진행 · M 소리 켜기/끄기 · F 전체 화면</small></div>
 <div id="hint"></div>
 <pre id="err"></pre>
 <script>

@@ -7,7 +7,7 @@
   var K = window.FORMS, DEFS = window.SCENES, N = DEFS.length, NP = K.N, AU = window.AU;
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame'), ui = $('ui'), canvas = $('gl'), errBox = $('err'), hint = $('hint'), startBox = $('start');
-  var hudNo = $('hud-no'), hudBar = $('hud-bar'), hudChap = $('hud-chap'), hudEpi = $('hud-epi'), hudLive = $('hud-live'), hudMeter = $('hud-meter');
+  var hudNo = $('hud-no'), hudBar = $('hud-bar'), hudChap = $('hud-chap'), hudEpi = $('hud-epi'), hudLive = $('hud-live'), hudMeter = $('hud-meter'), hudAuto = $('hud-auto'), hudAutoBar = $('hud-auto-bar');
   function report(msg) { errBox.textContent += msg + '\n'; errBox.style.display = 'block'; }
   window.addEventListener('error', function (e) { report('JS: ' + e.message + ' @' + e.lineno); });
 
@@ -182,7 +182,10 @@
     });
     var anchors = q('[data-anchor]').map(function (n) { var a = n.getAttribute('data-anchor').split(',').map(Number); return { el: n, p: a, dx: num(n, 'data-dx', 0), dy: num(n, 'data-dy', 0) }; });
     var flips = q('[data-flip]').map(function (n) { return { el: n, at: +n.getAttribute('data-flip') }; });
-    return { def: def, i: i, el: el, ats: ats, counts: counts, anchors: anchors, flips: flips, t: 0, cue: 0 };
+    // how long the scene needs in auto mode: every line gets time to be read after it appears
+    var need = def.end || 0;
+    q('[data-at]').forEach(function (n) { if (/\b(src|lab|tk|mk|tag|m|k)\b/.test(n.className)) return; var len = n.textContent.replace(/\s+/g, '').length; need = Math.max(need, +n.getAttribute('data-at') + 1.8 + len / 7); });
+    return { def: def, i: i, el: el, ats: ats, counts: counts, anchors: anchors, flips: flips, t: 0, cue: 0, need: need + 1 };
   });
 
   // ---------- sizing ----------
@@ -257,7 +260,7 @@
       AU.cue('whoosh', trans.dur + .3);
       if (!back) s.t = -.6 * trans.dur;
     } else trans = null;
-    if (AU.ctx) AU.pad(s.def.au && s.def.au.pad);
+    if (AU.ctx) AU.key(s.def.au && s.def.au.key);
     updDom(s);
   }
   function fx(s) {            // screen effects, derived from cue times so that a still frame shows them too
@@ -306,26 +309,36 @@
     AU.set(r, h, sh);
     hudMeter.style.width = Math.max(0, Math.min(100, Math.log(1 + r * 3) / Math.log(400) * 100)) + '%';
   }
-  function live() {            // how many vulnerabilities were published since the talk began, at the 2026 NVD pace (45,207 in 208 days)
-    var el = started && t0wall ? (performance.now() - t0wall) / 1000 : 0, n = Math.floor(el / 397.6);
-    var mm = Math.floor(el / 60), ss = Math.floor(el % 60);
-    hudLive.firstChild.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ' · 새 취약점 +' + n;
-    if (n !== liveN) { if (liveN >= 0 && n > liveN) { AU.cue('click'); hudLive.classList.remove('ping'); void hudLive.offsetWidth; hudLive.classList.add('ping'); } liveN = n; window.LIVE_N = n; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function countdown() {       // time left until the earliest forecast shown in the last scene
+    var ms = Math.max(0, window.T_TARGET - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+    return d.toLocaleString('en-US') + '일 ' + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
   }
-  var last = 0, slow = 0, frames = 0, bg = 0;
+  window.COUNTDOWN = countdown;
+  function live() { var txt = 'T − ' + countdown(); if (hudLive.firstChild.textContent !== txt) hudLive.firstChild.textContent = txt; }
+  var auto = Q.has('auto');
+  function autoStep(s) {
+    hudAuto.style.opacity = auto ? '1' : '0';
+    if (!auto) return;
+    hudAutoBar.style.width = Math.max(0, Math.min(100, s.t / s.need * 100)) + '%';
+    if (!trans && s.t >= s.need) { if (cur < N - 1) next(); else { auto = false; toast('자동 진행 끝'); if (Q.has('autotest')) report('AUTOTEST_DONE cur=' + cur + ' G=' + Math.round(G) + 's glerr=' + gl.getError()); } }
+  }
+  var last = 0, slow = 0, frames = 0, bg = 0, SPEED = +(Q.get('speed') || 1);
+  // headless browsers throttle animation frames, so the auto-mode test drives the loop with a timer instead
+  var raf = Q.has('autotest') ? function (f) { setTimeout(function () { f(performance.now()); }, 16); } : function (f) { requestAnimationFrame(f); };
   function tick(now) {
-    var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; G += dt;
+    var dt = Math.min(.05, (now - last) / 1000 || 0) * SPEED; last = now; G += dt;
     px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
     var s = S[cur]; if (started) s.t += dt;
     if (trans) { S[trans.from].t += dt; trans.p += dt / trans.dur; }
     render();
     if (trans && trans.p >= 1) trans = null;
-    updDom(s); if (started) { fire(s); audioFrame(s); live(); }
+    updDom(s); if (started) { fire(s); audioFrame(s); live(); autoStep(s); }
     // build the remaining formations in the background, one per quiet frame
     if (!trans && bg < N) { if (built[bg]) bg++; else if (frames % 6 === 0) { ensure(bg); bg++; } }
-    frames++; if (dt > .034) slow++;
+    frames++; if (dt > .034 * SPEED) slow++;
     if (frames % 150 === 0) { if (slow > 90 && quality > .5) { quality = Math.max(.5, quality - .25); resize(); } slow = 0; }
-    requestAnimationFrame(tick);
+    raf(tick);
   }
 
   // ---------- input ----------
@@ -336,8 +349,8 @@
   function begin() {
     if (started || !ready) return !started;
     started = true; startBox.classList.add('gone'); AU.init(Q.has('mute')); t0wall = performance.now();
-    S[cur].t = 0; S[cur].cue = 0; AU.pad(S[cur].def.au && S[cur].def.au.pad);
-    setTimeout(function () { toast('→ 다음 · ← 이전 · F 전체 화면 · M 소리 · R 다시'); }, 800);
+    S[cur].t = 0; S[cur].cue = 0; AU.key(S[cur].def.au && S[cur].def.au.key);
+    setTimeout(function () { toast('→ 다음 · ← 이전 · A 자동 진행 · F 전체 화면 · M 소리 · R 다시'); }, 800);
     return true;
   }
   window.addEventListener('keydown', function (e) {
@@ -350,6 +363,7 @@
     else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
     else if (k === 'm' || k === 'M') toast(AU.toggle() ? '소리 켬' : '소리 끔');
     else if (k === 'r' || k === 'R') { S[cur].t = 0; S[cur].cue = 0; }
+    else if (k === 'a' || k === 'A') { auto = !auto; toast(auto ? '자동 진행 켬 · 장면마다 읽을 시간이 지나면 넘어갑니다' : '자동 진행 끔'); }
   });
   var idle;
   window.addEventListener('pointermove', function (e) {
@@ -378,10 +392,11 @@
       if (Q.has('p') && cur > 0) { ensure(cur - 1); var f0 = S[cur - 1]; f0.t = +(Q.get('ft') || 14); var fl = s0.def.fly || {}; trans = { from: cur - 1, p: +Q.get('p'), dur: fl.dur || 2.2, style: FLY[fl.style] || 0 }; }
       var shots = 0;
       (function again() { render(); updDom(s0); if (++shots < 3) requestAnimationFrame(again); else document.title = 'READY ' + W + 'x' + H + ' err=' + gl.getError() + ' fb=' + (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE); })();
-    } else requestAnimationFrame(tick);
+    } else raf(tick);
+    if (Q.has('autotest')) { for (var bi = 0; bi < N; bi++) ensure(bi); begin(); auto = true; }
     if (Q.has('selftest')) {
       begin(); var n = 0; ['click', 'thud', 'boom', 'crack', 'warn', 'alarm', 'bell', 'tick', 'gen', 'whoosh'].forEach(function (c) { AU.cue(c); });
-      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
+      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' need=' + S.map(function (x) { return Math.round(x.need); }).join(',') + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
     }
   }
   // particle numerals are sampled from the web font, so wait for it (briefly) before building anything
