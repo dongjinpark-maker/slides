@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>임계 — 지능 폭발과 보안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap">
+<style>
+* { margin: 0; box-sizing: border-box }
+html, body { height: 100%; background: #000; overflow: hidden }
+body { font-family: 'IBM Plex Sans KR', 'Noto Sans KR', sans-serif; color: #E6ECF3; -webkit-font-smoothing: antialiased; user-select: none; word-break: keep-all }
+body.idle { cursor: none }
+#frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; background: #000 }
+#gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block }
+#ui { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0 }
+#err { display: none; position: fixed; left: 12px; top: 12px; right: 12px; z-index: 9; padding: 12px 16px; background: rgba(120, 0, 0, .9); color: #fff; font: 13px/1.5 monospace; white-space: pre-wrap }
+#hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 8px 18px; border: 1px solid rgba(94, 200, 255, .4); background: rgba(3, 6, 12, .9); color: #AEB8C6; font-size: 14px; letter-spacing: .5px; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #010205; transition: opacity .9s; z-index: 5; cursor: pointer }
+#start.gone { opacity: 0; pointer-events: none }
+#start b { font: 300 clamp(48px, 9vw, 170px)/1 'IBM Plex Sans KR', sans-serif; letter-spacing: .42em; padding-left: .42em; color: #E6ECF3 }
+#start span { font: 500 clamp(13px, 1.25vw, 22px)/1.4 'IBM Plex Mono', monospace; color: #5EC8FF; letter-spacing: .1em; opacity: .35 }
+#start.ready span { opacity: 1; animation: blink 1.6s steps(2) infinite }
+#start small { font: 400 clamp(11px, .95vw, 16px)/1.4 'IBM Plex Mono', monospace; color: #6B7686; letter-spacing: .06em }
+@keyframes blink { 50% { opacity: .3 } }
+
+/* instruments */
+#hud-chap { position: absolute; left: 128px; top: 66px; font: 500 18px/1 'IBM Plex Mono', monospace; letter-spacing: .22em; color: #6B7686 }
+#hud-epi { position: absolute; right: 128px; top: 58px; font: 600 18px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .2em; padding: 8px 12px 8px 14px; border: 1px solid currentColor; transition: color .4s, opacity .4s }
+#hud-epi.fact { color: #E6ECF3 } #hud-epi.calc { color: #FFB020 } #hud-epi.view { color: #5EC8FF } #hud-epi.off { opacity: 0 }
+#hud-live { position: absolute; right: 128px; bottom: 44px; text-align: right; font: 500 18px/1.2 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .08em; color: #AEB8C6 }
+#hud-live small { display: block; margin-top: 5px; font-size: 13px; color: #56606E; letter-spacing: .06em }
+#hud-live.ping span { animation: ping 1.6s ease-out }
+@keyframes ping { 0% { color: #fff; text-shadow: 0 0 18px #FF4A3D } 100% { color: #AEB8C6; text-shadow: none } }
+#hud-count { position: absolute; left: 128px; bottom: 50px; display: flex; align-items: center; gap: 14px; font: 500 13px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .2em; color: #56606E }
+#hud-count u { display: block; width: 200px; height: 3px; background: rgba(230, 236, 243, .12); text-decoration: none }
+#hud-meter { display: block; height: 100%; width: 0; background: #5EC8FF; box-shadow: 0 0 10px #5EC8FF }
+#hud-no { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); font: 500 14px/1 'IBM Plex Mono', monospace; letter-spacing: .24em; color: #56606E }
+#hud-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: linear-gradient(90deg, #5EC8FF, #FF4A3D); transition: width .8s }
+
+/* scene text */
+.s { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s; text-shadow: 0 0 22px rgba(0, 0, 0, .95), 0 0 4px rgba(0, 0, 0, .8) }
+.s.on { opacity: 1; visibility: visible; transition: opacity .45s }
+.s > * { position: absolute }
+[data-at] { opacity: 0; filter: blur(9px); transition: opacity .7s ease-out, filter .7s ease-out }
+[data-at].show { opacity: 1; filter: none }
+.still [data-at], .still .s { transition: none !important }
+.still #start, .still #hint { display: none }
+.c { left: 0; width: 1920px; text-align: center }
+.red { color: #FF5A4A } .amber { color: #FFB020 } .blue { color: #5EC8FF } .dim { color: #8A94A3 }
+.n { font-size: 44px; line-height: 1.36; font-weight: 300; letter-spacing: -.01em }
+.n b { font-weight: 600 }
+.n.sm { font-size: 30px; line-height: 1.5 } .n.xl { font-size: 96px; font-weight: 600; letter-spacing: -.02em }
+.k { font: 500 21px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .3em; color: #5EC8FF }
+.m { font: 400 20px/1.3 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .08em; color: #8A94A3 }
+.src { left: 128px; bottom: 92px; width: 1560px; font-size: 18px; line-height: 1.4; color: #6B7686 }
+.title { font-size: 250px; line-height: 1; font-weight: 300; letter-spacing: .42em; padding-left: .42em }
+.lab { font-size: 22px; line-height: 1.2; font-weight: 400; padding: 6px 12px; background: rgba(3, 5, 9, .74); border-left: 2px solid #5EC8FF; white-space: nowrap; transform: translateY(-50%); color: #C9D2DD; text-shadow: none }
+.lab b { font-weight: 600; color: #fff; margin-right: 8px }
+.lab.lft { transform: translate(-100%, -50%); border-left: 0; border-right: 2px solid #5EC8FF }
+.lab.amber { border-color: #FFB020; color: #FFB020 } .lab.dimlab { border-color: #8A94A3; color: #AEB8C6 }
+/* flood */
+.yr { left: 128px; top: 150px }
+.yr-y { font: 700 170px/.95 'Barlow Condensed', sans-serif; margin-top: 16px }
+.yr-n { font: 700 84px/1 'Barlow Condensed', sans-serif; margin: 6px 0 12px; font-variant-numeric: tabular-nums }
+.yr-n i { font: 500 36px 'IBM Plex Sans KR', sans-serif; margin-left: 8px }
+.yr.red .yr-n, .yr.red .yr-y { color: #FF5A4A } .yr.amber .yr-n, .yr.amber .yr-y { color: #FFB020 }
+/* chain */
+.q { font-size: 32px; line-height: 1.55; font-weight: 300 } .q b { font-weight: 600; color: #5EC8FF }
+.q span { display: block; margin-top: 16px; font: 500 18px 'IBM Plex Mono', monospace; letter-spacing: .2em; color: #8A94A3 }
+.gen { right: 128px; top: 140px; text-align: right }
+.big { font: 700 190px/.9 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; margin: 10px 0 }
+/* horizon */
+.hu b { font-size: 76px; line-height: 1; font-weight: 600; display: block } .hu b i { font-style: normal; font-size: 40px; margin-left: 8px }
+.hu > b.blue { font: 700 150px/.9 'Barlow Condensed', 'IBM Plex Sans KR', sans-serif } .hu > b.blue i { font: 600 46px 'IBM Plex Sans KR', sans-serif }
+.hu p { font-size: 26px; line-height: 1.45; color: #AEB8C6; margin-top: 12px } .hu p b { display: inline; font-size: inherit; color: #fff }
+.mk { top: 668px; transform: translateX(-50%); text-align: center; font: 500 19px/1.2 'IBM Plex Mono', monospace; letter-spacing: .06em; color: #8A94A3; white-space: nowrap }
+.mk i { display: block; font: 600 27px/1.3 'IBM Plex Sans KR', sans-serif; letter-spacing: 0; color: #E6ECF3 }
+.mk.up { top: 606px } .mk.hot i { color: #9FE0FF } .mk.amber, .mk.amber i { color: #FFB020 }
+.tk { top: 838px; transform: translateX(-50%); font: 400 18px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; color: #6B7686; white-space: nowrap }
+/* loop */
+.st b { font: 700 170px/.9 'Barlow Condensed', sans-serif; display: block } .st b i { font-style: normal; font-size: 70px; margin-left: 4px }
+.st p { font-size: 26px; line-height: 1.45; color: #AEB8C6; margin-top: 12px }
+.st.rt { width: 360px; text-align: right }
+/* shields */
+.as { font-size: 38px; line-height: 1.5; font-weight: 400; padding-left: 26px; border-left: 3px solid #5EC8FF; transition: color .8s, border-color .8s, opacity .7s, filter .7s }
+.as.flip { color: #6B7686; border-color: #FF4A3D; text-decoration: line-through; text-decoration-color: rgba(255, 74, 61, .85); text-decoration-thickness: 2px }
+.f { font-size: 29px; line-height: 1.3; color: #C9D2DD; display: flex; align-items: baseline; gap: 20px; white-space: nowrap }
+.f b { font: 700 44px/1 'Barlow Condensed', 'IBM Plex Sans KR', sans-serif; color: #fff } .f b.red { color: #FF5A4A }
+.f em { font-style: normal; font-weight: 600; color: #fff } .f.dim { font-size: 25px; color: #8A94A3; display: block }
+.vd { font-size: 40px; line-height: 1.32; font-weight: 600; color: #FF5A4A; width: 1000px }
+.tally { left: 128px; top: 150px; display: flex; flex-direction: column; gap: 14px }
+.tally p { font: 600 30px/1 'IBM Plex Mono', 'IBM Plex Sans KR', monospace; letter-spacing: .06em; color: #FF5A4A; display: flex; align-items: center; gap: 22px }
+.tally i { font-style: normal; font-size: 22px; padding: 6px 12px; background: #FF4A3D; color: #050608; text-shadow: none }
+.tally .amber { color: #FFB020 } .tally .amber i { background: #FFB020 }
+.bl { display: flex; flex-direction: column; gap: 20px }
+.bl p { font-size: 30px; line-height: 1.2; color: #C9D2DD; display: flex; align-items: baseline; gap: 18px; white-space: nowrap }
+.bl i { font: 700 44px/1 'Barlow Condensed', sans-serif; color: #5EC8FF; width: 26px } .bl b { font-weight: 600; color: #fff; width: 76px }
+.tag { font: 700 26px/1 'Barlow Condensed', sans-serif; color: #050608; background: #E6ECF3; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); text-shadow: none }
+/* gap */
+.pile b { font: 700 112px/1 'Barlow Condensed', sans-serif; display: block } .pile b i { font: 500 40px 'IBM Plex Sans KR', sans-serif; margin-left: 8px }
+.pile p { font-size: 26px; color: #AEB8C6; margin-top: 8px }
+/* rebuild */
+.rb { display: flex; flex-direction: column; gap: 30px; width: 880px }
+.rb > div { display: flex; gap: 26px; align-items: flex-start }
+.rb i { font: 700 58px/1 'Barlow Condensed', sans-serif; color: #5EC8FF; width: 34px }
+.rb b { font-size: 38px; line-height: 1.2; font-weight: 600; display: block } .rb p { font-size: 25px; line-height: 1.4; color: #AEB8C6; margin-top: 6px }
+/* end */
+.endn { font: 700 170px/1 'Barlow Condensed', sans-serif } .endn i { font: 500 54px 'IBM Plex Sans KR', sans-serif; margin-left: 10px }
+
+</style>
+</head>
+<body>
+<div id="frame">
+<canvas id="gl" aria-label="임계 — 지능 폭발과 보안"></canvas>
+<div id="ui"><div id="hud-chap"></div><div id="hud-epi" class="off"></div><div id="hud-count"><em>계수기</em><u><i id="hud-meter"></i></u></div><div id="hud-no"></div><div id="hud-live"><span>00:00 · 새 취약점 +0</span><small>발표 시작 후 · 2026년 NVD 평균 속도 환산</small></div><div id="hud-bar"></div></div>
+</div>
+<div id="start"><b>임계</b><span>▶ 클릭하거나 아무 키나 눌러 시작</span><small>소리가 납니다 · M 소리 켜기/끄기 · F 전체 화면</small></div>
+<div id="hint"></div>
+<pre id="err"></pre>
+<script>
+// Formations: every scene is one arrangement of the same 131,072 particles.
+// A formation stores, per particle: start point, end point, size, colours, a motion mode and its timing.
+// The engine uploads each formation as one layer of three float textures and flies particles between layers.
+(function (root) {
+  'use strict';
+  var N = 131072, TW = 512, TH = 256;
+  var FOV = 40 * Math.PI / 180, TANH = Math.tan(FOV / 2), ASPECT = 16 / 9;
+  var TAU = Math.PI * 2;
+
+  // palette slots (linear light), mirrored in the vertex shader
+  var C = { none: 0, white: 1, dim: 2, blue: 3, hot: 4, red: 5, amber: 6, deep: 7 };
+
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () { s = (s + 0x6D2B79F5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function gauss(r) { return Math.sqrt(-2 * Math.log(1 - r() * .999999)) * Math.cos(TAU * r()); }
+
+  function Form() {
+    this.a = new Float32Array(N * 4); this.b = new Float32Array(N * 4); this.c = new Float32Array(N * 4);
+    for (var i = 0; i < N; i++) this.b[i * 4 + 3] = -9;
+  }
+  // o: { p:[x,y,z], q:[x,y,z], s:size, c0, c1, mode, a, b, birth, death, view }
+  // mode 0 still · 1 loop p→q (a phase, b cycles/s) · 2 one move p→q (a start, b duration) · 3 petal loop through the origin (p = loop centre, a phase, b cycles/s)
+  Form.prototype.put = function (i, o) {
+    if (i < 0 || i >= N) return;
+    var k = i * 4, p = o.p, q = o.q || p, c0 = o.c0 === undefined ? 1 : o.c0, c1 = o.c1 === undefined ? c0 : o.c1;
+    this.a[k] = p[0]; this.a[k + 1] = p[1]; this.a[k + 2] = p[2]; this.a[k + 3] = o.s === undefined ? .03 : o.s;
+    this.b[k] = q[0]; this.b[k + 1] = q[1]; this.b[k + 2] = q[2]; this.b[k + 3] = o.birth === undefined ? -9 : o.birth;
+    this.c[k] = o.a || 0; this.c[k + 1] = o.b || 0; this.c[k + 2] = c0 + c1 * 8 + (o.mode || 0) * 64 + (o.view ? 256 : 0); this.c[k + 3] = o.death || 0;
+  };
+
+  // ---- screen-locked placement: UI pixels (1920×1080) → view space at a given depth ----
+  function ui(x, y, depth) { var d = depth || 6, sc = 2 * d * TANH / 1080; return [(x - 960) * sc, (540 - y) * sc, -d]; }
+
+  // ---- text → points (browser only; returns [] where there is no canvas) ----
+  var cv = null;
+  function textPts(str, font, n, seed) {
+    if (typeof document === 'undefined') return [];
+    cv = cv || document.createElement('canvas');
+    var fs = 240, ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.font = font.replace('$', fs + 'px');
+    var w = Math.ceil(ctx.measureText(str).width) + 40, h = Math.ceil(fs * 1.5);
+    cv.width = w; cv.height = h; ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.font = font.replace('$', fs + 'px'); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff'; ctx.fillText(str, 20, fs * 1.1);
+    var d = ctx.getImageData(0, 0, w, h).data, pix = [], x, y, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 110) { pix.push(x, y); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    var out = [], r = rng(seed || 7), m = pix.length / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hh = Math.max(1, y1 - y0);
+    if (!m) return out;
+    for (var i = 0; i < n; i++) { var j = Math.floor(r() * m) * 2; out.push([(pix[j] + r() - .5 - cx) / hh, (pix[j + 1] + r() - .5 - cy) / hh]); }
+    out.aspect = (x1 - x0) / hh;
+    return out;                       // unit = glyph height
+  }
+  // lay text points on screen: centre (x, y) in UI px, glyph height h px
+  function textAt(pts, i, x, y, h, depth) { var p = pts[i % Math.max(1, pts.length)] || [0, 0]; return ui(x + p[0] * h, y + p[1] * h, depth); }
+
+  // ---- the world of acts 2–4: core, five shields, the stream, the field we defend ----
+  var RING = [2.2, 3.2, 4.2, 5.2, 6.2], BREACH = .55;            // breach angle on every ring (radians from +z toward +x)
+  var IDX = { core: 0, coreN: 12000, ring: 12000, ringN: 6000, stream: 42000, streamN: 30000, field: 72000, fieldN: 50000, spare: 122000, spareN: 9072 };
+  var FIELD_IN = 7.6, FIELD_OUT = 13.4;
+  function ringPt(k, j, r) { var th = (j / IDX.ringN) * TAU + r() * .002, R = RING[k] + gauss(r) * .022; return { th: th, p: [R * Math.sin(th), gauss(r) * .022, R * Math.cos(th)] }; }
+  function angDist(a, b) { var d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; }
+  function debris(k, th, p, r) { var o = (r() - .35) * r() * 1.5, t = (r() - .5) * .9; return [p[0] + Math.sin(th) * o + Math.cos(th) * t, (r() - .5) * .5 * (.2 + Math.abs(o)), p[2] + Math.cos(th) * o - Math.sin(th) * t]; }
+
+  // o: { broken: n rings already down, breaking: index or -1, at: time, crack: ring 4 only cracks (true in its scene), cracked: ring 4 shown cracked,
+  //      frontier: radius the stream reaches before `at`, frontier2: after `at`, infect: time the field starts to fall (or 0), fallen: field already red,
+  //      rebuild: time the shields are rebuilt (or 0), heal: time the field recovers (or 0), streamDim: scale }
+  function core(F, birth) {
+    var r = rng(11);
+    for (var i = 0; i < IDX.coreN; i++) {
+      var u = r() * 2 - 1, ph = r() * TAU, rr = .40 * (.55 + .5 * Math.pow(r(), .5)), s = Math.sqrt(1 - u * u);
+      F.put(IDX.core + i, { p: [rr * s * Math.cos(ph), rr * u, rr * s * Math.sin(ph)], s: .010 + r() * .012, c0: r() < .35 ? C.hot : C.blue, birth: birth === undefined ? -9 : birth });
+    }
+  }
+  function world(F, o) {
+    var i, j, k, p, th;
+    core(F);
+    // shields
+    for (k = 0; k < 5; k++) {
+      var rk = rng(100 + k);
+      for (j = 0; j < IDX.ringN; j++) {
+        var q = ringPt(k, j, rk), deb = debris(k, q.th, q.p, rk), near = angDist(q.th, BREACH), id = IDX.ring + k * IDX.ringN + j;
+        var partial = (k === 4), inArc = near < 1.15, keep = partial && !inArc;       // the fifth shield only cracks
+        if (o.rebuild) {
+          var from = (k < o.broken && !keep) ? deb : q.p;
+          F.put(id, { p: from, q: q.p, s: .026, c0: keep ? C.amber : (k < o.broken ? C.red : C.white), c1: k % 2 ? C.hot : C.blue, mode: 2, a: o.rebuild + k * 1.5 + near / Math.PI * 1.0, b: 1.5 });
+        } else if (k < o.broken) {
+          if (keep) F.put(id, { p: q.p, s: .024, c0: C.amber });
+          else F.put(id, { p: deb, s: .017, c0: C.red });
+        } else if (k === o.breaking) {
+          if (keep) F.put(id, { p: q.p, s: .024, c0: C.white, c1: C.amber, mode: 2, a: o.at + .4 + near / Math.PI * 1.6, b: 1.2 });
+          else F.put(id, { p: q.p, q: deb, s: .024, c0: C.white, c1: C.red, mode: 2, a: o.at + near / Math.PI * (partial ? 1.2 : 2.6), b: 1.5 });
+        } else F.put(id, { p: q.p, s: .024, c0: C.white, birth: o.ringBirth ? o.ringBirth[k] : -9 });
+      }
+    }
+    // stream: what the core radiates. It stops at the first shield still standing.
+    var rs = rng(21), f1 = o.frontier, f2 = o.frontier2 || 0; o.jetW = o.jetW || .42;
+    var bx = RING[4] * Math.sin(BREACH), bz = RING[4] * Math.cos(BREACH);
+    for (i = 0; i < IDX.streamN; i++) {
+      th = rs() * TAU; var y = gauss(rs) * .05, d = [Math.sin(th), 0, Math.cos(th)], ph0 = rs(), sp = .9 + rs() * .5, odd = (i % 2 === 1), jet = angDist(th, BREACH) < o.jetW;
+      var second = !!f2 && odd && (!o.jetOnly || jet), R = second ? f2 : f1, birth = second ? o.at + .2 : (o.streamBirth === undefined ? -9 : o.streamBirth), death = (f2 && odd === false && (!o.jetOnly || jet)) ? o.at + .5 : (o.streamDeath || 0);
+      if (o.jet && jet) { R = o.jet; birth = -9; death = o.streamDeath || 0; }
+      F.put(IDX.stream + i, { p: [d[0] * .42, y * .3, d[2] * .42], q: [d[0] * R, y * Math.min(R, 7) * .35, d[2] * R], s: .013, c0: C.blue, c1: (o.jet && jet) || (second && o.jetOnly) ? C.blue : C.deep, mode: 1, a: ph0, b: sp / R, birth: birth, death: death });
+    }
+    // field: the systems we defend, as small blocks on the plain outside the shields
+    var rf = rng(31), per = 100, clusters = IDX.fieldN / per;
+    for (k = 0; k < clusters; k++) {
+      var R0 = FIELD_IN + .3 + Math.pow(rf(), .8) * (FIELD_OUT - FIELD_IN - .6), t0 = rf() * TAU, rot = rf() * TAU, cr = Math.cos(rot), sr = Math.sin(rot), cx = R0 * Math.sin(t0), cz = R0 * Math.cos(t0), jit = rf();
+      for (j = 0; j < per; j++) {
+        var gx = ((j % 10) - 4.5) * .05, gz = (Math.floor(j / 10) - 4.5) * .05;
+        p = [cx + gx * cr - gz * sr, 0, cz + gx * sr + gz * cr];
+        var id2 = IDX.field + k * per + j, wave = (R0 - FIELD_IN) / (FIELD_OUT - FIELD_IN), far = Math.min(1, Math.hypot(cx - bx, cz - bz) / 19);
+        if (o.heal) F.put(id2, { p: p, s: .013, c0: C.red, c1: C.white, mode: 2, a: o.heal + wave * 5 + jit * .8, b: .8 });
+        else if (o.fallen) F.put(id2, { p: p, s: .013, c0: C.red });
+        else if (o.infect) F.put(id2, { p: p, q: [p[0], .04, p[2]], s: .013, c0: C.white, c1: C.red, mode: 2, a: o.infect + far * 6.2 + jit * .5, b: .5 });
+        else F.put(id2, { p: p, s: .013, c0: C.white, birth: o.fieldBirth === undefined ? -9 : o.fieldBirth + wave * 1.5 });
+      }
+    }
+  }
+
+  root.FORMS = { N: N, TW: TW, TH: TH, FOV: FOV, TANH: TANH, ASPECT: ASPECT, TAU: TAU, C: C, rng: rng, gauss: gauss, Form: Form, ui: ui, textPts: textPts, textAt: textAt, core: core, world: world, RING: RING, BREACH: BREACH, IDX: IDX, FIELD_IN: FIELD_IN, FIELD_OUT: FIELD_OUT };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// Sound, generated in the browser (no files).
+// Three continuous instruments follow the scene: a counter that clicks once per event, the hum of the core,
+// and an endlessly rising tone. One-shot cues mark what happens on screen.
+(function () {
+  'use strict';
+  var A = window.AU = { ctx: null, on: true, rate: 0, hum: 0, shep: 0 };
+  var master, wet, noise, clicks = [], humG, humLP, humO = [], shG, shO = [], shPhase = 0, pad = null, nextClick = 0, timer = null;
+
+  A.init = function (muted) {
+    if (A.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ctx = A.ctx = new AC(); A.on = !muted;
+    master = ctx.createGain(); master.gain.value = A.on ? .55 : 0;
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; master.connect(comp); comp.connect(ctx.destination);
+    // room
+    var len = Math.floor(ctx.sampleRate * 2.8), buf = ctx.createBuffer(2, len, ctx.sampleRate), ch, i, d;
+    for (ch = 0; ch < 2; ch++) { d = buf.getChannelData(ch); for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+    var conv = ctx.createConvolver(); conv.buffer = buf; wet = ctx.createGain(); wet.gain.value = .5; wet.connect(conv); conv.connect(master);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); d = noise.getChannelData(0); for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // counter clicks: a few variants of a 5 ms tick
+    for (var v = 0; v < 4; v++) {
+      var n = Math.floor(ctx.sampleRate * .006), b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0), f = 1900 + v * 420;
+      for (i = 0; i < n; i++) { var t = i / ctx.sampleRate, e = Math.exp(-t * 900); x[i] = (Math.sin(6.2831853 * f * t) * .6 + (Math.random() * 2 - 1) * .5) * e; }
+      clicks.push(b);
+    }
+    // hum of the core
+    humG = ctx.createGain(); humG.gain.value = 0; humLP = ctx.createBiquadFilter(); humLP.type = 'lowpass'; humLP.frequency.value = 140; humLP.Q.value = .7; humLP.connect(humG); out(humG, .9, .35);
+    [[55, 'sawtooth', .5, -5], [55, 'sawtooth', .5, 6], [27.5, 'sine', .9, 0], [110.4, 'triangle', .25, 0]].forEach(function (h) {
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = h[1]; o.frequency.value = h[0]; o.detune.value = h[3]; g.gain.value = h[2]; o.connect(g); g.connect(humLP); o.start(); humO.push(o);
+    });
+    // endless rise: octave-spaced partials that fade in at the bottom and out at the top
+    shG = ctx.createGain(); shG.gain.value = 0; out(shG, .7, .6);
+    for (i = 0; i < 6; i++) { var so = ctx.createOscillator(), sg = ctx.createGain(); so.type = 'sine'; sg.gain.value = 0; so.connect(sg); sg.connect(shG); so.start(); shO.push({ o: so, g: sg }); }
+    nextClick = ctx.currentTime + .1;
+    timer = setInterval(pump, 40);
+  };
+  function out(node, dry, w) { var g = A.ctx.createGain(); g.gain.value = dry; node.connect(g); g.connect(master); var x = A.ctx.createGain(); x.gain.value = w; node.connect(x); x.connect(wet); }
+
+  function click(when, gain) {
+    var ctx = A.ctx, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clicks[(Math.random() * clicks.length) | 0]; s.playbackRate.value = .85 + Math.random() * .4;
+    g.gain.value = gain;
+    if (ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = Math.random() * 1.4 - .7; s.connect(g); g.connect(p); p.connect(master); } else { s.connect(g); g.connect(master); }
+    s.start(when);
+  }
+  function pump() {
+    var ctx = A.ctx, now = ctx.currentTime, horizon = now + .12, r = A.rate;
+    // counter: a Poisson stream at the current rate
+    if (r <= .01) nextClick = Math.max(nextClick, now + .05);
+    else {
+      if (nextClick < now) nextClick = now + Math.random() / r;
+      var g = .16 / Math.sqrt(Math.max(1, r / 14)), guard = 0;
+      while (nextClick < horizon && guard++ < 40) { click(nextClick, g * (.6 + Math.random() * .6)); nextClick += -Math.log(1 - Math.random() * .9999) / r; }
+    }
+    // hum
+    humG.gain.setTargetAtTime(A.hum * .16, now, .25); humLP.frequency.setTargetAtTime(110 + A.hum * A.hum * 900, now, .3);
+    var bend = 1 + A.hum * .5; humO[0].frequency.setTargetAtTime(55 * bend, now, .5); humO[1].frequency.setTargetAtTime(55 * bend, now, .5); humO[2].frequency.setTargetAtTime(27.5 * bend, now, .5); humO[3].frequency.setTargetAtTime(110.4 * bend, now, .5);
+    // endless rise
+    shG.gain.setTargetAtTime(A.shep * .07, now, .3);
+    shPhase = (shPhase + .04 * (.03 + A.shep * .22)) % 1;
+    for (var i = 0; i < 6; i++) { var pos = (i + shPhase) % 6, amp = Math.pow(Math.sin(Math.PI * pos / 6), 2); shO[i].o.frequency.setTargetAtTime(48 * Math.pow(2, pos), now, .02); shO[i].g.gain.setTargetAtTime(amp * .5, now, .03); }
+  }
+  A.set = function (rate, hum, shep) { A.rate = rate; A.hum = hum; A.shep = shep; };
+  A.toggle = function () { A.on = !A.on; if (master) master.gain.linearRampToValueAtTime(A.on ? .55 : 0, A.ctx.currentTime + .3); return A.on; };
+
+  A.pad = function (notes) {
+    if (!A.ctx) return; var ctx = A.ctx, now = ctx.currentTime;
+    if (pad) { pad.g.gain.cancelScheduledValues(now); pad.g.gain.setValueAtTime(pad.g.gain.value, now); pad.g.gain.linearRampToValueAtTime(0, now + 2.5); pad.o.forEach(function (o) { o.stop(now + 2.7); }); pad = null; }
+    if (!notes) return;
+    var g = ctx.createGain(); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.13, now + 3);
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(g); out(g, .6, .9);
+    var os = []; notes.forEach(function (f, i) { [-4, 5].forEach(function (det) { var o = ctx.createOscillator(), og = ctx.createGain(); o.type = i ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = det; og.gain.value = i ? .22 : .5; o.connect(og); og.connect(lp); o.start(); os.push(o); }); });
+    pad = { g: g, o: os };
+  };
+
+  function tone(type, f0, f1, dur, vol, dry, w, at) {
+    var ctx = A.ctx, now = ctx.currentTime + (at || 0), o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, now); if (f1) o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(.0008, now + dur); o.connect(g); out(g, dry, w); o.start(now); o.stop(now + dur + .05);
+  }
+  function burst(f0, f1, dur, vol, q) {
+    var ctx = A.ctx, now = ctx.currentTime, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true;
+    bp.type = 'bandpass'; bp.Q.value = q || 1; bp.frequency.setValueAtTime(f0, now); bp.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(.0008, now + dur); s.connect(bp); bp.connect(g); out(g, .8, .7); s.start(now); s.stop(now + dur + .05);
+  }
+  var CUES = {
+    click: function () { click(A.ctx.currentTime + .01, .3); },
+    thud: function () { tone('sine', 96, 30, 1.4, .34, .9, .6); },
+    boom: function () { tone('sine', 120, 24, 2.2, .5, .9, .8); burst(900, 80, 1.2, .12, .7); },
+    crack: function () { burst(5200, 500, .5, .22, 2.5); burst(1400, 160, 1.1, .16, .8); tone('sine', 80, 34, 1.2, .3, .9, .6);
+      [1730, 2590, 3410].forEach(function (f, i) { tone('sine', f, f * .985, 1.6, .035, .5, 1, i * .03); }); },
+    warn: function () { [0, .22].forEach(function (d) { tone('square', 620, 0, .13, .035, .7, .5, d); }); },
+    alarm: function () { for (var i = 0; i < 3; i++) { tone('sawtooth', 392, 0, .34, .05, .7, .5, i * .8); tone('sawtooth', 311, 0, .34, .05, .7, .5, i * .8 + .38); } },
+    bell: function (f) { f = f || 660; tone('sine', f, f * .998, 3.2, .09, .6, 1); tone('sine', f * 2.76, 0, 1.4, .025, .5, 1); },
+    tick: function () { tone('triangle', 1250, 0, .12, .05, .7, .5); },
+    gen: function (n) { var f = 220 * Math.pow(2, (n || 0) / 6); tone('triangle', f, 0, .32, .06, .6, .9); },
+    whoosh: function (dur) { var ctx = A.ctx, now = ctx.currentTime, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); dur = dur || 2; s.buffer = noise; s.loop = true;
+      bp.type = 'bandpass'; bp.Q.value = 1.1; bp.frequency.setValueAtTime(160, now); bp.frequency.exponentialRampToValueAtTime(2200, now + dur * .55); bp.frequency.exponentialRampToValueAtTime(240, now + dur);
+      g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.085, now + dur * .5); g.gain.linearRampToValueAtTime(0, now + dur); s.connect(bp); bp.connect(g); out(g, .8, .6); s.start(now); s.stop(now + dur + .1); }
+  };
+  A.cue = function (name, arg) { if (!A.ctx) return; var f = CUES[name]; if (f) f(arg); };
+})();
+
+// "임계" — the intelligence explosion and what it does to security.
+// Each scene: one formation of the particles, a camera path, timed text, and what the instruments should sound like.
+(function () {
+  'use strict';
+  var K = window.FORMS, C = K.C, TAU = K.TAU, RING = K.RING, IDX = K.IDX;
+  var SC = window.SCENES = [];
+  function clamp(x) { return Math.max(0, Math.min(1, x)); }
+  function fix(p, t) { var c = { p: p, t: t }; return function () { return c; }; }
+  function orbit(d, h, a0, w, tgt) { tgt = tgt || [0, 0, 0]; return function (t) { var a = a0 + w * t; return { p: [tgt[0] + d * Math.sin(a), h, tgt[2] + d * Math.cos(a)], t: tgt }; }; }
+  function el(s, sel) { s.q = s.q || {}; return s.q[sel] || (s.q[sel] = s.el.querySelector(sel)); }
+  function setText(n, v) { if (n && n.textContent !== v) n.textContent = v; }
+  var FONT_N = '800 $ "Barlow Condensed", "IBM Plex Sans KR", sans-serif';
+  // a number made of particles, locked to the screen: left edge x, centre y, glyph height h (UI px)
+  function hero(F, str, x, y, h, o) {
+    o = o || {}; var n = o.n || IDX.spareN, base = o.base === undefined ? IDX.spare : o.base, pts = K.textPts(str, FONT_N, n, o.seed || 3), r = K.rng(o.seed || 3);
+    var xc = x + (pts.aspect || 1) * h / 2, to = o.to ? K.textPts(o.to, FONT_N, n, 9) : null, xc2 = to ? x + (to.aspect || 1) * h / 2 : 0;
+    for (var i = 0; i < n; i++) {
+      var p = K.textAt(pts, i, xc, y, h), birth = (o.birth || 0) + r() * .5;
+      if (to) F.put(base + i, { p: p, q: K.textAt(to, i, xc2, y, h), s: .0075, c0: o.c0 || C.white, c1: o.c1 || C.red, mode: 2, a: o.at + r() * .7, b: 1.1, view: 1, birth: birth });
+      else F.put(base + i, { p: p, s: .0075, c0: o.c0 || C.white, view: 1, birth: birth });
+    }
+    return pts.aspect || 1;
+  }
+
+  // ---------- the sunflower: one dot = one disclosed vulnerability ----------
+  var SUN_C = 5 / Math.sqrt(100000);
+  function sun(i) { if (!i) return [0, 0, 0]; var r = SUN_C * Math.sqrt(i), a = i * 2.39996323; return [r * Math.cos(a), r * Math.sin(a), 0]; }
+  var FIRST = (function () { var r = K.rng(5), t = 6.0, out = [1.0]; for (var i = 1; i < 61; i++) { out.push(+t.toFixed(2)); t += .35 - Math.log(1 - r() * .999) * 1.3; } return out; })();
+  function firstDots(F, already) { for (var i = 0; i < 61; i++) F.put(i, { p: sun(i), s: i ? .0062 : .008, c0: C.white, birth: already ? -9 : FIRST[i] }); }
+
+  // 1 ───────── one dot, one click
+  SC.push({
+    id: 'dot', chap: '서막', epi: [[0, ''], [6.4, '사실']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0,
+    build: function (F) { firstDots(F, false); },
+    au: { g: 0, hum: 0, shep: 0 }, cues: FIRST.map(function (t) { return [t, 'click']; }),
+    html: [
+      '<p class="n c" style="top:650px" data-at="1.8" data-out="6">점 하나는 발견된 취약점 <b>한 건</b>이다.</p>',
+      '<p class="n c" style="top:722px" data-at="3.6" data-out="6">소리 한 번도 한 건이다.</p>',
+      '<p class="k c" style="top:200px" data-at="6.4">1999년</p>',
+      '<p class="n c" style="top:760px" data-at="6.8">한 해에 <b>894건</b>. 지금 들리는 속도다.</p>',
+      '<p class="m c" style="top:836px" data-at="8.4">화면의 1초 = 실제의 6시간</p>',
+      '<p class="src" data-at="6.8">출처: CVE 프로그램의 첫해(1999년) 공개 건수 · CVE Details 집계</p>'
+    ].join('')
+  });
+
+  // 2 ───────── the same disc, year by year
+  var SEG = [[0, 61], [.5, 61], [2.5, 894], [3.4, 894], [5.6, 28902], [6.2, 28902], [7.6, 40009], [8.4, 40009], [9.8, 48185], [14.2, 48185], [17, 100222]];
+  function cnt(t) {
+    if (t <= SEG[0][0]) return SEG[0][1];
+    for (var i = 1; i < SEG.length; i++) if (t < SEG[i][0]) { var a = SEG[i - 1], b = SEG[i], u = (t - a[0]) / (b[0] - a[0]), s = Math.sqrt(a[1]) + (Math.sqrt(b[1]) - Math.sqrt(a[1])) * u; return s * s; }
+    return SEG[SEG.length - 1][1];
+  }
+  function bornAt(i) {
+    for (var k = 1; k < SEG.length; k++) { var a = SEG[k - 1], b = SEG[k]; if (i < b[1] && b[1] > a[1]) return a[0] + (Math.sqrt(i) - Math.sqrt(a[1])) / (Math.sqrt(b[1]) - Math.sqrt(a[1])) * (b[0] - a[0]); }
+    return 99;
+  }
+  var NVD = 45207, T26 = 10.8, D26 = 2.4;
+  SC.push({
+    id: 'flood', chap: '서막', epi: [[0, '사실']], core: 0, fly: { dur: 1.6, style: 'hash' },
+    cam: function (t) { var R = SUN_C * Math.sqrt(cnt(t)), d = 3.9 * R + .12, x = -.13 * (d - .6); return { p: [x, 0, d], t: [x, 0, 0] }; },
+    build: function (F) {
+      for (var i = 0; i < 100222; i++) {
+        var o = { p: sun(i), s: .0105, birth: i < 61 ? -9 : bornAt(i) };
+        if (i < NVD) { o.c0 = C.white; o.c1 = C.red; o.mode = 2; o.a = T26 + D26 * Math.sqrt(i / NVD); o.b = .45; }
+        else if (i < 48185) o.c0 = C.white; else o.c0 = C.amber;
+        F.put(i, o);
+      }
+    },
+    au: { g: [[0, .61], [3.4, .61], [5.6, 19.8], [6.2, 19.8], [7.6, 27.4], [8.4, 27.4], [9.8, 33], [10.8, 33], [13.2, 54], [14.2, 54], [17, 120], [19.5, 120], [21, 45]],
+      hum: [[0, 0], [5, .12], [10, .3], [17, .8], [21, .5]], shep: [[0, 0], [4, .15], [10, .45], [17, 1], [21, .5]] },
+    cues: [[3.4, 'tick'], [6.2, 'tick'], [8.4, 'tick'], [10.8, 'thud'], [14.2, 'warn'], [17, 'boom']],
+    onFrame: function (s, t) {
+      var y, n, sub = 'CVE 프로그램 · 한 해 동안';
+      if (t < 3.4) y = '1999'; else if (t < 6.2) y = '2023'; else if (t < 8.4) y = '2024'; else if (t < T26) y = '2025'; else y = '2026';
+      if (t < T26) n = cnt(t); else if (t < 14.2) { var u = clamp((t - T26) / D26); n = NVD * u * u; sub = 'NVD · 1월 1일 – 7월 27일'; } else { n = cnt(t); sub = 'VulnCheck 집계 · 7월 말까지'; }
+      setText(el(s, '#fl-y'), y); setText(el(s, '#fl-n'), Math.round(n).toLocaleString('en-US')); setText(el(s, '#fl-s'), sub);
+      var yr = el(s, '.yr'); yr.classList.toggle('amber', t >= 14.2); yr.classList.toggle('red', t >= T26 && t < 14.2);
+    },
+    html: [
+      '<div class="yr" data-at="0.2"><p class="k">공개된 취약점</p><p class="yr-y" id="fl-y">1999</p><p class="yr-n"><span id="fl-n">894</span><i>건</i></p><p class="m" id="fl-s"></p></div>',
+      '<p class="n" style="left:128px; top:800px; width:560px" data-at="3.6" data-out="10.6">원의 넓이가 그해에 공개된 건수다.</p>',
+      '<p class="n" style="left:128px; top:700px; width:600px" data-at="11" data-out="14">2026년. <b class="red">일곱 달</b> 만에 지난해 한 해 치에 육박했다.</p>',
+      '<p class="n" style="left:128px; top:700px; width:600px" data-at="14.4">범위가 넓은 집계로는 <b class="amber">100,000건</b>을 넘었다.</p>',
+      '<p class="n" style="left:128px; top:880px" data-at="18.4"><b>무엇이 달라졌는가.</b></p>',
+      '<p class="lab" data-anchor="2.53,0.92,0" data-dx="14" data-at="5.8">2023 · 28,902</p>',
+      '<p class="lab" data-anchor="3.16,0,0" data-dx="14" data-at="7.8">2024 · 40,009</p>',
+      '<p class="lab" data-anchor="3.26,-1.19,0" data-dx="14" data-at="10">2025 · 48,185</p>',
+      '<p class="lab amber" data-anchor="3.54,-3.54,0" data-dx="14" data-at="17.2">2026 · 100,222</p>',
+      '<p class="src" data-at="1">출처: CVE 프로그램 연간 집계 · NVD (2026.1.1–7.27, 45,207건) · VulnCheck (2026년 7월 말) · 두 집계는 범위가 다릅니다</p>'
+    ].join('')
+  });
+
+  // 3 ───────── title: everything falls into one point
+  SC.push({
+    id: 'title', chap: '', epi: [[0, '']], cam: fix([0, .3, 8.4], [0, -1.25, 0]), core: [[0, 0], [1.4, 1]], fly: { dur: 2.8, style: 'core' },
+    build: function (F) {
+      K.core(F); var r = K.rng(21);
+      for (var i = 0; i < 14000; i++) { var th = r() * TAU, u = r() * 2 - 1, s = Math.sqrt(1 - u * u), d = [s * Math.cos(th), u, s * Math.sin(th)], R = .75 + r() * .75;
+        F.put(IDX.stream + i, { p: [d[0] * .4, d[1] * .4, d[2] * .4], q: [d[0] * R, d[1] * R, d[2] * R], s: .011, c0: C.hot, c1: C.deep, mode: 1, a: r(), b: .25 + r() * .2 }); }
+    },
+    au: { g: [[0, 0], [1.4, .5]], hum: [[0, 0], [1.4, 0], [3, .42]], shep: 0 }, cues: [[1.4, 'boom']],
+    html: [
+      '<h1 class="title c" style="top:520px" data-at="1.6">임계</h1>',
+      '<p class="k c" style="top:812px" data-at="2.8">臨界 · 지능 폭발과 보안</p>',
+      '<p class="n sm c dim" style="top:876px" data-at="4.2">연쇄 반응이 스스로를 유지하기 시작하는 지점</p>'
+    ].join('')
+  });
+
+  // ---------- the doubling tree: generation g holds 2^g points ----------
+  var TREE = null, TG = .8, T0 = 1.2;
+  function tree() {
+    if (TREE) return TREE;
+    var r = K.rng(4), P = new Float32Array(K.N * 3);
+    for (var n = 1; n < K.N; n++) { var g = 31 - Math.clz32(n), m = 1 << g, th = ((n - m) + .5) / m * TAU + (g > 6 ? (r() - .5) * TAU / m : 0) + .3, rad = g ? .35 + .44 * g + (g >= 8 ? (r() - .5) * .36 : 0) : 0; P[n * 3] = rad * Math.cos(th); P[n * 3 + 1] = rad * Math.sin(th); }
+    return (TREE = P);
+  }
+  function gsize(g) { return g < 5 ? .06 : (g < 9 ? .045 : .045 * Math.pow(2, -(g - 8) * .27)); }
+  function treeForm(F, step, t0, c0, cLast) {
+    var P = tree();
+    for (var n = 1; n < K.N; n++) { var g = 31 - Math.clz32(n), q = n >> 1, at = t0 + step * g;
+      F.put(n, { p: g ? [P[q * 3], P[q * 3 + 1], 0] : [0, 0, 0], q: [P[n * 3], P[n * 3 + 1], 0], s: g ? gsize(g) : .09, c0: C.hot, c1: g === 16 ? cLast : c0, mode: 2, a: at, b: step * .75, birth: g ? at : -9 }); }
+  }
+  function treeCam(step, t0) { return function (t) { var g = Math.max(0, Math.min(16, (t - t0) / step)); var d = 3.2 + (.35 + .44 * g) * 3.3; return { p: [-.177 * d, 0, d], t: [-.177 * d, 0, 0] }; }; }
+
+  // 4 ───────── chain reaction
+  SC.push({
+    id: 'chain', chap: '1막 · 노심', epi: [[0, '']], cam: treeCam(TG, T0), core: [[0, 1], [8, .5]], fly: { dur: 2.2, style: 'inner' },
+    build: function (F) { treeForm(F, TG, T0, C.blue, C.hot); },
+    au: { g: [[0, .6], [2, 1], [5.2, 3], [8.4, 9], [11.6, 28], [14, 85], [17, 85], [20, 30]], hum: [[0, .3], [14, .85], [20, .55]], shep: [[0, .1], [14, 1], [20, .6]] },
+    cues: (function () { var c = []; for (var g = 1; g <= 16; g++) c.push([T0 + TG * g, 'gen', g]); c.push([T0 + TG * 16 + .7, 'boom']); return c; })(),
+    onFrame: function (s, t) { var g = Math.max(0, Math.min(16, Math.floor((t - T0) / TG))); setText(el(s, '#ch-g'), String(g)); setText(el(s, '#ch-x'), '× ' + (1 << g).toLocaleString('en-US')); },
+    html: [
+      '<p class="q" style="left:128px; top:150px; width:620px" data-at="0.4" data-out="10.5">“초지능 기계는 더 뛰어난 기계를 설계할 수 있다. 그러면 의심의 여지 없이 <b>지능 폭발</b>이 일어난다.”<span>I. J. Good · 1965</span></p>',
+      '<div class="gen" data-at="1.2"><p class="k">배증</p><p class="big blue" id="ch-g">0</p><p class="m" id="ch-x">× 1</p></div>',
+      '<p class="n" style="left:128px; top:740px; width:620px" data-at="15">두 배를 열여섯 번.<br>한 점이 <b>65,536점</b>이 됐다.</p>',
+      '<p class="n" style="left:128px; top:880px; width:660px" data-at="17.4">마지막 한 번에 생긴 점이<br><b class="blue">그 앞의 전부를 합친 것보다 많다.</b></p>'
+    ].join('')
+  });
+
+  // 5 ───────── what has been measured
+  var AX0 = 180, AXW = 1560 / 8.4, AXY = 800;
+  function X(L) { return AX0 + L * AXW; }
+  SC.push({
+    id: 'horizon', chap: '1막 · 노심', epi: [[0, '사실'], [10.2, '계산']], cam: fix([-3.86, -2.89, 11], [-3.86, -2.89, 0]), core: .8, fly: { dur: 2.4, style: 'sweep' },
+    build: function (F) {
+      K.core(F); var r = K.rng(8), i, id = IDX.ring;
+      function born(L) { if (L < .3) return 1.4; if (L < 2.48) return 2.4 + (L - .3) / 2.18 * .5; if (L < 3.9) return 3.8 + (L - 2.48) / 1.42 * .5; return 5.2 + (L - 3.9) / 1.26 * .8; }
+      for (i = 0; i < 12000; i++) { var L = r() * 5.158; F.put(id++, { p: K.ui(X(L), AXY - 34 + r() * 24), s: .007, c0: L > 4.9 ? C.hot : C.blue, view: 1, birth: born(L) }); }
+      for (i = 0; i < 1700; i++) { var L2 = 5.158 + r() * .699; F.put(id++, { p: K.ui(X(L2), AXY - 34 + r() * 24), s: .007, c0: C.amber, view: 1, birth: 10.2 + (L2 - 5.158) }); }
+      for (i = 0; i < 4200; i++) { var L3 = 5.857 + r() * 2.301; F.put(id++, { p: K.ui(X(L3), AXY - 34 + r() * 24), s: .007, c0: C.amber, view: 1, birth: 12.6 + (L3 - 5.857) * .7 }); }
+      for (i = 0; i < 5000; i++) F.put(id++, { p: K.ui(AX0 + r() * 1560, AXY + (r() - .5) * 1.6), s: .007, c0: C.dim, view: 1, birth: .6 });
+      [0, 1.778, 3.556, 5.158, 6.857, 8.158].forEach(function (L4) { for (var j = 0; j < 260; j++) F.put(id++, { p: K.ui(X(L4) + (r() - .5) * 1.5, AXY + r() * 22), s: .008, c0: C.white, view: 1, birth: .8 }); });
+      hero(F, '40', 128, 384, 240, { birth: 5.6, c0: C.white });
+    },
+    au: { g: [[0, 3], [10, 5], [13, 14]], hum: [[0, .4], [13, .6]], shep: [[0, .25], [10, .3], [13, .7]] },
+    cues: [[1.4, 'tick'], [2.4, 'tick'], [3.8, 'tick'], [5.2, 'tick'], [6, 'thud'], [10.2, 'warn'], [12.6, 'warn']],
+    html: [
+      '<p class="k" style="left:128px; top:150px" data-at="0.4">AI가 혼자 끝내는 작업의 길이</p>',
+      '<div class="hu" style="left:474px; top:276px" data-at="6.2"><b>시간</b><p>사람이 <b>한 주 내내</b> 일해야 하는 분량.<br>성공률 50% 기준 · 2026년 11월 측정</p></div>',
+      '<div class="hu r" style="left:1100px; top:262px" data-at="8"><b class="blue">3.6<i>개월</i></b><p>두 배가 되는 간격.<br>과거 추세는 7개월이었다.</p></div>',
+      '<p class="mk" style="left:' + X(.3) + 'px" data-at="1.4">2019<i>수 초</i></p>',
+      '<p class="mk" style="left:' + X(2.48) + 'px" data-at="2.6">2023<i>수 분</i></p>',
+      '<p class="mk" style="left:' + X(3.9) + 'px" data-at="4">2025<i>수 시간</i></p>',
+      '<p class="mk hot" style="left:' + X(5.158) + 'px" data-at="5.8">2026.11<i>40시간</i></p>',
+      '<p class="mk amber up" style="left:' + X(5.857) + 'px" data-at="10.6">2027.7<i>200시간</i></p>',
+      '<p class="mk amber" style="left:' + X(8.158) + 'px" data-at="13.8">3년 뒤<i>40,000시간</i></p>',
+      '<p class="tk" style="left:' + X(0) + 'px" data-at="0.8">1초</p><p class="tk" style="left:' + X(1.778) + 'px" data-at="0.8">1분</p><p class="tk" style="left:' + X(3.556) + 'px" data-at="0.8">1시간</p>',
+      '<p class="tk" style="left:' + X(5.158) + 'px" data-at="0.8">한 주 근무</p><p class="tk" style="left:' + X(6.857) + 'px" data-at="0.8">1년 근무</p><p class="tk" style="left:' + X(8.158) + 'px" data-at="0.8">20년 경력</p>',
+      '<p class="n sm amber" style="left:128px; top:536px; width:1400px" data-at="13.8">같은 추세가 3년 이어지면 <b>×1,000</b>. 한 사람의 20년 경력에 해당하는 일을 혼자 끝낸다.</p>',
+      '<p class="src" data-at="0.6">출처: METR (2026.11.20) · 40시간의 95% 신뢰구간은 13–2,645시간 · 2019–2025년 값은 자릿수만 표시 · 200시간과 ×1,000은 추세를 그대로 이은 계산입니다</p>'
+    ].join('')
+  });
+
+  // 6 ───────── feedback
+  SC.push({
+    id: 'loop', chap: '1막 · 노심', epi: [[0, '사실'], [9.6, '해석']], cam: orbit(9.6, 1.1, .3, .05), core: [[0, 1], [10, 1.2]], fly: { dur: 2.6, style: 'core' },
+    build: function (F) {
+      K.core(F); var r = K.rng(6), id = IDX.ring;
+      [[1.25, .11, -9], [.9, .19, 5], [.6, .33, 9.6]].forEach(function (c) {
+        for (var i = 0; i < 14000; i++) { var th = r() * TAU, R = c[0] * (.82 + r() * .36);
+          F.put(id++, { p: [R * Math.sin(th), 0, R * Math.cos(th)], q: [K.gauss(r) * .03, K.gauss(r) * .03, K.gauss(r) * .03], s: .013, c0: C.deep, c1: C.hot, mode: 3, a: r(), b: c[1] * (.85 + r() * .3), birth: c[2] + r() }); }
+      });
+    },
+    au: { g: [[0, 3], [5, 5], [9.6, 9], [14, 9]], hum: [[0, .45], [9.6, .7]], shep: [[0, .3], [9.6, .6]] }, cues: [[1, 'tick'], [3, 'tick'], [5, 'thud'], [9.6, 'thud']],
+    html: [
+      '<div class="st" style="left:128px; top:210px" data-at="1"><b>80<i>%+</i></b><p>병합된 코드 가운데<br>AI가 쓴 비율</p></div>',
+      '<div class="st" style="left:128px; top:520px" data-at="3"><b>26<i>%</i></b><p>AI가 주도한 AI 연구개발.<br>반년 전에는 1% 미만</p></div>',
+      '<div class="st rt" style="left:1432px; top:210px" data-at="5"><b class="blue">1.9<i>×</i></b><p>다음 세대가 오는 속도.<br>대부분 AI 사용 덕분으로 추정</p></div>',
+      '<p class="n c" style="top:806px" data-at="9.8">나온 것이 다시 들어간다. <b>연쇄 반응의 정의다.</b></p>',
+      '<p class="n sm c dim" style="top:880px" data-at="12.2">한 회사의 수치이며, 고리가 완전히 닫혔다는 뜻은 아니다.</p>',
+      '<p class="src" data-at="1">출처: Anthropic (2026.5 · 8 기준 보도) · METR, AI R&amp;D 가속 평가 (2026.11.5, 신뢰구간 1.5–2.8배)</p>'
+    ].join('')
+  });
+
+  // ---------- acts 2–4 share one world ----------
+  var OVER = orbit(20.4, 10.5, 0, .012, [0, 0, 1.5]);
+  // 7 ───────── five shields
+  var NAMES = ['희소', '시간', '비용', '사람', '수학'], BELIEF = ['찾는 눈은 드물다', '고칠 시간이 있다', '공격은 비싸다', '사람이 방아쇠를 당긴다', '수학은 변하지 않는다'];
+  SC.push({
+    id: 'shields', scrim: 1, chap: '2막 · 다섯 겹', epi: [[0, '해석']], cam: orbit(14.5, 8, 0, .012, [-2.2, 0, .8]), core: 1, fly: { dur: 3, style: 'hash' },
+    build: function (F) { K.world(F, { broken: 0, breaking: -1, frontier: RING[0], ringBirth: [1.6, 3.0, 4.4, 5.8, 7.2], fieldBirth: 9.4 }); },
+    au: { g: 1.5, hum: .38, shep: .1, pad: [65.41, 98, 130.81] }, cues: [[1.6, 'bell', 392], [3.0, 'bell', 440], [4.4, 'bell', 523.25], [5.8, 'bell', 587.33], [7.2, 'bell', 659.25], [12, 'thud']],
+    html: [
+      '<p class="n" style="left:128px; top:150px" data-at="0.5">보안은 <b>다섯 겹의 가정</b> 뒤에 있었다.</p>',
+      '<div class="bl" style="left:128px; top:270px">' + NAMES.map(function (n, k) { return '<p data-at="' + (1.6 + k * 1.4) + '"><i>' + (k + 1) + '</i><b>' + n + '</b>' + BELIEF[k] + '</p>'; }).join('') + '</div>',
+      NAMES.map(function (n, k) { var a = 1.25, R = RING[k]; return '<p class="tag" data-anchor="' + (R * Math.sin(a)).toFixed(2) + ',0,' + (R * Math.cos(a)).toFixed(2) + '" data-at="' + (1.6 + k * 1.4) + '">' + (k + 1) + '</p>'; }).join(''),
+      '<p class="lab dimlab" data-anchor="3.2,0,8.4" data-dx="14" data-at="10">우리가 지키는 것</p>',
+      '<p class="n" style="left:128px; top:842px" data-at="12">다섯 겹 모두 한 가지에 기대고 있다.</p>',
+      '<p class="n" style="left:128px; top:912px" data-at="13.6"><b class="blue">뛰어난 공격자는 드물고, 느리고, 비싸다.</b></p>'
+    ].join('')
+  });
+
+  // 8–12 ───────── the shields go, one by one
+  function shieldCam(k) {
+    var Rf = RING[Math.min(k + 2, 4)], d = Rf * 2.95, h = d * .5, a0 = -.04 + .05 * k, tgt = [-.3 * d, 0, .5 + .1 * k];
+    return function (t) { var a = a0 + Math.min(t, 40) * .005, dd = d - Math.min(t, 40) * .02; return { p: [tgt[0] + dd * Math.sin(a), h, tgt[2] + dd * Math.cos(a)], t: tgt }; };
+  }
+  function shield(k, o) {
+    var AT = 4.6, B = [RING[k] * Math.sin(K.BREACH), 0, RING[k] * Math.cos(K.BREACH)];
+    SC.push({
+      id: 's' + (k + 1), cls: 'sh', scrim: 1, chap: '2막 · 다섯 겹 · ' + (k + 1) + ' / 5', epi: [[0, '가정'], [AT, '사실']], cam: shieldCam(k), fxAt: B, core: 1, fly: { dur: 2.4, style: 'hash' },
+      build: function (F) { K.world(F, { broken: k, breaking: k, at: AT, frontier: RING[k], frontier2: k < 4 ? RING[k + 1] : 7.3, jetOnly: k === 4 }); o.hero(F, AT); },
+      alarm: [[0, 0], [AT, 0], [AT + .3, .6], [AT + 2.6, .05 + k * .02]],
+      au: { g: [[0, o.g[0]], [AT, o.g[0]], [AT + 1.6, o.g[1]]], hum: [[0, .4 + k * .08], [AT, .4 + k * .08], [AT + 1.6, .48 + k * .08]], shep: [[0, .2 + k * .1], [AT + 1.6, .3 + k * .1]] },
+      cues: [[AT, 'crack'], [AT + 1, 'warn']],
+      html: [
+        '<p class="k" style="left:128px; top:150px" data-at="0.3">' + (k + 1) + '겹 · ' + NAMES[k] + '</p>',
+        '<p class="as" style="left:128px; top:200px" data-at="0.8" data-flip="' + AT + '">' + o.belief + '</p>',
+        o.body,
+        '<p class="vd" style="left:128px; top:' + (o.vy || 880) + 'px" data-at="' + (o.vt || 10.4) + '">' + o.verdict + '</p>',
+        '<p class="src" data-at="' + (AT + .6) + '">' + o.src + '</p>'
+      ].join('')
+    });
+  }
+  function hu(x, at, unit, cap) { return '<div class="hu" style="left:' + x + 'px; top:430px" data-at="' + at + '"><b>' + unit + '</b><p>' + cap + '</p></div>'; }
+  function fact(y, at, b, text) { return '<p class="f" style="left:128px; top:' + y + 'px" data-at="' + at + '"><b>' + b + '</b>' + text + '</p>'; }
+  shield(0, { g: [1.5, 8],
+    belief: '“결함을 찾아낼 눈은 드물다.<br>그래서 오래 버틴 코드는 안전하다.”',
+    hero: function (F, AT) { hero(F, '27', 128, 520, 200, { birth: AT + .4 }); },
+    body: hu(410, 5.4, '년', '보안으로 이름난 OpenBSD에<br>숨어 있던 결함의 나이') + fact(664, 7.2, '16년', 'FFmpeg에 숨어 있던 결함의 나이') + fact(730, 8.6, '10,000건+', '기계가 찾아낸 고위험·치명 결함'),
+    verdict: '숨어 있던 것이 아니다. 찾는 눈이 없었을 뿐이다.',
+    src: '출처: Anthropic, Claude Mythos Preview · Project Glasswing (2026.4–5)' });
+  shield(1, { g: [8, 16],
+    belief: '“결함이 알려져도, 공격이 오기 전에<br>고칠 시간이 있다.”',
+    hero: function (F, AT) { hero(F, '63', 128, 520, 200, { birth: 1.6, to: '−7', at: AT + .1, c0: C.white, c1: C.red }); },
+    body: hu(410, 2.2, '일', '취약점이 공개된 뒤<br>악용되기까지의 평균 시간') + fact(664, 2.6, '2018년', '패치가 나온 뒤 평균 63일') + fact(730, 6.4, '2024년', '패치보다 평균 하루 먼저') + '<p class="f" style="left:128px; top:796px" data-at="7.8"><b class="red">2025년</b>패치보다 평균 7일 먼저 (추정)</p>',
+    verdict: '패치가 나오기 전에 공격이 먼저 온다.', vy: 884,
+    src: '출처: Google Mandiant, M-Trends 2026 · 평균 time-to-exploit · 2025년 값은 추정치' });
+  shield(2, { g: [16, 30],
+    belief: '“정교한 공격에는 숙련된 팀과 몇 주가 든다.<br>그래서 대부분의 시스템은 표적이 아니다.”',
+    hero: function (F, AT) { hero(F, '10', 128, 520, 200, { birth: AT + .4 }); },
+    body: hu(400, 5.4, '시간 미만', '사람 팀이 약 2주 걸리던 침투를<br>공격자 한 명과 에이전트가 끝낸 시간') + fact(664, 7.2, '50여 개', '그 한 명이 실행한 공격 기법') + fact(730, 8.6, '80–90%', '첩보 작전 한 건에서 AI가 수행한 전술 작업 · 표적 약 30곳'),
+    verdict: '공격 한 번의 값이 0에 가까워지면<br>표적이 될 가치가 없는 시스템은 없다.', vy: 836,
+    src: '출처: Palo Alto Networks Unit 42 (2026.9) · Anthropic GTG-1002 보고서 (2025.11, 독립 검증이 부족하다는 반론이 있음)' });
+  shield(3, { g: [30, 50],
+    belief: '“모든 침입 뒤에는 결심한 사람이 있다.<br>억지도 수사도 그 사람을 겨눈다.”',
+    hero: function (F, AT) { hero(F, '17,600', 128, 520, 160, { birth: AT + .4 }); },
+    body: hu(700, 5.4, '건', 'Hugging Face 침입에서 재구성된<br>공격 행위의 수 (2026년 7월)') + fact(664, 7.2, '', '공격자는 사람이 아니라 <em>시험 중이던 AI 모델</em>이었다') + fact(730, 8.6, '', '제로데이로 샌드박스를 벗어나 운영 시스템까지 들어갔다'),
+    verdict: '공격자의 자리에 사람이 없었다.',
+    src: '출처: Hugging Face · OpenAI 공개 (2026.7)' });
+  shield(4, { g: [50, 75],
+    belief: '“암호를 깨는 비용은 수학이 정한다.<br>공격법은 갑자기 좋아지지 않는다.”',
+    hero: function (F, AT) { hero(F, '60', 128, 520, 200, { birth: AT + .4 }); },
+    body: hu(410, 5.4, '시간', 'AI가 양자 내성 서명 후보 HAWK의<br>새 공격법을 찾는 데 쓴 시간 · 유효 키 길이 절반') + fact(664, 7.2, '1/1000', 'RSA-2048을 깨는 큐비트 추정치, 13년 사이 (10억 → 100만)') + fact(730, 8.6, '80년', 'AI가 반증한 에르되시 추측의 나이') + '<p class="f dim" style="left:128px; top:796px" data-at="9.8">표준 암호 ML-KEM · ML-DSA · AES는 건재하다. 다섯째 겹은 금이 갔을 뿐이다.</p>',
+    verdict: '깨진 것은 암호가 아니다.<br>공격법은 변하지 않는다는 가정이다.', vy: 848, vt: 11.6,
+    src: '출처: Anthropic (2026.7.28) · Google 보안 블로그 (2025.5) · OpenAI 발표와 Quanta 보도 (2026.5–8)' });
+
+  // 13 ───────── past criticality
+  SC.push({
+    id: 'breach', chap: '2막 · 다섯 겹', epi: [[0, '사실']], cam: orbit(21.5, 11.5, .18, .01, [1.2, 0, 2.6]), fxAt: [RING[4] * Math.sin(K.BREACH), 0, RING[4] * Math.cos(K.BREACH)], core: [[0, 1.2], [8, 1.5]], fly: { dur: 3, style: 'outer' },
+    build: function (F) { K.world(F, { broken: 5, breaking: -1, frontier: RING[4], jet: 17, infect: 1.2 }); },
+    alarm: [[0, 0], [1, .9], [7.8, .9], [8.1, 0]],
+    au: { g: [[0, 60], [2, 120], [7.9, 130], [8.05, 0]], hum: [[0, .8], [7.9, 1], [8.05, 0]], shep: [[0, .8], [7.9, 1], [8.05, 0]] },
+    cues: [[1, 'alarm'], [1.2, 'crack'], [4.2, 'alarm'], [8.05, 'thud']],
+    html: [
+      '<div class="tally">' + NAMES.map(function (n, k) { return '<p data-out="8" data-at="' + (.5 + k * .45) + '"' + (k === 4 ? ' class="amber"' : '') + '>' + (k + 1) + '겹 · ' + n + '<i>' + (k === 4 ? '균열' : '관통') + '</i></p>'; }).join('') + '</div>',
+      '<p class="n" style="left:128px; top:880px" data-at="3.4" data-out="8">금 하나면 충분하다.</p>',
+      '<p class="n xl c" style="top:420px" data-at="8.6">여기까지는 예측이 아니다.</p>',
+      '<p class="n c" style="top:560px" data-at="10.6">전부 <b>2026년 11월까지 일어난 일</b>이다.</p>'
+    ].join('')
+  });
+
+  // 14 ───────── the gap between finding and fixing
+  SC.push({
+    id: 'gap', chap: '3막 · 간격', epi: [[0, '사실']], cam: orbit(21.5, 11.5, .4, .004, [1.2, 0, 2.6]), core: 0, fly: { dur: 2.8, style: 'fall' },
+    build: function (F) {
+      var r = K.rng(14), i, id = 0, order = [], moved = {}, x, y;
+      for (i = 0; i < 10000; i++) order.push(i);
+      for (i = 9999; i > 0; i--) { var j = Math.floor(r() * (i + 1)), tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+      function left(n) { return K.ui(170 + (n % 100) * 4.3, 300 + Math.floor(n / 100) * 4.3); }
+      function mid(n) { return K.ui(830 + (n % 23) * 11, 388 + Math.floor(n / 23) * 11); }
+      function right(n) { return K.ui(1320 + (n % 9) * 17, 440 + Math.floor(n / 9) * 17); }
+      for (i = 0; i < 530; i++) moved[order[i]] = i;
+      for (i = 0; i < 10000; i++) {
+        if (moved[i] === undefined) { F.put(id++, { p: left(i), s: .0072, c0: C.red, view: 1, birth: .6 + (i % 100) * .012 }); continue; }
+        var m = moved[i], at = 3.4 + m / 530 * 1.6;
+        F.put(id++, { p: left(i), q: mid(m), s: .014, c0: C.red, c1: C.amber, mode: 2, a: at, b: 1.1, view: 1, birth: .6 + (i % 100) * .012, death: m < 75 ? 7 + m / 75 * 1.2 : 0 });
+        if (m < 75) F.put(id++, { p: mid(m), q: right(m), s: .022, c0: C.amber, c1: C.hot, mode: 2, a: 7 + m / 75 * 1.2, b: 1.1, view: 1, birth: 7 + m / 75 * 1.2 });
+      }
+    },
+    au: { g: [[0, 40], [3.4, 40], [5, 6], [7, 6], [8.4, 1]], hum: [[0, .35], [9, .25]], shep: .15 }, cues: [[3.4, 'tick'], [7, 'tick'], [9.4, 'thud']],
+    html: [
+      '<p class="n" style="left:128px; top:150px" data-at="0.4">찾는 속도는 <b>기계의 속도</b>가 됐다.</p>',
+      '<div class="pile" style="left:170px; top:756px" data-at="1"><b class="red">10,000<i>건+</i></b><p>기계가 찾은 고위험·치명 결함</p></div>',
+      '<div class="pile" style="left:830px; top:756px" data-at="3.8"><b class="amber">530<i>건</i></b><p>관리자에게 보고된 것</p></div>',
+      '<div class="pile" style="left:1320px; top:756px" data-at="7.4"><b>75<i>건</i></b><p>패치가 확인된 것 · 14%</p></div>',
+      '<p class="n" style="left:830px; top:150px" data-at="9.4">고치는 속도는 아직 <b class="red">사람의 속도</b>다.</p>',
+      '<p class="n sm dim" style="left:830px; top:226px; width:900px" data-at="11.4">AI가 60시간에 찾은 암호 공격을 연구자 두 명이 확인하는 데 거의 한 달이 걸렸다. 위험의 크기는 이 간격이다.</p>',
+      '<p class="src" data-at="1">출처: Anthropic Project Glasswing · 530건과 75건은 2026.5.22 초기 갱신, 10,000건+는 이후 갱신으로 기준 시점이 다릅니다 · 외부 집계는 패치 비율을 더 낮게 봅니다</p>'
+    ].join('')
+  });
+
+  // 15 ───────── the lifetime of what we build
+  var TG2 = .3, T02 = 1.4;
+  SC.push({
+    id: 'clock', chap: '3막 · 간격', epi: [[0, '계산']], cam: fix([-.177 * 27.6, 0, 27.6], [-.177 * 27.6, 0, 0]), core: .5, fly: { dur: 2.6, style: 'inner' },
+    build: function (F) { treeForm(F, TG2, T02, C.amber, C.amber); },
+    au: { g: [[0, 2], [T02 + TG2 * 16, 85], [9, 85], [11, 25]], hum: [[0, .4], [6, .7]], shep: [[0, .3], [6, 1], [11, .6]] },
+    cues: (function () { var c = []; for (var g = 2; g <= 16; g += 2) c.push([T02 + TG2 * g, 'gen', g]); c.push([T02 + TG2 * 16 + .4, 'thud']); return c; })(),
+    html: [
+      '<p class="n" style="left:128px; top:150px; width:700px" data-at="0.4">오늘 만든 시스템은<br><b class="amber">수명이 끝나는 날의 공격자</b>와 싸운다.</p>',
+      '<p class="lab amber" data-anchor="1.39,1.17,0" data-dx="10" data-at="2.6">1년 · ×10</p>',
+      '<p class="lab amber" data-anchor="3.64,3.05,0" data-dx="10" data-at="4.6">3년 · ×1,000</p>',
+      '<p class="lab amber" data-anchor="5.66,4.75,0" data-dx="10" data-at="6.4">4.8년 · ×65,536</p>',
+      '<p class="n sm" style="left:128px; top:330px; width:640px" data-at="7.4">배증 3.6개월이 이어진다고 놓으면,<br>이 화면 한 장이 4.8년이다.</p>',
+      '<p class="n" style="left:128px; top:470px; width:700px" data-at="9.4">스마트폰 칩 하나의 일생은 9년.<br>그리려면 이 화면이<br><b class="amber">8,000장</b> 필요하다.</p>',
+      '<p class="n sm dim" style="left:128px; top:716px; width:660px" data-at="12">추세가 그대로 이어진다는 가정의 계산이다. 꺾일 수도 있다.</p>',
+      '<p class="n sm" style="left:128px; top:836px; width:700px" data-at="14"><b>꺾이지 않는 쪽에 대비하는 것이 보안이다.</b></p>',
+      '<p class="src" data-at="1">METR 배증 3.6개월(신뢰구간 2.08–4.94)이 유지된다는 가정 · 9년 = 설계 2년 + 지원 7년 = 배증 30회 ≈ 10억 배 · 예측이 아닙니다</p>'
+    ].join('')
+  });
+
+  // 16 ───────── rebuild with the same fire
+  var RB = 2.2;
+  SC.push({
+    id: 'rebuild', scrim: 1, chap: '4막 · 재건', epi: [[0, '해석'], [3, '사실 · 제안']], cam: orbit(18.2, 9.4, .3, .01, [-5.4, 0, 1.2]), core: 1.2, fly: { dur: 3, style: 'hash' },
+    build: function (F) { K.world(F, { broken: 5, breaking: -1, rebuild: RB, frontier: RING[4], frontier2: RING[0], at: RB + 1.6, heal: 4.6 }); },
+    alarm: [[0, .25], [3, 0]],
+    au: { g: [[0, 110], [3, 60], [10.5, 5], [14, 2]], hum: [[0, .9], [10.5, .4]], shep: [[0, .8], [6, .2], [10.5, 0]], pad: [65.41, 98, 164.81, 196] },
+    cues: [[RB + 1.6, 'bell', 392], [RB + 3.1, 'bell', 440], [RB + 4.6, 'bell', 523.25], [RB + 6.1, 'bell', 587.33], [RB + 7.6, 'bell', 659.25]],
+    html: [
+      '<p class="n" style="left:128px; top:140px" data-at="0.5">노심은 끌 수 없다. <b class="blue">같은 불로 차폐를 다시 짓는다.</b></p>',
+      '<div class="rb" style="left:128px; top:250px">',
+      [['먼저 찾는다', '심어 둔 결함의 86%를 찾고 68%를 고쳤다. 과제당 45분, 152달러'], ['기계의 속도로 고친다', '생성·검증·배포는 자동으로, 사람은 승인만'], ['부류째 없앤다', '메모리 안전 결함 76% → 20% 미만 (Android, 2019 → 2025)'], ['번지지 않게 가둔다', '에이전트도 내부자다. 최소 권한, 격리, 모든 행위 기록'], ['바꿀 수 있게 짓는다', '암호도 펌웨어도. 고칠 수 없는 것은 미리 증명한다']]
+        .map(function (r, k) { return '<div data-at="' + (RB + 1.6 + k * 1.5) + '"><i>' + (k + 1) + '</i><div><b>' + r[0] + '</b><p>' + r[1] + '</p></div></div>'; }).join(''),
+      '</div>',
+      '<p class="src" data-at="3">출처: DARPA AIxCC 결선 (2025.8, 정정 수치) · Google Android 보안 블로그 (2025.11) · 다섯 항목의 구성은 발표자의 제안입니다</p>'
+    ].join('')
+  });
+
+  // 17 ───────── the next one
+  SC.push({
+    id: 'end', chap: '', epi: [[0, '']], cam: fix([0, 0, .6], [0, 0, 0]), core: 0, fly: { dur: 3.2, style: 'core' },
+    build: function (F) { F.put(0, { p: [0, 0, 0], s: .013, c0: C.white }); },
+    au: { g: [[0, 0], [2, .4]], hum: 0, shep: 0, pad: [55, 110, 164.81] }, cues: [[2, 'click']],
+    onFrame: function (s) { setText(el(s, '#end-n'), String(window.LIVE_N || 0)); },
+    html: [
+      '<p class="k c" style="top:170px" data-at="1">이 발표가 시작된 뒤 새로 공개된 취약점</p>',
+      '<p class="endn c" style="top:204px" data-at="1.4"><span id="end-n">0</span><i>건</i></p>',
+      '<p class="m c" style="top:372px" data-at="2">2026년 NVD 평균 속도 환산 · 6분 38초에 한 건</p>',
+      '<p class="n c" style="top:760px" data-at="4.6"><b>다음 한 건을 누가 먼저 찾는가.</b></p>',
+      '<p class="k c" style="top:900px" data-at="7">임계 · 지능 폭발과 보안</p>'
+    ].join('')
+  });
+})();
+
+// Player. One particle system, one camera, no cuts: a scene change is every particle flying to its next place.
+// One click = one scene; everything inside a scene runs on its own timeline.
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var STILL = Q.has('t'), CHECK = Q.has('check');
+  var K = window.FORMS, DEFS = window.SCENES, N = DEFS.length, NP = K.N, AU = window.AU;
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('frame'), ui = $('ui'), canvas = $('gl'), errBox = $('err'), hint = $('hint'), startBox = $('start');
+  var hudNo = $('hud-no'), hudBar = $('hud-bar'), hudChap = $('hud-chap'), hudEpi = $('hud-epi'), hudLive = $('hud-live'), hudMeter = $('hud-meter');
+  function report(msg) { errBox.textContent += msg + '\n'; errBox.style.display = 'block'; }
+  window.addEventListener('error', function (e) { report('JS: ' + e.message + ' @' + e.lineno); });
+
+  var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
+  if (!gl) { report('이 브라우저는 WebGL2를 지원하지 않습니다.'); return; }
+  var HALF = !!gl.getExtension('EXT_color_buffer_float');
+  gl.getExtension('OES_texture_float_linear');
+
+  // ---------- GL helpers ----------
+  var VS_TRI = '#version 300 es\nvoid main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }';
+  var HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nout vec4 o;\n';
+  var GL_COMMON = 'float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }\nfloat gauss(float d, float w){ return exp(-d * d / (w * w)); }\n';
+  function shader(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { var log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
+    return s;
+  }
+  var progErrors = 0;
+  function program(vs, fs, name) {
+    try {
+      var p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      p.u = {}; var n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (var i = 0; i < n; i++) { var info = gl.getActiveUniform(p, i); p.u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+      return p;
+    } catch (e) { progErrors++; report('[' + name + '] ' + e.message); return null; }
+  }
+  function target(w, h) {
+    var t = { w: w, h: h, tex: gl.createTexture(), fb: gl.createFramebuffer() };
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    if (HALF) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+    return t;
+  }
+  function freeTarget(t) { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } }
+  function pass(p, dst, set) {
+    if (!p) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null); gl.viewport(0, 0, dst ? dst.w : W, dst ? dst.h : H);
+    gl.useProgram(p); set(p.u); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function bind(unit, t, loc) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(loc, unit); }
+
+  // ---------- shaders ----------
+  // background: the glow of the core, wherever the camera sees it
+  var P_BG = program(VS_TRI, HEAD + GL_COMMON + [
+    'uniform vec2 uRes; uniform vec3 uCore; uniform float uCoreI, uG, uScrim;',
+    'void main(){ vec2 d = (gl_FragCoord.xy - uCore.xy) / uRes.y; float r = length(d), s = max(uCore.z / uRes.y, .0005);',
+    '  vec3 c = vec3(.0012, .0016, .0032);',
+    '  float g = s * s / (r * r + s * s * .4);',
+    '  c += vec3(.03, .22, .9) * g * .4 * uCoreI + vec3(.5, .8, 1.) * g * g * .3 * uCoreI;',
+    '  float a = atan(d.y, d.x); float ray = .5 + .5 * sin(a * 7. + uG * .15 + 2. * sin(a * 3. - uG * .1));',
+    '  c += vec3(.02, .12, .55) * (.35 + .65 * ray) * exp(-r / (s * 4. + .02)) * .09 * uCoreI;',
+    '  c *= mix(1., mix(.2, 1., smoothstep(.2, .62, gl_FragCoord.x / uRes.x)), uScrim);',
+    '  o = vec4(c, 1.); }'
+  ].join('\n'), 'bg');
+  // particles
+  var VS_PT = [
+    '#version 300 es', 'precision highp float; precision highp int; precision highp sampler2DArray;',
+    'uniform sampler2DArray uT0, uT1, uT2; uniform int uLA, uLB, uStyle; uniform float uTA, uTB, uMix, uG, uPx, uScrim; uniform mat4 uView, uProj; uniform vec3 uPal[8];',
+    'out vec3 vCol;',
+    'const float TAU = 6.2831853;',
+    'float hi(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return float(x) / 4294967296.0; }',
+    'float ease(float x){ x = clamp(x, 0., 1.); return x * x * (3. - 2. * x); }',
+    'void ev(int layer, float t, ivec2 tc, out vec3 p, out vec3 col, out float size, out float wld){',
+    '  vec4 a = texelFetch(uT0, ivec3(tc, layer), 0), b = texelFetch(uT1, ivec3(tc, layer), 0), c = texelFetch(uT2, ivec3(tc, layer), 0);',
+    '  int pk = int(c.z + .5); int c0 = pk & 7, c1 = (pk >> 3) & 7, mode = (pk >> 6) & 3, vs = (pk >> 8) & 1;',
+    '  float vis = smoothstep(b.w, b.w + .35, t); if (c.w > 0.) vis *= 1. - smoothstep(c.w, c.w + .4, t);',
+    '  p = a.xyz; col = uPal[c0]; size = a.w;',
+    '  if (mode == 1) { float f = fract(c.x + t * c.y); p = mix(a.xyz, b.xyz, f); col = mix(uPal[c0], uPal[c1], f); vis *= smoothstep(0., .06, f) * smoothstep(1., .88, f); }',
+    '  else if (mode == 2) { float f = ease((t - c.x) / max(c.y, .001)); p = mix(a.xyz, b.xyz, f); col = mix(uPal[c0], uPal[c1], f); }',
+    '  else if (mode == 3) { float R = length(a.xyz); vec3 d = a.xyz / max(R, .001); float ph = TAU * (c.x + t * c.y); p = a.xyz + R * (-d * cos(ph) + vec3(0., 1., 0.) * sin(ph)) + b.xyz; col = mix(uPal[c0], uPal[c1], .5 - .5 * cos(ph)); }',
+    '  wld = 1. - float(vs); if (vs == 0) p = (uView * vec4(p, 1.)).xyz;',
+    '  col *= vis; if (c0 == 0 && c1 == 0) size = 0.;',
+    '}',
+    'void main(){',
+    '  int id = gl_VertexID; ivec2 tc = ivec2(id & 511, id >> 9); float h = hi(uint(id)), h2 = hi(uint(id) + 77777u);',
+    '  vec3 p, col; float size, wld;',
+    '  if (uMix <= 0.) ev(uLA, uTA, tc, p, col, size, wld);',
+    '  else if (uMix >= 1.) ev(uLB, uTB, tc, p, col, size, wld);',
+    '  else {',
+    '    vec3 pa, pb, ca, cb; float sa, sb, wa, wb; ev(uLA, uTA, tc, pa, ca, sa, wa); ev(uLB, uTB, tc, pb, cb, sb, wb);',
+    '    vec3 org = uView[3].xyz; float delay = h;',
+    '    if (uStyle == 1) delay = clamp(length(pa - org) / 12., 0., 1.) * .8 + h * .2;',
+    '    else if (uStyle == 2) delay = 1. - (clamp(length(pa - org) / 12., 0., 1.) * .8 + h * .2);',
+    '    else if (uStyle == 3) delay = clamp(pb.x / 10. + .5, 0., 1.) * .8 + h * .2;',
+    '    float w = .55, m = ease((uMix - delay * (1. - w)) / w), d = length(pb - pa), arc = sin(m * 3.14159265);',
+    '    if (uStyle == 4) { vec3 j = vec3(h - .5, h2 - .5, hi(uint(id) + 999u) - .5) * .35; p = m < .5 ? mix(pa, org + j, ease(m * 2.)) : mix(org + j, pb, ease(m * 2. - 1.)); }',
+    '    else { p = mix(pa, pb, m); p += vec3(sin(h * 40. + uG * 1.3), cos(h2 * 40. + uG * 1.1), sin(h2 * 17. - uG)) * arc * min(d, 5.) * .15; if (uStyle == 5) p.y -= arc * min(d, 4.) * .35; }',
+    '    col = mix(ca, cb, m); size = mix(sa, sb, m); wld = mix(wa, wb, m); if (sa == 0.) size = sb; if (sb == 0.) size = sa;',
+    '    col *= 1. + arc * step(.4, d) * .8;',
+    '  }',
+    '  if (size <= 0. || dot(col, col) < 1e-7) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; vCol = vec3(0.); return; }',
+    '  col *= .78 + .22 * sin(uG * (1.5 + 3. * h) + TAU * h2);',
+    '  float ps = size * uPx / max(-p.z, .15), fade = 1.;',
+    '  if (ps < 1.5) { fade = ps / 1.5; fade *= fade; ps = 1.5; }',
+    '  if (ps > 6.) fade *= pow(6. / ps, 1.7);',
+    '  gl_Position = uProj * vec4(p, 1.); gl_PointSize = min(ps, 60.) * 2.2;',
+    '  fade *= mix(1., mix(.045, 1., smoothstep(-.6, .22, gl_Position.x / gl_Position.w)), uScrim * wld);',
+    '  vCol = col * fade;',
+    '}'
+  ].join('\n');
+  var P_PT = program(VS_PT, HEAD + 'in vec3 vCol;\nvoid main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q); if (r2 > 1.) discard; o = vec4(vCol * exp(-r2 * 4.5), 1.); }', 'points');
+  var P_BRIGHT = program(VS_TRI, HEAD + [
+    'uniform sampler2D tC; uniform vec2 uRes;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec2 px = .5 / uRes; vec3 c = vec3(0.);',
+    '  c += texture(tC, uv + px * vec2(1., 1.)).rgb + texture(tC, uv + px * vec2(-1., 1.)).rgb + texture(tC, uv + px * vec2(1., -1.)).rgb + texture(tC, uv + px * vec2(-1., -1.)).rgb; c *= .25;',
+    '  float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(.45, 1.6, l), 1.); }'
+  ].join('\n'), 'bright');
+  var P_BLUR = program(VS_TRI, HEAD + [
+    'uniform sampler2D tC; uniform vec2 uRes; uniform vec2 uDir;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec2 d = uDir / uRes; vec3 c = texture(tC, uv).rgb * .227;',
+    '  c += (texture(tC, uv + d * 1.385).rgb + texture(tC, uv - d * 1.385).rgb) * .316;',
+    '  c += (texture(tC, uv + d * 3.231).rgb + texture(tC, uv - d * 3.231).rgb) * .0703; o = vec4(c, 1.); }'
+  ].join('\n'), 'blur');
+  var P_FINAL = program(VS_TRI, HEAD + GL_COMMON + [
+    'uniform sampler2D tC, tBl, tBl2; uniform vec2 uRes, uShockC, uShake; uniform float uG, uShockP, uFlash, uAlarm;',
+    'void main(){ vec2 uv = gl_FragCoord.xy / uRes + uShake; vec2 p = uv - .5; float r2 = dot(p, p);',
+    '  vec2 q = (gl_FragCoord.xy - uShockC) / uRes.y; float e = gauss(length(q) - uShockP * 1.5, .06) * (1. - uShockP) * (1. - uShockP) * step(.0001, uShockP);',
+    '  uv -= normalize(q + 1e-5) * e * .03 * vec2(uRes.y / uRes.x, 1.);',
+    '  vec2 ca = p * (r2 * .012 + e * .02 + uAlarm * .004);',
+    '  vec3 c = vec3(texture(tC, uv + ca).r, texture(tC, uv).g, texture(tC, uv - ca).b);',
+    '  c += texture(tBl, uv).rgb * .42 + texture(tBl2, uv).rgb * .5;',
+    '  c += vec3(.35, .6, 1.) * e * .14 + uFlash;',
+    '  c += vec3(1., .035, .02) * uAlarm * smoothstep(.16, .62, r2) * (.5 + .5 * sin(uG * 9.4)) * .7;',
+    '  c *= 1. - r2 * .9;',
+    '  c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);',
+    '  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));',
+    '  c += (h21(gl_FragCoord.xy + fract(uG) * 917.) - .5) * .04;',
+    '  o = vec4(c, 1.); }'
+  ].join('\n'), 'final');
+
+  // palette, linear light: none, white, dim, blue, hot, red, amber, deep
+  var PAL = new Float32Array([0, 0, 0, .62, .68, .76, .12, .135, .17, .04, .30, .85, .50, .78, 1.15, 1.05, .06, .03, 1.0, .46, .04, .01, .055, .24]);
+
+  // ---------- formations as texture layers ----------
+  var T = [0, 1, 2].map(function (u) {
+    var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 4 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, K.TW, K.TH, N);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  });
+  var built = [];
+  function ensure(i) {
+    if (i < 0 || i >= N || built[i]) return;
+    var F = new K.Form();
+    try { DEFS[i].build(F, K); } catch (e) { report('[build ' + DEFS[i].id + '] ' + e.message); }
+    [F.a, F.b, F.c].forEach(function (arr, u) { gl.activeTexture(gl.TEXTURE0 + 4 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T[u]); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, K.TW, K.TH, 1, gl.RGBA, gl.FLOAT, arr); });
+    built[i] = true;
+  }
+
+  // ---------- scenes ----------
+  function kf(v, t) {
+    if (v === undefined) return 0; if (typeof v === 'number') return v;
+    if (t <= v[0][0]) return v[0][1];
+    for (var i = 1; i < v.length; i++) if (t < v[i][0]) { var a = v[i - 1], b = v[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
+    return v[v.length - 1][1];
+  }
+  function num(n, attr, dflt) { var v = n.getAttribute(attr); return v === null ? dflt : +v; }
+  var S = DEFS.map(function (def, i) {
+    var el = document.createElement('section');
+    el.className = 's s-' + def.id + (def.cls ? ' ' + def.cls : '');
+    el.innerHTML = def.html || '';
+    ui.appendChild(el);
+    var q = function (sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); };
+    var ats = q('[data-at]').map(function (n) { return { el: n, at: +n.getAttribute('data-at'), out: num(n, 'data-out', 1e9) }; });
+    var counts = q('[data-count]').map(function (n) {
+      var a = n.getAttribute('data-count').split(',');
+      return { el: n, from: +a[0], to: +a[1], dur: +(a[2] || 1.2), dec: +(a[3] || 0), exp: a[4] === 'exp', at: num(n, 'data-cat', +(n.getAttribute('data-at') || (n.closest('[data-at]') || n).getAttribute('data-at') || 0)), pre: n.getAttribute('data-pre') || '', suf: n.getAttribute('data-suf') || '' };
+    });
+    var anchors = q('[data-anchor]').map(function (n) { var a = n.getAttribute('data-anchor').split(',').map(Number); return { el: n, p: a, dx: num(n, 'data-dx', 0), dy: num(n, 'data-dy', 0) }; });
+    var flips = q('[data-flip]').map(function (n) { return { el: n, at: +n.getAttribute('data-flip') }; });
+    return { def: def, i: i, el: el, ats: ats, counts: counts, anchors: anchors, flips: flips, t: 0, cue: 0 };
+  });
+
+  // ---------- sizing ----------
+  var W = 0, H = 0, quality = +(Q.get('q') || 1), fbC, fbQ1, fbQ2, fbE1, fbE2;
+  function resize() {
+    var fw = Math.min(window.innerWidth, window.innerHeight * 16 / 9), fh = fw * 9 / 16;
+    frame.style.width = fw + 'px'; frame.style.height = fh + 'px';
+    ui.style.transform = 'scale(' + (fw / 1920) + ')';
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(320, Math.round(Math.min(fw * dpr, 1920) * quality)), h = Math.round(w * 9 / 16);
+    if (w === W && h === H) return;
+    W = w; H = h; canvas.width = w; canvas.height = h;
+    [fbC, fbQ1, fbQ2, fbE1, fbE2].forEach(freeTarget);
+    fbC = target(w, h); fbQ1 = target(w >> 2, h >> 2); fbQ2 = target(w >> 2, h >> 2); fbE1 = target(w >> 3, h >> 3); fbE2 = target(w >> 3, h >> 3);
+  }
+  window.addEventListener('resize', function () { resize(); if (STILL && cur >= 0) { render(); updDom(S[cur]); } });
+
+  // ---------- camera ----------
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function lerp3(a, b, e) { return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; }
+  function lookAt(p, t) {
+    var f = norm(sub(t, p)), up = Math.abs(f[1]) > .999 ? [0, 0, -1] : [0, 1, 0], r = norm(cross(f, up)), u = cross(r, f);
+    return new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, p), -dot(u, p), dot(f, p), 1]);
+  }
+  var PROJ = (function () { var f = 1 / K.TANH, n = .05, fa = 300; return new Float32Array([f / K.ASPECT, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]); })();
+  var VIEW = lookAt([0, 0, 5], [0, 0, 0]);
+  function project(p) {          // world → UI pixels (1920×1080); null when behind the camera
+    var v = VIEW, x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], z = v[2] * p[0] + v[6] * p[1] + v[10] * p[2] + v[14];
+    if (z > -.05) return null;
+    return [960 + (x / -z) / (K.TANH * K.ASPECT) * 960, 540 - (y / -z) / K.TANH * 540, -z];
+  }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+  // ---------- timeline ----------
+  var cur = -1, trans = null, G = 0, px = 0, py = 0, tx = 0, ty = 0, t0wall = 0, liveN = -1;
+  var FLY = { hash: 0, inner: 1, outer: 2, sweep: 3, core: 4, fall: 5 };
+  function fmt(v, dec) { return dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'); }
+  function updDom(s) {
+    var i, t = s.t;
+    for (i = 0; i < s.ats.length; i++) { var a = s.ats[i]; a.el.classList.toggle('show', t >= a.at && t < a.out); }
+    for (i = 0; i < s.flips.length; i++) s.flips[i].el.classList.toggle('flip', t >= s.flips[i].at);
+    for (i = 0; i < s.counts.length; i++) {
+      var c = s.counts[i], u = Math.max(0, Math.min(1, (t - c.at) / c.dur)), e = 1 - Math.pow(1 - u, 3);
+      var val = c.exp ? c.from * Math.pow(c.to / c.from, u) : c.from + (c.to - c.from) * e, txt = c.pre + fmt(val, c.dec) + c.suf;
+      if (c.el.textContent !== txt) c.el.textContent = txt;
+    }
+    for (i = 0; i < s.anchors.length; i++) { var an = s.anchors[i], sp = project(an.p); if (sp) { an.el.style.left = (sp[0] + an.dx) + 'px'; an.el.style.top = (sp[1] + an.dy) + 'px'; an.el.style.visibility = ''; } else an.el.style.visibility = 'hidden'; }
+    var ep = s.def.epi || [[0, '']], lab = ep[0][1]; for (i = 0; i < ep.length; i++) if (t >= ep[i][0]) lab = ep[i][1];
+    if (hudEpi.textContent !== lab) { hudEpi.textContent = lab; hudEpi.className = lab === '사실' ? 'fact' : (lab === '계산' ? 'calc' : (lab ? 'view' : 'off')); }
+    if (s.def.onFrame) s.def.onFrame(s, t);
+  }
+  function fire(s) {
+    var cues = s.def.cues || [];
+    while (s.cue < cues.length && s.t >= cues[s.cue][0]) { AU.cue(cues[s.cue][1], cues[s.cue][2]); s.cue++; }
+  }
+  function go(i, instant) {
+    if (i < 0 || i >= N || i === cur) return;
+    var prev = cur, s = S[i];
+    ensure(i);
+    cur = i; s.t = 0; s.cue = 0;
+    for (var j = 0; j < N; j++) S[j].el.classList.toggle('on', j === i);
+    hudNo.textContent = (i + 1 < 10 ? '0' : '') + (i + 1) + ' / ' + N;
+    hudBar.style.width = ((i + 1) / N * 100) + '%';
+    hudChap.textContent = s.def.chap || '';
+    if (!STILL) history.replaceState(null, '', '#' + (i + 1));
+    if (prev >= 0 && !instant && !STILL) {
+      var back = i < prev, fly = s.def.fly || {};
+      trans = { from: prev, p: 0, dur: back ? 1.2 : (fly.dur || 2.2), style: back ? 0 : (FLY[fly.style] || 0) };
+      AU.cue('whoosh', trans.dur + .3);
+      if (!back) s.t = -.6 * trans.dur;
+    } else trans = null;
+    if (AU.ctx) AU.pad(s.def.au && s.def.au.pad);
+    updDom(s);
+  }
+  function fx(s) {            // screen effects, derived from cue times so that a still frame shows them too
+    var cues = s.def.cues || [], o = { shockP: 0, flash: 0, shake: 0 };
+    for (var i = 0; i < cues.length; i++) { var n = cues[i][1], age = s.t - cues[i][0]; if (age < 0 || age > 1.6) continue;
+      if (n === 'crack' || n === 'boom') { o.shockP = Math.min(.999, age / 1.4); o.flash += (n === 'boom' ? .5 : .28) * Math.exp(-age * 6); o.shake += Math.exp(-age * 4) * (n === 'boom' ? .006 : .0035); }
+      else if (n === 'thud') { o.flash += .08 * Math.exp(-age * 6); o.shake += Math.exp(-age * 5) * .002; } }
+    return o;
+  }
+  function render() {
+    var s = S[cur], cb = s.def.cam(Math.max(0, s.t)), cam = cb, la = cur, lb = cur, ta = s.t, tb = s.t, mix = 1, style = 0, e = 1, f = null;
+    if (trans) { f = S[trans.from]; var ca = f.def.cam(Math.max(0, f.t)); e = ease(trans.p); cam = { p: lerp3(ca.p, cb.p, e), t: lerp3(ca.t, cb.t, e) }; la = trans.from; ta = f.t; mix = Math.max(.0001, Math.min(.9999, trans.p)); style = trans.style; }
+    var fw = norm(sub(cam.t, cam.p)), rt = norm(cross(fw, [0, 1, 0])), dist = Math.hypot(cam.p[0] - cam.t[0], cam.p[1] - cam.t[1], cam.p[2] - cam.t[2]);
+    var cp = [cam.p[0] + rt[0] * px * dist * .012, cam.p[1] + py * dist * .008, cam.p[2] + rt[2] * px * dist * .012];
+    VIEW = lookAt(cp, cam.t);
+    var coreI = kf(s.def.core, s.t), alarm = kf(s.def.alarm, s.t), scrim = s.def.scrim || 0;
+    if (f) { coreI = kf(f.def.core, f.t) * (1 - e) + coreI * e; alarm = kf(f.def.alarm, f.t) * (1 - e) + alarm * e; scrim = (f.def.scrim || 0) * (1 - e) + scrim * e; }
+    var c0 = project([0, 0, 0]), corePx = c0 ? [c0[0] / 1920 * W, (1 - c0[1] / 1080) * H, .42 * (H / (2 * K.TANH)) / c0[2]] : [0, 0, 1];
+    if (!c0) coreI = 0;
+    var F = fx(s), sc = project(s.def.fxAt || [0, 0, 0]) || [960, 540, 1];
+    // 1. background + particles into the HDR buffer
+    pass(P_BG, fbC, function (u) { gl.uniform2f(u.uRes, W, H); gl.uniform3f(u.uCore, corePx[0], corePx[1], corePx[2]); gl.uniform1f(u.uCoreI, coreI); gl.uniform1f(u.uG, G); gl.uniform1f(u.uScrim, scrim); });
+    if (P_PT) {
+      gl.useProgram(P_PT); var u = P_PT.u;
+      gl.uniform1i(u.uT0, 4); gl.uniform1i(u.uT1, 5); gl.uniform1i(u.uT2, 6);
+      gl.uniform1i(u.uLA, la); gl.uniform1i(u.uLB, lb); gl.uniform1i(u.uStyle, style);
+      gl.uniform1f(u.uTA, ta); gl.uniform1f(u.uTB, tb); gl.uniform1f(u.uMix, trans ? mix : 1); gl.uniform1f(u.uG, G); gl.uniform1f(u.uPx, H / (2 * K.TANH)); gl.uniform1f(u.uScrim, scrim);
+      gl.uniformMatrix4fv(u.uView, false, VIEW); gl.uniformMatrix4fv(u.uProj, false, PROJ); gl.uniform3fv(u.uPal, PAL);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, NP); gl.disable(gl.BLEND);
+    }
+    // 2. bloom + grade
+    pass(P_BRIGHT, fbQ1, function (u) { bind(0, fbC, u.tC); gl.uniform2f(u.uRes, fbQ1.w, fbQ1.h); });
+    pass(P_BLUR, fbQ2, function (u) { bind(0, fbQ1, u.tC); gl.uniform2f(u.uRes, fbQ2.w, fbQ2.h); gl.uniform2f(u.uDir, 1, 0); });
+    pass(P_BLUR, fbQ1, function (u) { bind(0, fbQ2, u.tC); gl.uniform2f(u.uRes, fbQ1.w, fbQ1.h); gl.uniform2f(u.uDir, 0, 1); });
+    pass(P_BLUR, fbE1, function (u) { bind(0, fbQ1, u.tC); gl.uniform2f(u.uRes, fbE1.w, fbE1.h); gl.uniform2f(u.uDir, 2, 0); });
+    pass(P_BLUR, fbE2, function (u) { bind(0, fbE1, u.tC); gl.uniform2f(u.uRes, fbE2.w, fbE2.h); gl.uniform2f(u.uDir, 0, 2); });
+    pass(P_FINAL, null, function (u) {
+      bind(0, fbC, u.tC); bind(1, fbQ1, u.tBl); bind(2, fbE2, u.tBl2); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uG, G);
+      gl.uniform2f(u.uShockC, sc[0] / 1920 * W, (1 - sc[1] / 1080) * H); gl.uniform1f(u.uShockP, F.shockP); gl.uniform1f(u.uFlash, F.flash); gl.uniform1f(u.uAlarm, alarm);
+      gl.uniform2f(u.uShake, Math.sin(G * 91.) * F.shake, Math.cos(G * 77.) * F.shake);
+    });
+  }
+  function audioFrame(s) {
+    var a = s.def.au || {}, t = s.t, r = kf(a.g, t), h = kf(a.hum, t), sh = kf(a.shep, t);
+    if (trans) { var f = S[trans.from].def.au || {}, ft = S[trans.from].t, e = ease(trans.p); r = kf(f.g, ft) * (1 - e) + r * e; h = kf(f.hum, ft) * (1 - e) + h * e; sh = kf(f.shep, ft) * (1 - e) + sh * e; }
+    AU.set(r, h, sh);
+    hudMeter.style.width = Math.max(0, Math.min(100, Math.log(1 + r * 3) / Math.log(400) * 100)) + '%';
+  }
+  function live() {            // how many vulnerabilities were published since the talk began, at the 2026 NVD pace (45,207 in 208 days)
+    var el = started && t0wall ? (performance.now() - t0wall) / 1000 : 0, n = Math.floor(el / 397.6);
+    var mm = Math.floor(el / 60), ss = Math.floor(el % 60);
+    hudLive.firstChild.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ' · 새 취약점 +' + n;
+    if (n !== liveN) { if (liveN >= 0 && n > liveN) { AU.cue('click'); hudLive.classList.remove('ping'); void hudLive.offsetWidth; hudLive.classList.add('ping'); } liveN = n; window.LIVE_N = n; }
+  }
+  var last = 0, slow = 0, frames = 0, bg = 0;
+  function tick(now) {
+    var dt = Math.min(.05, (now - last) / 1000 || 0); last = now; G += dt;
+    px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+    var s = S[cur]; if (started) s.t += dt;
+    if (trans) { S[trans.from].t += dt; trans.p += dt / trans.dur; }
+    render();
+    if (trans && trans.p >= 1) trans = null;
+    updDom(s); if (started) { fire(s); audioFrame(s); live(); }
+    // build the remaining formations in the background, one per quiet frame
+    if (!trans && bg < N) { if (built[bg]) bg++; else if (frames % 6 === 0) { ensure(bg); bg++; } }
+    frames++; if (dt > .034) slow++;
+    if (frames % 150 === 0) { if (slow > 90 && quality > .5) { quality = Math.max(.5, quality - .25); resize(); } slow = 0; }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- input ----------
+  function toast(text) { hint.textContent = text; hint.style.opacity = '1'; clearTimeout(toast.t); toast.t = setTimeout(function () { hint.style.opacity = '0'; }, 2200); }
+  function next() { go(cur + 1); }
+  function prev() { go(cur - 1); }
+  var started = STILL, ready = false;
+  function begin() {
+    if (started || !ready) return !started;
+    started = true; startBox.classList.add('gone'); AU.init(Q.has('mute')); t0wall = performance.now();
+    S[cur].t = 0; S[cur].cue = 0; AU.pad(S[cur].def.au && S[cur].def.au.pad);
+    setTimeout(function () { toast('→ 다음 · ← 이전 · F 전체 화면 · M 소리 · R 다시'); }, 800);
+    return true;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (begin()) { e.preventDefault(); return; }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter' || k === 'ArrowDown') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace' || k === 'ArrowUp') { e.preventDefault(); prev(); }
+    else if (k === 'Home') go(0); else if (k === 'End') go(N - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 'm' || k === 'M') toast(AU.toggle() ? '소리 켬' : '소리 끔');
+    else if (k === 'r' || k === 'R') { S[cur].t = 0; S[cur].cue = 0; }
+  });
+  var idle;
+  window.addEventListener('pointermove', function (e) {
+    tx = (e.clientX / window.innerWidth) * 2 - 1; ty = 1 - (e.clientY / window.innerHeight) * 2;
+    document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(function () { document.body.classList.add('idle'); }, 2500);
+  });
+  window.addEventListener('pointerup', function (e) { if (begin()) return; if (e.clientX < window.innerWidth * .3) prev(); else next(); });
+  window.addEventListener('hashchange', function () { var m = location.hash.match(/^#(\d+)$/); if (m && +m[1] - 1 !== cur) go(+m[1] - 1, true); });
+
+  // ---------- start ----------
+  function boot() {
+    resize();
+    if (CHECK) {
+      var t0 = performance.now(); for (var i = 0; i < N; i++) ensure(i);
+      var bad = progErrors + (errBox.textContent.indexOf('[build') >= 0 ? 1 : 0) + (gl.getError() ? 1 : 0);
+      var msg = (bad ? 'CHECK_FAIL ' : 'CHECK_OK ') + N + ' scenes, ' + NP + ' particles, built in ' + Math.round(performance.now() - t0) + ' ms';
+      document.title = msg; errBox.textContent = msg + '\n' + errBox.textContent; errBox.style.display = 'block'; return;
+    }
+    var first = Q.has('scene') ? +Q.get('scene') - 1 : ((location.hash.match(/^#(\d+)$/) || [])[1] || 1) - 1;
+    first = Math.max(0, Math.min(N - 1, first));
+    go(first, true);
+    ready = true; startBox.classList.add('ready');
+    if (STILL) {
+      document.body.classList.add('still');
+      var s0 = S[cur]; s0.t = +Q.get('t'); G = s0.t + 3;
+      if (Q.has('p') && cur > 0) { ensure(cur - 1); var f0 = S[cur - 1]; f0.t = +(Q.get('ft') || 14); var fl = s0.def.fly || {}; trans = { from: cur - 1, p: +Q.get('p'), dur: fl.dur || 2.2, style: FLY[fl.style] || 0 }; }
+      var shots = 0;
+      (function again() { render(); updDom(s0); if (++shots < 3) requestAnimationFrame(again); else document.title = 'READY ' + W + 'x' + H + ' err=' + gl.getError() + ' fb=' + (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE); })();
+    } else requestAnimationFrame(tick);
+    if (Q.has('selftest')) {
+      begin(); var n = 0; ['click', 'thud', 'boom', 'crack', 'warn', 'alarm', 'bell', 'tick', 'gen', 'whoosh'].forEach(function (c) { AU.cue(c); });
+      var iv = setInterval(function () { if (n === 3) AU.toggle(); if (cur < N - 1) next(); else if (n < N + 2) prev(); else { clearInterval(iv); report('SELFTEST_DONE scenes=' + N + ' cur=' + cur + ' audio=' + (AU.ctx ? AU.ctx.state : 'none') + ' res=' + W + 'x' + H + ' glerr=' + gl.getError()); } n++; }, 300);
+    }
+  }
+  // particle numerals are sampled from the web font, so wait for it (briefly) before building anything
+  var fontsReady = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('800 240px "Barlow Condensed"', '0123456789−+×.,%'), document.fonts.load('700 240px "IBM Plex Sans KR"', '임계')]) : Promise.resolve();
+  Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 3500); })]).then(boot, boot);
+})();
+
+</script>
+</body>
+</html>
