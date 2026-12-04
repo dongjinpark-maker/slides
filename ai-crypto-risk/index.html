@@ -57,12 +57,13 @@ h2 { font-family: var(--display); font-weight: 900; margin: 0; text-wrap: balanc
 .note b { color: var(--text); font-weight: 600; }
 .src { position: absolute; left: 5.5vw; bottom: 2.6vh; font-family: var(--mono); font-size: clamp(10px, 1.6vmin, 16px); color: var(--muted); margin: 0; }
 .src a { color: var(--muted); }
+.ver { display: inline-block; margin-left: 1.4vmin; padding: 0.15vmin 1.3vmin; border: 1px solid var(--cool); color: var(--cool); border-radius: 999px; letter-spacing: 0.04em; white-space: nowrap; }
 .tag { display: inline-block; font-family: var(--mono); font-size: clamp(11px, 2.16vmin, 23px); letter-spacing: 0.05em; padding: 0.2vmin 1.3vmin; border: 1px solid var(--warm); color: var(--warm); border-radius: 999px; margin-right: 1vmin; }
 sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 
 /* 1 한 주의 보도 */
 .lanewrap { width: 100%; overflow-x: auto; flex: none; }
-.lanes { display: grid; grid-template-columns: max-content repeat(5, minmax(0, 1fr)); gap: 1.1vmin; min-width: 760px; }
+.lanes { display: grid; grid-template-columns: max-content repeat(6, minmax(0, 1fr)); gap: 1vmin; min-width: 880px; }
 .lanes > div { display: flex; flex-direction: column; gap: 0.8vmin; justify-content: center; }
 .lanes .d { font-family: var(--mono); font-size: clamp(11px, 2.28vmin, 24px); color: var(--muted); letter-spacing: 0.06em; border-bottom: 1px solid var(--rule); padding-bottom: 0.5vmin; }
 .lanes .ln { font-family: var(--mono); font-size: clamp(11px, 2.64vmin, 28px); padding-right: 1.4vmin; min-height: 6vmin; }
@@ -71,6 +72,11 @@ sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 .ev.r { border: 1px dashed var(--warm); color: var(--warm); }
 .ev.p { border-color: var(--cool); border-left-width: 0.6vmin; }
 .ev.g { border-left: 0.6vmin solid var(--text); }
+.ev.x { border-color: var(--warm); border-left-width: 0.6vmin; }
+.first h2 { font-size: clamp(20px, 4.4vmin, 54px); }
+.first .ev { font-size: clamp(11px, 2.02vmin, 22px); padding: 0.7vmin 1vmin; word-break: keep-all; }
+.first .lanes .ln { min-height: 4.4vmin; font-size: clamp(11px, 2.3vmin, 25px); }
+.first .thesis { font-size: clamp(15px, 3.05vmin, 37px); }
 .thesis { font-family: var(--display); font-weight: 900; font-size: clamp(18px, 3.7vmin, 44px); line-height: 1.3; margin: 0; }
 
 /* 2 강도 막대 */
@@ -129,7 +135,7 @@ sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 .tc.n { border-top: 0.5vmin dashed var(--muted); } .tc.n h3 { color: var(--muted); } .tc.n li::before { color: var(--muted); }
 
 /* 7 움직임 */
-.mv { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1.6vmin; width: 100%; }
+.mv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4vmin; width: 100%; }
 .m { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 2vmin 2.3vmin; display: flex; flex-direction: column; gap: 0.8vmin; justify-content: center; }
 .m .l { font-family: var(--mono); font-size: clamp(10px, 2.16vmin, 23px); color: var(--muted); letter-spacing: 0.05em; }
 .m .n { font-family: var(--display); font-weight: 900; font-size: clamp(26px, 8.88vmin, 110px); line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -137,6 +143,7 @@ sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 .m .t { font-size: clamp(12px, 2.76vmin, 30px); line-height: 1.35; }
 .m.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 3vmin; }
 .m.wide .q { font-family: var(--display); font-weight: 600; font-size: clamp(16px, 4.08vmin, 48px); line-height: 1.3; }
+.m .q { font-family: var(--display); font-weight: 600; font-size: clamp(14px, 3.3vmin, 40px); line-height: 1.32; }
 .ord { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7vmin; counter-reset: o; }
 .ord li { counter-increment: o; font-family: var(--mono); font-weight: 500; font-size: clamp(12px, 2.88vmin, 31px); padding: 0.5vmin 1.2vmin; border: 1px solid var(--rule); border-radius: 4px; }
 .ord li::before { content: counter(o) " "; color: var(--muted); }
@@ -177,6 +184,7 @@ sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 .trg { display: flex; flex-wrap: wrap; gap: 1vmin; align-items: center; }
 .trg span { font-size: clamp(11px, 2.52vmin, 28px); border: 1px solid var(--rule); border-radius: 999px; padding: 0.4vmin 1.5vmin; background: var(--panel); }
 .trg .l { border: 0; background: none; font-family: var(--mono); color: var(--cool); padding-left: 0; }
+.trg .met { border-color: var(--warm); color: var(--warm); }
 
 /* 10 남은 질문 */
 .qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6vmin; }
@@ -222,24 +230,28 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 
 <main id="deck">
 
-<section class="slide on" data-hot=".16" data-rip=".9" data-sc="10" data-bright=".4">
-  <p class="k a">11월 29일~12월 3일 보도 · 12월 4일 기준</p>
-  <h2 class="a" style="--i:1">한 주의 보도에 <span class="warm">소문, 공개 연구, 비공개 발견</span>이 섞여 있었다</h2>
+<section class="slide on first" data-hot=".16" data-rip=".9" data-sc="10" data-bright=".4">
+  <p class="k a">11월 29일~12월 4일 보도 · 12월 5일 기준<span class="ver">v3 · 2026-12-05 갱신</span></p>
+  <h2 class="a" style="--i:1"><span class="warm">소문, 공개 연구, 비공개 발견</span>이 섞인 한 주였고, 12-03부터 조치가 나왔다</h2>
   <div class="lanewrap a" style="--i:2"><div class="lanes">
-    <div></div><div class="d">11-29</div><div class="d">11-30</div><div class="d">12-01</div><div class="d">12-02</div><div class="d">12-03</div>
+    <div></div><div class="d">11-29</div><div class="d">11-30</div><div class="d">12-01</div><div class="d">12-02</div><div class="d">12-03</div><div class="d">12-04</div>
     <div class="ln warm">소문·추론</div>
     <div><span class="ev r">RSA-2048 해독설<small>키·논문 제시 없음</small></span></div><div></div><div></div>
-    <div><span class="ev r">256비트 타원곡선 약화설<small>NSA 권고문에 대한 개인 해석</small></span></div><div></div>
+    <div><span class="ev r">256비트 타원곡선 약화설<small>NSA 권고문에 대한 개인 해석</small></span></div><div></div><div></div>
     <div class="ln cool">공개 연구</div>
     <div></div><div><span class="ev p">Anthropic 격자 논문 4편<small>이론적 양자 알고리즘</small></span></div>
-    <div><span class="ev p">영 NCSC·CRYSTALS 팀<small>ML-KEM·ML-DSA에 위협 아님</small></span></div><div></div><div></div>
+    <div><span class="ev p">NCSC · CRYSTALS 팀<small>ML-KEM·ML-DSA에 위협 아님</small></span></div><div></div><div></div><div></div>
     <div class="ln">비공개 발견</div>
     <div></div><div></div><div></div>
-    <div><span class="ev g">미 ONCD·NSA·CISA 공동 성명<small>현용 일부 암호에 영향. 알고리즘 미공개</small></span></div>
-    <div><span class="ev g">영 NCSC CTO<small>격자 논문과 별개 건</small></span><span class="ev g">독 BSI<small>즉각적·광범위한 위협은 아님</small></span></div>
+    <div><span class="ev g">미 정부 공동 성명<small>현용 일부 암호에 영향. 알고리즘 미공개</small></span></div>
+    <div><span class="ev g">NCSC CTO · BSI<small>격자 논문과 별개 건. 즉각적 위협은 아님</small></span></div><div></div>
+    <div class="ln warm">조치</div>
+    <div></div><div></div><div></div><div></div>
+    <div><span class="ev x">NIST 성명<small>전환 가속. deprecation 일정 개정 예고</small></span></div>
+    <div><span class="ev x">Chrome P-256 CA 키 차단<small>2027-03-15 시행. 12-03 예고, 12-04 CA 공지</small></span></div>
   </div></div>
-  <p class="thesis a" style="--i:3">미 정부: 현용 암호에 영향을 주는 발견이 <span class="warm">있다.</span> 대상 알고리즘과 해독 사례는 <span class="cool">제시되지 않았다.</span></p>
-  <p class="src">출처 <a href="#src">1 · 2 · 3 · 4 · 5 · 7 · 13 · 15</a> · 방향키 또는 클릭으로 넘김</p>
+  <p class="thesis a" style="--i:3">대상 알고리즘과 해독 사례는 <span class="cool">제시되지 않았다.</span> 그 상태에서 NIST는 일정 개정을 예고했고, Chrome은 <span class="warm">P-256 CA 키 차단일</span>을 정했다.</p>
+  <p class="src">출처 <a href="#src">1 · 2 · 3 · 4 · 5 · 7 · 12 · 13 · 15 · 23 · 24</a> · 방향키 또는 클릭으로 넘김</p>
 </section>
 
 <section class="slide" data-hot="0" data-rip=".12" data-sc="14" data-bright=".38">
@@ -278,10 +290,10 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
       <div class="card a" style="--i:2"><div class="l">같은 성명의 위협 평가</div><div class="v en">“do not present an immediate and widespread threat”</div></div>
       <div class="card w a" style="--i:3"><div class="l">대상 알고리즘</div><div class="v">미공개. 미 성명과 영 NCSC CTO 모두 이름을 밝히지 않았다.</div></div>
       <div class="card a" style="--i:4"><div class="l">영 NCSC CTO · 12-03</div><div class="v">격자 논문과는 별개 건이다. <span class="en">“there is no immediate threat”</span></div></div>
-      <div class="card a" style="--i:5"><div class="l">전환 시한</div><div class="v">미·영·독 모두 새 시한을 제시하지 않았다.</div></div>
+      <div class="card a" style="--i:5"><div class="l">전환 시한</div><div class="v">바뀐 시한은 아직 없다. NIST는 12-03 성명에서 일정 개정을 예고했다.</div></div>
     </div>
   </div>
-  <p class="src">출처 <a href="#src">1 CISA · 3 The Record · 4 BSI</a></p>
+  <p class="src">출처 <a href="#src">1 CISA · 3 The Record · 4 BSI · 12 NIST</a></p>
 </section>
 
 <section class="slide" data-hot=".3" data-rip=".3" data-sc="11" data-split="1" data-bright=".55">
@@ -295,34 +307,37 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 </section>
 
 <section class="slide" data-hot=".25" data-rip=".25" data-sc="12" data-bright=".4">
-  <p class="k a">12월 4일 현재 · 세 칸으로 정리</p>
+  <p class="k a">12월 5일 현재 · 세 칸으로 정리</p>
   <div class="tri">
     <div class="tc c a" style="--i:1"><h3 class="cool">확인된 것</h3><ul>
       <li>미 정부가 현용 일부 암호에 영향을 주는 발견을 언급했다</li>
       <li>평가는 즉각적이고 광범위한 위협은 아니라는 것이다</li>
-      <li>공개 논문은 ML-KEM·ML-DSA를 위협하지 않는다<small>영 NCSC, CRYSTALS 팀</small></li>
-      <li>미·영·독은 새 전환 시한을 제시하지 않았다</li></ul></div>
+      <li>공개 논문은 ML-KEM·ML-DSA를 위협하지 않는다<small>영 NCSC, CRYSTALS 팀, NIST</small></li>
+      <li>NIST가 더 공격적인 deprecation 일정을 예고했다<small>날짜와 대상 알고리즘은 없다</small></li>
+      <li>Chrome이 2027-03-15부터 P-256 CA 키를 차단한다<small>Google Trust Services, rustls, Go도 P-256을 피하는 조치</small></li></ul></div>
     <div class="tc w a" style="--i:2"><h3 class="warm">알 수 없는 것</h3><ul>
       <li>대상 알고리즘</li>
       <li>공격에 필요한 계산 환경과 연산량<small>고전 컴퓨터인지 양자컴퓨터인지</small></li>
       <li>안전성에 미치는 영향의 크기</li>
-      <li>NIST의 평가<small>12-04 CSRC 뉴스에 관련 게시물 없음</small></li></ul></div>
+      <li>256비트 타원곡선이 그 대상인지<small>Chrome은 이유를 “urgency”라고만 적었다. 약화를 말한 공식 문서는 없다</small></li></ul></div>
     <div class="tc n a" style="--i:3"><h3>근거가 없는 것</h3><ul>
-      <li>RSA-2048 해독설<small>키도 논문도 제시되지 않았다</small></li>
-      <li>256비트 타원곡선 약화설<small>NSA 권고문을 읽고 낸 개인 추론. 공식 출처 없음</small></li></ul></div>
+      <li>RSA-2048 해독설<small>키도 논문도 제시되지 않았다. Chrome은 P-256 외의 키 종류·크기는 현재 대상이 아니라고 했다</small></li>
+      <li>“P-256이 이미 풀렸다”는 단정<small>차단 조치가 나왔을 뿐이다. 해독 사례는 보고되지 않았다</small></li></ul></div>
   </div>
-  <p class="src">출처 <a href="#src">1–4 · 7 · 12 · 13 · 15</a></p>
+  <p class="src">출처 <a href="#src">1–4 · 7 · 12 · 13 · 15 · 23–25 · 27 · 28</a></p>
 </section>
 
 <section class="slide" data-hot=".06" data-rip=".8" data-sc="13" data-fill=".73" data-bright=".5">
-  <p class="k a">시한을 새로 낸 정부는 없다. 먼저 움직인 것은 인프라 사업자와 개발자다</p>
+  <p class="k a">정부 시한은 아직 그대로다. 날짜를 먼저 정한 것은 브라우저·인프라 사업자와 개발자다</p>
   <div class="mv">
-    <div class="m a" style="--i:1"><div class="l">Cloudflare · 전면 PQ 전환 목표 연도</div><div class="n"><s>2029</s> <span class="warm">2027</span></div><div class="t">사람 트래픽의 <b class="cool">73%</b>에 이미 양자내성 암호화 적용 (12-01 발표)</div></div>
-    <div class="m a" style="--i:2"><div class="l">Mozilla · Firefox TLS 키 교환 우선순위</div><ol class="ord"><li class="hy">X25519MLKEM768 (hybrid)</li><li class="up">P-384 ↑</li><li>X25519 · P-256</li></ol><div class="t dim">비공개 발견의 성격은 전달받지 못했다고 밝혔다.</div></div>
-    <div class="m a" style="--i:3"><div class="l">Bitcoin 개발자 9명 공동 성명</div><div class="n warm" style="font-size:clamp(24px,6.4vmin,80px)">2027-01</div><div class="t">PQ 서명 제안 초안 목표. <span class="en dim">“not aware of any concrete attacks”</span></div></div>
-    <div class="m wide a" style="--i:4"><div class="l" style="white-space:nowrap">Rob Joyce<br>전 NSA 사이버보안국장</div><div class="q">“This is a <span class="warm">strategic call to arms.</span> It is <span class="cool">not a tactical emergency.</span>”</div></div>
+    <div class="m a" style="--i:1"><div class="l">NIST · 12-03 성명</div><div class="q">“will soon release a revised and <span class="warm">more aggressive deprecation timeline</span>”</div><div class="t dim">날짜와 대상 알고리즘은 아직 없다.</div></div>
+    <div class="m a" style="--i:2"><div class="l">Chrome · P-256 CA 키 차단 시작일</div><div class="n warm" style="font-size:clamp(24px,6.4vmin,80px)">2027-03-15</div><div class="t">유효 TLS 인증서의 약 <b class="cool">25%</b>가 해당. 권고 대안은 P-384 또는 RSA 3072 이상</div></div>
+    <div class="m a" style="--i:3"><div class="l">Cloudflare · 전면 PQ 전환 목표 연도</div><div class="n" style="font-size:clamp(24px,7.4vmin,92px)"><s>2029</s> <span class="warm">2027</span></div><div class="t">사람 트래픽의 <b class="cool">73%</b>에 이미 양자내성 암호화 적용</div></div>
+    <div class="m a" style="--i:4"><div class="l">Mozilla · Firefox TLS 키 교환 우선순위</div><ol class="ord"><li class="hy">X25519MLKEM768 (hybrid)</li><li class="up">P-384 ↑</li><li>X25519 · P-256</li></ol><div class="t dim">rustls가 같은 순서로 바꿨고 Go도 커밋했다.</div></div>
+    <div class="m a" style="--i:5"><div class="l">Bitcoin 개발자 9명 공동 성명</div><div class="n warm" style="font-size:clamp(24px,6.4vmin,80px)">2027-01</div><div class="t">PQ 서명 제안 초안 목표. <span class="en dim">“not aware of any concrete attacks”</span></div></div>
+    <div class="m a" style="--i:6"><div class="l">Rob Joyce · 전 NSA 사이버보안국장</div><div class="q">“This is a <span class="warm">strategic call to arms.</span> It is <span class="cool">not a tactical emergency.</span>”</div></div>
   </div>
-  <p class="src">출처 <a href="#src">8 · 9 Cloudflare · 10 Mozilla · 11 Delving Bitcoin · 14 Federal News Network</a></p>
+  <p class="src">출처 <a href="#src">8 · 9 Cloudflare · 10 Mozilla · 11 Delving Bitcoin · 12 NIST · 14 Federal News Network · 24 Chrome · 27 rustls · 28 Go</a></p>
 </section>
 
 <section class="slide" data-hot=".45" data-rip=".9" data-sc="9" data-bright=".42">
@@ -340,35 +355,35 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
       <ul>
         <li><b>Bitcoin</b> 거래 서명이 secp256k1 곡선의 ECDSA다</li>
         <li><b>Ethereum</b> 계정 키도 ECDSA다</li>
-        <li><b>TLS 키 교환</b> Firefox의 키 교환 곡선에 X25519와 P-256이 있다</li>
+        <li><b>웹 PKI·TLS</b> Chrome 집계로 유효 TLS 인증서의 약 25%가 P-256 CA 키에 걸려 있다. 키 교환 곡선에도 X25519와 P-256이 있다</li>
       </ul>
       <div class="if"><em>깨지면</em>공개키가 드러난 주소의 자산을 제3자가 옮길 수 있고, 저장해 둔 TLS 트래픽이 복호화된다.</div></div>
   </div>
-  <p class="note a" style="--i:4"><b>RSA-4096 이상을 쓰는 서명 체계는 첫째 가정의 직접 대상이 아니다.</b> 다만 여유가 얼마나 남는지는 공격의 성격에 달려 있고, 그 성격은 공개되지 않았다. 두 가정 모두 공식 확인된 바 없다.</p>
-  <p class="src">출처 <a href="#src">10 Mozilla · 18 CA/B Forum · 19 AWS · 20 Let's Encrypt · 21 Bitcoin · 22 Ethereum</a></p>
+  <p class="note a" style="--i:4"><b>12-03 이후 벤더들의 조치는 둘째 가정 쪽에 몰려 있다.</b> 그래도 두 가정 모두 공식 확인된 바 없다. RSA-4096 이상을 쓰는 서명 체계는 첫째 가정의 직접 대상이 아니지만, 여유가 얼마나 남는지는 공개되지 않은 공격의 성격에 달려 있다.</p>
+  <p class="src">출처 <a href="#src">10 Mozilla · 18 CA/B Forum · 19 AWS · 20 Let's Encrypt · 21 Bitcoin · 22 Ethereum · 24 Chrome</a></p>
 </section>
 
 <section class="slide" data-hot=".05" data-rip=".2" data-sc="10" data-bright=".38">
   <p class="k a"><span class="tag">판단</span>사실이 아니라 제안이다</p>
   <h2 class="a" style="--i:1">긴급 대응 상황은 아니다. PQ 전환 일정은 <span class="warm">앞당길 것</span>을 제안한다</h2>
   <div class="acts">
-    <div class="act a" style="--i:2"><b>암호 사용 현황</b><span>공개키 암호 사용처를 목록화한다. 장기간 쓰는 서명 키부터 확인한다.</span></div>
+    <div class="act a" style="--i:2"><b>암호 사용 현황</b><span>공개키 암호 사용처를 목록화한다. P-256 CA에 걸린 인증서와 장기간 쓰는 서명 키부터 확인한다.</span></div>
     <div class="act a" style="--i:3"><b>hybrid 키 교환</b><span>통신에는 기존 키 교환과 ML-KEM의 결과를 결합하는 방식을 적용한다.</span></div>
     <div class="act a" style="--i:4"><b>crypto-agility</b><span>신규 설계에는 배포 후에도 알고리즘을 교체할 수 있어야 한다는 요건을 둔다.</span></div>
-    <div class="act a" style="--i:5"><b>양산 제품의 trust anchor</b><span>현행을 유지한다. 교체가 필요한 조건을 미리 정한다.</span></div>
+    <div class="act a" style="--i:5"><b>양산 제품의 trust anchor</b><span>교체 결정은 아직 이르다. P-256 기반 체인은 교체 경로와 소요 기간을 미리 산정한다.</span></div>
   </div>
-  <div class="trg a" style="--i:6"><span class="l">일정을 다시 검토할 조건</span><span>당국이 대상 알고리즘을 밝힐 때</span><span>NIST가 평가나 권고를 낼 때</span><span>다른 브라우저·root program이 정책을 바꿀 때</span><span>칩·HSM 공급사가 권고를 낼 때</span></div>
-  <p class="src">참고 <a href="#src">6 CIRG 권고 범위: 전환 지속, hybrid, 알고리즘 교체 가능성</a></p>
+  <div class="trg a" style="--i:6"><span class="l">재검토 조건 넷 중 둘이 발생</span><span class="met">NIST의 평가·권고 · 12-03 발생</span><span class="met">두 번째 root program의 정책 변경 · 12-03 Chrome</span><span>당국이 대상 알고리즘을 밝힐 때</span><span>칩·HSM 공급사가 권고를 낼 때</span></div>
+  <p class="src">참고 <a href="#src">6 CIRG 권고 범위: 전환 지속, hybrid, 알고리즘 교체 가능성 · 12 NIST · 24 Chrome</a></p>
 </section>
 
 <section class="slide" data-hot=".5" data-rip=".6" data-sc="7" data-bright=".6">
-  <p class="k a">남은 질문 · 2026-12-04 현재 공개적으로 답한 기관은 없다</p>
+  <p class="k a">남은 질문 · 2026-12-05 현재 공개적으로 답한 기관은 없다</p>
   <ul class="qs">
     <li style="--i:0">대상은 어떤 알고리즘인가</li>
     <li style="--i:1">기존 컴퓨터로 되는 공격인가</li>
     <li style="--i:2">안전성은 얼마나 줄었는가</li>
     <li style="--i:3">왜 공개하지 않는가</li>
-    <li style="--i:4">NIST는 언제 평가를 내는가</li>
+    <li style="--i:4">Chrome은 무엇을 근거로 P-256을 골랐는가</li>
   </ul>
   <div class="ghost" aria-hidden="true">?</div>
 </section>
@@ -377,7 +392,7 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 
 <div id="refs" role="dialog" aria-label="출처">
   <button id="refsx" type="button">닫기</button>
-  <h3>출처와 확인 범위 · 2026-12-04 기준</h3>
+  <h3>출처와 확인 범위 · 2026-12-05 기준 · v3</h3>
   <ol>
     <li><a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">ONCD·NSA·CISA 공동 성명</a>, 12-02</li>
     <li><a href="https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research">UK NCSC 성명</a>, 12-01</li>
@@ -390,7 +405,7 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
     <li><a href="https://blog.cloudflare.com/project-quantum-leap/">Cloudflare, fully post-quantum in 2027</a>, 12-03</li>
     <li><a href="https://blog.mozilla.org/en/mozilla/post-quantum-transition/">Mozilla, Accelerating our post-quantum transition</a>, 12-03</li>
     <li><a href="https://delvingbitcoin.org/t/joint-statement-on-post-quantum-signature-prioritization/3166">Delving Bitcoin, 개발자 9명 공동 성명</a>, 12-03</li>
-    <li><a href="https://csrc.nist.gov/news">NIST CSRC 뉴스</a>, 12-04 열람 · 관련 게시물 없음</li>
+    <li><a href="https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security">NIST 성명</a>, 12-03 작성 · <a href="https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/Aq0IjvQM0yg">pqc-forum 게시</a></li>
     <li><a href="https://words.filippo.io/nsa-advisory/">Filippo Valsorda의 글</a>, 12-02 · 권고문에 대한 개인 해석</li>
     <li><a href="https://federalnewsnetwork.com/cybersecurity/2026/12/nsas-cryptography-warning-a-strategic-call-to-arms/">Federal News Network, Rob Joyce 논평 보도</a>, 12-03</li>
     <li><a href="https://fortune.com/2026/12/01/elon-musk-rsa-encryption-rumor-anthropic-claude-post-quantum-lattice-cryptography">Fortune</a>, 12-01 · 해독설이 나온 경위에 대한 보도</li>
@@ -401,8 +416,15 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
     <li><a href="https://letsencrypt.org/certificates/">Let's Encrypt, Chains of Trust</a> · root·중간 CA의 키 종류</li>
     <li><a href="https://developer.bitcoin.org/devguide/transactions.html">Bitcoin Developer Guide, Transactions</a> · “ECDSA with the secp256k1 curve”</li>
     <li><a href="https://ethereum.org/en/developers/docs/accounts/">ethereum.org, Accounts</a> · 계정 키 생성</li>
+    <li><a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Google, Keeping HTTPS connections safe in Chrome</a>, 12-03</li>
+    <li><a href="https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o">Chrome Root Program, CA 대상 공지</a>, 12-04 · 차단 범위와 수치, 권고 대안</li>
+    <li><a href="https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults">Google Trust Services, Issuing CA Defaults and Cryptographic Updates</a>, 12-03</li>
+    <li><a href="https://letsencrypt.org/2026/12/03/crypto-algorithms">Let's Encrypt, Cryptographic Algorithm Plans and Recommendations</a>, 12-03</li>
+    <li><a href="https://github.com/rustls/rustls/releases/tag/v/0.23.48">rustls 0.23.48 릴리스 노트</a>, 12-03</li>
+    <li><a href="https://github.com/golang/go/issues/83641">Go, crypto/tls 기본 key share 변경</a>, 12-04 커밋 · 릴리스 전</li>
   </ol>
-  <p>1~15번의 인용 문구와 18~22번의 내용은 2026-12-04에 원문을 열어 대조했다. 16·17번은 표준 문서에 실린 수치이며 이번에 원문을 다시 열지는 않았다. 미 공동 성명의 원문 표기는 AI가 아니라 SI다. NSA 별도 권고문은 원문을 열람하지 못해 싣지 않았다. “가정”과 “판단” 표시가 붙은 두 장은 사실이 아니다.</p>
+  <p>1~11번, 13~15번의 인용 문구와 18~22번의 내용은 2026-12-04에, 12번과 23~28번은 2026-12-05에 원문을 열어 대조했다. 16·17번은 표준 문서에 실린 수치이며 이번에 원문을 다시 열지는 않았다. 미 공동 성명의 원문 표기는 AI가 아니라 SI다. NSA 별도 권고문은 원문을 열람하지 못해 싣지 않았다. “가정”과 “판단” 표시가 붙은 두 장은 사실이 아니다.</p>
+  <p>판 이력 · v1 2026-12-04 20장 · v2 2026-12-04 10장으로 재구성 · v3 2026-12-05 NIST 성명과 Chrome의 P-256 CA 키 조치 반영(1·4·6·7·8·9·10장). v2의 “NIST 게시물 없음”과 “256비트 타원곡선 약화설은 근거가 없는 것” 분류를 고쳤다.</p>
 </div>
 
 <div id="hud">
