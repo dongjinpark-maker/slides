@@ -8,5 +8,6 @@
 | [intelligence-explosion-webgl](intelligence-explosion-webgl/) | 같은 내용의 WebGL판 — 실시간 그래픽, 전환, 소리 (19장면) | https://dongjinpark-maker.github.io/slides/intelligence-explosion-webgl/ |
 | [silicon-siege](silicon-siege/) | 실리콘 공성전 — 모바일 SoC 보안 개발자용, 게임 인트로 형식의 WebGL 발표 (15장면) | https://dongjinpark-maker.github.io/slides/silicon-siege/ |
 | [criticality](criticality/) | 임계 — 지능 폭발과 보안. 입자 13만 개가 끊김 없이 이어지는 WebGL 발표, 데이터를 소리로도 들려줌 (17장면) | https://dongjinpark-maker.github.io/slides/criticality/ |
+| [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 갈라 정리한 임원용 WebGL 발표 (20장, 2026-12-04 기준) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
 
 내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다.
