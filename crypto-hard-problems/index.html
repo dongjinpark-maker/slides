@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>암호가 기대는 어려운 문제</title>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 판형: 화면 전체가 무대 하나. 장면은 오른쪽(좁은 화면에서는 위), 자막은 왼쪽 아래.
+     청록 = 쉬운 방향·좋은 기저, 자주 = 어려운 방향·공격자. 이 두 색은 다른 뜻으로 쓰지 않는다.
+     파랑·주황은 계열 구분에만 쓴다. */
+  --light-source: #ffffff;
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --ink: #141a26;
+  --soft: #323a4a;
+  --muted: #5c6575;
+  --line: #d8dde5;
+  --wash: #ebeef3;
+  --easy: #0b7a6e;
+  --easy-wash: #dcefec;
+  --hard: #b3304c;
+  --hard-wash: #f7e3e7;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --grid: #e7e7e7;
+  --font-display: "Hahmlet", "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
+  --font-body: "IBM Plex Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-mono: "IBM Plex Mono", "D2Coding", Consolas, "Malgun Gothic", monospace;
+  --gutter: 3.4rem;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141b;
+    --surface: #171c25;
+    --ink: #e9edf3;
+    --soft: #c6cdd9;
+    --muted: #949dad;
+    --line: #2c3441;
+    --wash: #202733;
+    --easy: #45c4b3;
+    --easy-wash: #12332f;
+    --hard: #f2849b;
+    --hard-wash: #3b1a24;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --grid: #2a313d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141b;
+  --surface: #171c25;
+  --ink: #e9edf3;
+  --soft: #c6cdd9;
+  --muted: #949dad;
+  --line: #2c3441;
+  --wash: #202733;
+  --easy: #45c4b3;
+  --easy-wash: #12332f;
+  --hard: #f2849b;
+  --hard-wash: #3b1a24;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --grid: #2a313d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { font-size: 106.25%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  overflow: hidden;
+}
+a { color: inherit; text-underline-offset: 0.18em; }
+sup { font-size: 0.68em; line-height: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* 무대: 캔버스 하나, 그 위에 3차원 좌표를 따라다니는 이름표 */
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#labels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.lab { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 0.78rem; line-height: 1.3; color: var(--soft); will-change: transform, opacity; }
+.lab.plate { padding: 0.16rem 0.55rem; border-radius: 6px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); color: var(--ink); }
+.lab.mono { font-family: var(--font-mono); }
+.lab.big { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+.lab.eqs { white-space: pre; text-align: left; font-size: 0.72rem; line-height: 1.5; }
+.lab.easy { color: var(--easy); }
+.lab.hard { color: var(--hard); }
+
+/* 스크롤 영역: 장면마다 한 화면 */
+#deck { position: relative; height: 100%; overflow-y: auto; overflow-x: hidden; scroll-snap-type: y proximity; overscroll-behavior: contain; touch-action: pan-y; }
+.scene { position: relative; min-height: 100%; scroll-snap-align: start; display: flex; align-items: flex-end; padding: 4.6rem var(--gutter) 2.2rem calc(var(--gutter) - 1.25rem); cursor: grab; user-select: none; -webkit-user-select: none; }
+.cap { width: min(27.5rem, 100%); display: grid; gap: 0.7rem; padding: 1.1rem 1.25rem 1.2rem; border-radius: 14px; background: color-mix(in srgb, var(--paper) 84%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: auto; user-select: text; -webkit-user-select: text; }
+.kick { margin: 0; display: flex; gap: 0.6rem; align-items: baseline; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.04em; color: var(--muted); }
+.kick b { color: var(--ink); font-weight: 600; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.4rem, 1.05rem + 1.5vw, 2.05rem); line-height: 1.32; letter-spacing: -0.01em; text-wrap: balance; }
+.lead { margin: 0; color: var(--soft); font-size: 0.97rem; }
+.read { margin: 0; font-size: 0.95rem; min-height: 1.7em; }
+.read b { font-family: var(--font-mono); font-size: 1.12rem; font-weight: 600; }
+.read b.len { font-family: inherit; font-size: 1.05rem; }
+.fact { margin: 0; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.84rem; color: var(--muted); }
+.hint { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+
+[hidden] { display: none !important; }
+.stack { display: grid; gap: 0.7rem; }
+
+/* 조작 */
+.ctl { display: grid; gap: 0.3rem; }
+.ctl-label { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; color: var(--muted); }
+.ctl-label output, .ctl-label .val { font-family: var(--font-mono); color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; justify-self: start; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: inherit; font-size: 0.84rem; padding: 0.32rem 0.75rem; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: 0.45; cursor: default; }
+.btn { font: inherit; font-size: 0.86rem; font-weight: 600; padding: 0.36rem 0.95rem; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+
+/* 층 목록과 증명 상태 표시: 속이 찬 것은 증명, 빈 것은 가정 */
+.layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.32rem; font-size: 0.9rem; line-height: 1.5; }
+.layers li { display: grid; grid-template-columns: 5.9rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; }
+.layers li + li { padding-top: 0.32rem; border-top: 1px dashed var(--line); }
+.tag { justify-self: start; padding: 0.02rem 0.5rem; border-radius: 999px; border: 1px solid var(--ink); font-size: 0.72rem; white-space: nowrap; }
+.tag.proof { background: var(--ink); color: var(--paper); }
+.tag.model { background: var(--muted); border-color: var(--muted); color: var(--paper); }
+.tag.assume { border-style: dashed; }
+.legend { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-size: 0.76rem; color: var(--muted); }
+.lab.dim { color: var(--muted); }
+/* 블록 앞면에 적는 글. 채운 블록에는 바탕색 글씨로, 속이 빈 가정 블록에는 먹색 글씨에 옅은 바탕을 깝니다. */
+.lab.says { white-space: normal; width: 9.2em; text-align: center; font-size: 0.75rem; line-height: 1.36; color: var(--paper); font-weight: 500; text-wrap: balance; word-break: keep-all; }
+.lab.says.assume { color: var(--ink); }
+.lab.says i { display: block; width: max-content; margin: 0 auto 0.22rem; padding: 0 0.42rem; border: 1px solid currentColor; border-radius: 999px; font-style: normal; font-size: 0.63rem; font-weight: 600; }
+.lab.says.assume i { border-style: dashed; background: color-mix(in srgb, var(--paper) 80%, transparent); }
+.lab.says.assume span { padding: 0.05em 0.25em; border-radius: 3px; background: color-mix(in srgb, var(--paper) 80%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lab.says .now, .lab.says em { display: none; }
+.lab.says.broken { color: var(--hard); }
+.lab.says.broken .was { display: none; }
+.lab.says.broken .now { display: block; }
+.lab.says.broken span { text-decoration: line-through; }
+.lab.says.kept em { display: block; width: max-content; margin: 0.25rem auto 0; padding: 0 0.4rem; border-radius: 4px; font-style: normal; font-weight: 600; color: var(--paper); background: var(--easy); }
+.lab.says.brief { width: auto; }
+.lab.says.brief span { display: none; }
+.lab.says.brief i { margin-bottom: 0; }
+.lab.mk { padding: 0.04rem 0.4rem; border-radius: 5px; background: color-mix(in srgb, var(--paper) 80%, transparent); }
+.lab.mk b { color: var(--ink); font-weight: 600; }
+.lab.mk.hard b { color: var(--hard); }
+.lab.gone { color: var(--hard); text-decoration: line-through; }
+.lab.plate.hard { color: var(--hard); border-color: var(--hard); }
+
+/* 자료실: 표와 출처 */
+.scene.archive { display: block; padding: 4.6rem var(--gutter) 3rem; cursor: auto; user-select: text; -webkit-user-select: text; }
+.panel { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.8rem 1.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.panel h2 { font-size: 1.5rem; }
+.panel h3 { margin: 1.9rem 0 0.6rem; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.panel p { margin: 0.5rem 0 0; font-size: 0.92rem; color: var(--soft); }
+.scroll-x { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.86rem; line-height: 1.5; }
+.tbl th { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--ink); text-align: left; font-weight: 500; font-size: 0.76rem; color: var(--muted); white-space: nowrap; }
+.tbl td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl .mono { font-family: var(--font-mono); font-size: 0.82rem; white-space: nowrap; }
+.tbl .grp td { background: var(--wash); font-weight: 600; font-size: 0.8rem; padding: 0.3rem 0.6rem; }
+.tbl small { display: block; color: var(--muted); font-size: 0.74rem; }
+.tl { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0.45rem 1rem; margin: 0; font-size: 0.9rem; }
+.tl dt { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); padding-top: 0.1rem; }
+.tl dd { margin: 0; }
+.tl .future { color: var(--ink); font-weight: 500; }
+.sources { margin: 0; padding-left: 1.1rem; font-size: 0.84rem; color: var(--soft); display: grid; gap: 0.3rem; }
+.panel .foot { margin-top: 1.4rem; font-size: 0.8rem; color: var(--muted); }
+.sw { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.3rem; border-radius: 2px; vertical-align: -0.05rem; }
+.sw.s1 { background: var(--series-1); } .sw.s2 { background: var(--series-2); } .sw.hd { border: 2px solid var(--hard); }
+.lab.slot { white-space: normal; width: 5.4em; text-align: center; line-height: 1.25; font-size: 0.72rem; }
+.lab.num { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink); }
+
+/* 머리띠와 장면 점 */
+#bar { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1.05rem var(--gutter) 1.2rem; pointer-events: none; background: linear-gradient(var(--paper) 45%, transparent); }
+#bar > * { pointer-events: auto; }
+#bar > * { padding: 0.1rem 0.55rem; margin: 0 -0.55rem; border-radius: 6px; background: color-mix(in srgb, var(--paper) 78%, transparent); }
+#bar .name { font-family: var(--font-display); font-weight: 600; font-size: 0.92rem; }
+#bar a { font-size: 0.8rem; color: var(--soft); }
+/* 무대가 쓰는 자리. 이 상자의 실제 크기를 재서 카메라를 맞춥니다. 아래쪽은 재생 막대(--player-h, 잰 값)와 가장 긴 자막(--sub-slot, 잰 값)의 자리입니다. */
+#stage-box { position: fixed; visibility: hidden; pointer-events: none; top: 3.6rem; left: 36%; right: 4%; bottom: calc(0.9rem + var(--player-h, 3rem) + 0.7rem + var(--sub-slot, 4.4rem)); }
+.sub { position: fixed; left: calc(var(--gutter) + 28rem); right: 3.2rem; bottom: calc(0.9rem + var(--player-h, 3rem) + 0.45rem); z-index: 4; display: flex; justify-content: center; align-items: flex-end; text-align: center; pointer-events: none; }
+#sub:empty, #sub.away { visibility: hidden; }
+#sub-probe { visibility: hidden; }
+.sub > div > span { padding: 0.28rem 0.75rem; border-radius: 8px; background: color-mix(in srgb, var(--paper) 90%, transparent); color: var(--ink); font-size: 1.14rem; font-weight: 500; line-height: 1.9; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#player { position: fixed; left: calc(var(--gutter) + 28rem); right: 3.2rem; bottom: 0.9rem; z-index: 5; display: flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.5rem; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+#player button { font: inherit; border: 0; background: transparent; color: var(--ink); cursor: pointer; border-radius: 8px; }
+#player #mv-play { flex: none; width: 2.3rem; height: 2.3rem; background: var(--ink); color: var(--paper); font-size: 0.9rem; }
+#player .mv-mini { flex: none; padding: 0.3rem 0.45rem; font-size: 0.8rem; color: var(--soft); }
+#mv-track { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+#mv-track button { padding: 0.2rem 0; display: grid; gap: 3px; text-align: left; }
+#mv-track i { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+#mv-track i b { display: block; height: 100%; width: 0; background: var(--ink); }
+#mv-track span { font-size: 0.66rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mv-track button[aria-current="true"] span { color: var(--ink); font-weight: 600; }
+#mv-note { flex: none; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+#mv-pos { display: none; flex: none; font-family: var(--font-mono); font-size: 0.7rem; color: var(--soft); white-space: nowrap; }
+#mv-note:empty { display: none; }
+#player button:disabled { opacity: 0.35; cursor: default; }
+.sub button { pointer-events: auto; margin-left: 0.5rem; font: inherit; font-size: 0.86rem; font-weight: 600; padding: 0.3rem 0.8rem; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; vertical-align: middle; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(.no-gl) body.mv-on .cap .lead, html:not(.no-gl) body.mv-on .cap .fact, body.mv-on .cap .hint, body.mv-on #mv-start { display: none; }
+#dots { position: fixed; right: 0.7rem; top: 50%; transform: translateY(-50%); display: grid; }
+#dots a { position: relative; display: grid; place-items: center; width: 1.7rem; height: 1.55rem; text-decoration: none; }
+#dots a::before { content: ""; width: 7px; height: 7px; border-radius: 4px; background: var(--muted); opacity: 0.9; transition: height 0.2s, opacity 0.2s, background-color 0.2s; }
+#dots a[aria-current="true"]::before { height: 20px; background: var(--ink); opacity: 1; }
+#dots a span { position: absolute; right: 1.75rem; white-space: nowrap; font-size: 0.72rem; color: var(--muted); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+#dots a:hover span, #dots a:focus-visible span, #dots a[aria-current="true"] span { opacity: 1; }
+#dots a[aria-current="true"] span { color: var(--ink); }
+#nogl { display: none; position: fixed; left: var(--gutter); right: var(--gutter); top: 3.2rem; margin: 0; padding: 0.55rem 0.9rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 0.86rem; }
+.no-gl #nogl { display: block; }
+.no-gl #stage, .no-gl #labels { display: none; }
+
+@media (max-width: 760px) {
+  :root { --gutter: 1rem; }
+  .scene.archive { padding: 3.6rem 0.7rem 2rem; }
+  .panel { padding: 1.1rem 1rem 1.3rem; }
+  .tl { grid-template-columns: 1fr; gap: 0.1rem; } .tl dd { margin-bottom: 0.5rem; }
+  .scene { padding: 3.6rem 0.7rem 0.8rem; }
+  /* 좁은 화면의 세로 순서: 무대 → 자막 → 조작과 판정(스크롤) → 재생 막대. 자막 자리는 설명을 연 동안에만 무대 아래쪽에서 떼어 냅니다. */
+  :root { --stage-h: calc(var(--deck-h, 100vh) * 0.5); --slot-n: 0px; }
+  body.mv-open { --slot-n: var(--sub-slot, 5.6rem); }
+  #stage-box { top: 3.3rem; left: 3%; right: 3%; bottom: auto; height: calc(var(--stage-h) + 0.1rem - var(--slot-n)); }
+  .cap { width: 100%; gap: 0.5rem; margin-top: var(--stage-h); padding: 0.85rem 0.95rem 0.95rem; background: color-mix(in srgb, var(--paper) 88%, transparent); }
+  html:not(.no-gl) body.mv-on .cap h1, html:not(.no-gl) body.mv-on .cap h2, html:not(.no-gl) body.mv-on .cap .kick { display: none; }   /* 재생 중에는 조작과 판정에 자리를 줍니다(장면 이름은 재생 막대에 있음) */
+  .lead { font-size: 0.92rem; }
+  #dots { right: 0; }
+  #dots a { width: 1.5rem; height: 1.45rem; }
+  .lab.slot { font-size: 0.6rem; width: 4.6em; }
+  .lab.num { font-size: 0.6rem; }
+  .sub, #player { left: 0.5rem; right: 0.5rem; }
+  .sub { bottom: auto; top: calc(3.6rem + var(--stage-h) - var(--sub-slot, 5.6rem)); align-items: center; }
+  #sub { height: var(--sub-slot, 5.6rem); }
+  .sub > div > span { font-size: 0.95rem; line-height: 1.62; }
+  #mv-track span { display: none; }
+  #player { flex-wrap: wrap; }
+  #mv-pos { display: block; }
+  #mv-note { order: -1; flex-basis: 100%; text-align: center; white-space: normal; }
+  .scene { padding-bottom: calc(var(--player-h, 3rem) + 1.8rem); }
+  #dots a span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dots a::before, #dots a span { transition: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<main id="deck">
+
+<section class="scene" id="s1" aria-labelledby="t1">
+  <div class="cap">
+    <p class="kick"><b>01</b>기반</p>
+    <h1 id="t1">세 기둥은 모두 가정 위에 서 있습니다</h1>
+    <p class="lead">RSA, ECDSA, ML-KEM·ML-DSA는 각각 어려운 문제 하나에 안전을 맡깁니다. 그 문제가 어렵다는 것은 증명되지 않았습니다. 오래 버틴 이력이 근거입니다.</p>
+    <div class="seg" id="p1-seg" role="group" aria-label="방식 고르기"></div>
+    <ol class="layers" id="p1-list" aria-live="polite"></ol>
+    <p class="legend"><span><span class="tag proof">증명</span> 수학적으로 증명됨</span><span><span class="tag model">모형 안 증명</span> 해시 등을 이상적이라고 놓고 증명됨</span><span><span class="tag assume">가정</span> 증명 없음</span></p>
+    <div class="row"><button class="btn" id="mv-start" type="button">▶ 설명 재생 (약 7분)</button></div>
+    <p class="hint">재생 중에도 언제든 멈추고 직접 조작할 수 있습니다. 스크롤로 넘겨 봐도 됩니다 ↓</p>
+  </div>
+</section>
+
+<section class="scene" id="s2" aria-labelledby="t2">
+  <div class="cap">
+    <p class="kick"><b>02</b>RSA · 소인수분해</p>
+    <h2 id="t2">곱하기는 한 번, 쪼개기는 하나씩</h2>
+    <p class="lead">소수 두 개를 곱해 N을 만든 다음, N만 보고 3부터 홀수로 하나씩 나눠 봅니다. 나누어떨어지는 수가 나오면 끝입니다.</p>
+    <div class="seg" id="f2-view" role="group" aria-label="보기 고르기"></div>
+    <div class="stack" id="f2-try">
+      <div class="row">
+        <span class="ctl-label" id="f2-dl">N의 자릿수</span>
+        <div class="seg" id="f2-digits" role="group" aria-labelledby="f2-dl"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="f2-run" type="button">나눠 보기</button>
+        <button class="btn ghost" id="f2-stop" type="button" disabled>멈추기</button>
+      </div>
+    </div>
+    <p class="read" id="f2-read" aria-live="polite"></p>
+    <p class="fact">자릿수가 4 늘 때마다 나눠 볼 수가 100배가 됩니다. RSA-2048이 쓰는 수는 617자리이고, 같은 방식으로는 우주 나이의 10<sup>280</sup>배 이상이 걸립니다. 실제 공격에 쓰는 수체 체로도 약 2<sup>112</sup>번이 듭니다.</p>
+  </div>
+</section>
+
+<section class="scene" id="s3" aria-labelledby="t3">
+  <div class="cap">
+    <p class="kick"><b>03</b>ECDSA · 타원곡선 이산로그</p>
+    <h2 id="t3">몇 번 더했는지는 자리만 봐서는 알 수 없습니다</h2>
+    <p class="lead">곡선 위의 점 G를 k번 더하면 kG가 됩니다. 좌표가 한 바퀴 돌면 제자리로 오므로 953 × 953 좌표판을 말면 도넛이 됩니다. 곡선의 원소는 그 위의 점 996개입니다.</p>
+    <div class="ctl">
+      <label class="ctl-label" for="e3-k">G를 더한 횟수 k<output id="e3-ko" for="e3-k"></output></label>
+      <input type="range" id="e3-k" min="1" max="996" value="120">
+    </div>
+    <div class="row">
+      <span class="ctl-label" id="e3-sl">모양</span>
+      <div class="seg" id="e3-shape" role="group" aria-labelledby="e3-sl"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="e3-quiz" type="button">이 점을 거꾸로 찾아 보기</button>
+      <button class="btn ghost" id="e3-rand" type="button">임의의 점으로</button>
+    </div>
+    <p class="read" id="e3-read" aria-live="polite"></p>
+    <p class="fact">점이 996개면 많아야 996번입니다. 실제 곡선에는 점이 약 2<sup>256</sup>개 있고, 가장 좋은 풀이로도 약 2<sup>128</sup>번이 듭니다.</p>
+  </div>
+</section>
+
+<section class="scene" id="s4" aria-labelledby="t4">
+  <div class="cap">
+    <p class="kick"><b>04</b>ML-KEM · ML-DSA · 격자</p>
+    <h2 id="t4">오차가 섞이면 받은 값이 격자점에서 벗어납니다</h2>
+    <p class="lead" id="l4-lead">비밀 s를 두 식(3·s와 5·s, 17로 나눈 나머지)에 넣은 값을 가로와 세로로 찍은 것이 파란 점입니다. 화살표 두 개를 정수 번 더해 닿는 점 전부와 같고, 이런 무늬를 격자라고 합니다. 받은 값이 어느 점에서 왔는지 맞히면 s를 압니다.</p>
+    <div class="seg" id="l4-view" role="group" aria-label="보기 고르기"></div>
+    <div class="stack" id="l4-a">
+      <div class="row">
+        <span class="ctl-label" id="l4-el">받은 값에 섞인 오차</span>
+        <div class="seg" id="l4-err" role="group" aria-labelledby="l4-el"></div>
+        <button class="btn ghost" id="l4-new" type="button">새 문제</button>
+      </div>
+      <div class="ctl">
+        <label class="ctl-label" for="l4-s">넣어 볼 후보 s<output id="l4-so" for="l4-s"></output></label>
+        <input type="range" id="l4-s" min="0" max="16" value="0">
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="l4-first" type="button">첫째 식만 풀기</button>
+      </div>
+    </div>
+    <div class="row" id="l4-b" hidden>
+      <span class="ctl-label" id="l4-bl">칸을 나누는 화살표</span>
+      <div class="seg" id="l4-basis" role="group" aria-labelledby="l4-bl"></div>
+    </div>
+    <div class="row" id="l4-c" hidden>
+      <button class="btn" id="l4-solve" type="button">오차 없는 식 768개 풀어 보기</button>
+    </div>
+    <p class="read" id="l4-read" aria-live="polite"></p>
+    <p class="fact" id="l4-fact"></p>
+  </div>
+</section>
+
+<section class="scene" id="s5" aria-labelledby="t5">
+  <div class="cap">
+    <p class="kick"><b>05</b>크기</p>
+    <h2 id="t5">2<sup>256</sup>은 원자에서 우주까지를 두 번 가고도 남는 수</h2>
+    <p class="lead">계산 한 번을 원자 하나(0.1nm)로 놓고 한 줄로 세웁니다. 1비트가 늘 때마다 줄이 두 배로 길어집니다.</p>
+    <div class="ctl">
+      <label class="ctl-label" for="sc-bits">계산 횟수<output id="sc-pow" for="sc-bits"></output></label>
+      <input type="range" id="sc-bits" min="0" max="256" value="112">
+    </div>
+    <div class="row">
+      <button class="btn" id="sc-play" type="button">원자부터 끝까지 재생</button>
+      <div class="seg" id="sc-jump" role="group" aria-label="알고리즘의 위치로 이동"></div>
+    </div>
+    <p class="read" id="sc-read" aria-live="polite"></p>
+    <p class="fact" id="sc-mark"></p>
+  </div>
+</section>
+
+<section class="scene" id="s6" aria-labelledby="t6">
+  <div class="cap">
+    <p class="kick"><b>06</b>키 길이</p>
+    <h2 id="t6">마진은 가정에서 나옵니다</h2>
+    <p class="lead">붉은 면은 공격자가 감당할 수 있는 계산량이고 해마다 올라옵니다. 띠는 키를 푸는 데 드는 계산량입니다. 띠가 면 위에 떠 있는 높이가 마진입니다.</p>
+    <div class="ctl">
+      <span class="ctl-label" id="m6-rl">RSA 풀이 비용이 절반이 되는 기간</span>
+      <div class="seg" id="m6-r" role="group" aria-labelledby="m6-rl"></div>
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="m6-y">지켜야 하는 마지막 해<output id="m6-yo" for="m6-y"></output></label>
+      <input type="range" id="m6-y" min="2000" max="2090" value="2035">
+    </div>
+    <p class="read" id="m6-read" aria-live="polite"></p>
+    <p class="fact">Lenstra와 Verheul의 2001년 모형입니다. 기준은 1982년의 DES에서 출발하고, 계산량은 18개월마다 2배, 예산은 10년마다 2배로 놓습니다. RSA의 18개월이 논문의 기본값이고 타원곡선은 진전 없음입니다. 인수분해 기록에서 AI는 수체 체의 구현을 도왔습니다. 풀이 비용이 얼마나 빨리 내려갈지는 공개 자료만으로 정하기 어렵습니다. 양자 컴퓨터는 이 모형에 없습니다.</p>
+  </div>
+</section>
+
+<section class="scene" id="s7" aria-labelledby="t7">
+  <div class="cap">
+    <p class="kick"><b>07</b>양자 컴퓨터</p>
+    <h2 id="t7">양자 컴퓨터는 키 길이로 막을 수 없습니다</h2>
+    <p class="lead">Shor 알고리즘은 소인수분해와 이산로그를 빠르게 풉니다. 격자에는 그와 같은 양자 지름길이 알려져 있지 않습니다.</p>
+    <div class="ctl">
+      <label class="ctl-label" for="q7-q">양자 컴퓨터가 커지면<output id="q7-o" for="q7-q"></output></label>
+      <input type="range" id="q7-q" min="0" max="100" value="0">
+    </div>
+    <div class="row">
+      <button class="btn" id="q7-play" type="button">처음부터 보기</button>
+      <div class="seg" id="q7-key" role="group" aria-label="RSA 키 길이"></div>
+    </div>
+    <p class="read" id="q7-read" aria-live="polite"></p>
+    <p class="fact">RSA, DH, ECDH, ECDSA, EdDSA는 키 길이와 관계없이 2030년 이후 사용 자제, 2035년 이후 금지 대상입니다(NIST IR 8547). 충분히 큰 양자 컴퓨터가 등장하는 시점은 알 수 없습니다.</p>
+  </div>
+</section>
+
+<section class="scene" id="s8" aria-labelledby="t8">
+  <div class="cap">
+    <p class="kick"><b>08</b>비교</p>
+    <h2 id="t8">격자 암호는 키와 서명이 더 큽니다</h2>
+    <p class="lead">같은 일을 하는 알고리즘끼리 주고받는 바이트 수를 같은 눈금으로 세웠습니다. RSA는 모듈러스 길이로 셌습니다.</p>
+    <div class="seg" id="c8-kind" role="group" aria-label="비교할 종류"></div>
+    <p class="read" id="c8-read" aria-live="polite"></p>
+    <p class="legend"><span><i class="sw s1"></i>공개키</span><span><i class="sw s2"></i><span id="c8-b">암호문</span></span><span><i class="sw hd"></i>붉은 받침은 양자 컴퓨터에 무너지는 알고리즘</span></p>
+    <p class="hint">표와 출처는 다음 칸에 있습니다 ↓</p>
+  </div>
+</section>
+
+<section class="scene archive" id="s9" aria-labelledby="t9">
+  <div class="panel">
+    <p class="kick"><b>09</b>자료실</p>
+    <h2 id="t9">숫자와 출처</h2>
+    <p>직접 해 보는 예제와 가정 계산기는 <a href="doc.html">문서판</a>에 있습니다.</p>
+    <h3>알고리즘의 크기</h3>
+    <div class="scroll-x"><table class="tbl" id="a9-size">
+      <thead><tr><th>알고리즘</th><th>기대는 문제</th><th>보안 수준</th><th class="r">공개키</th><th class="r">암호문·서명</th><th>표준 상태</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p>단위는 바이트입니다. ECDH의 암호문 칸은 상대에게 보내는 공개값입니다. 보안 수준은 고전 공격 비용 또는 NIST 범주입니다.</p>
+    <h3>필요한 양자 컴퓨터 크기의 추정치</h3>
+    <div class="scroll-x"><table class="tbl" id="a9-q">
+      <thead><tr><th>발표</th><th>누가</th><th>깨는 대상</th><th class="r">물리 큐비트 수</th><th>걸리는 시간</th><th>가정한 장치</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p>설계상의 추정입니다. 장치와 오류 정정 방식, 실행 시간이 달라 큐비트 수만으로 비교하기 어렵습니다. 오늘 모은 암호문도 나중에 풀 수 있습니다. 그래서 오래 보호해야 하는 데이터의 키 교환부터 전환합니다.</p>
+    <h3>전환 일정</h3>
+    <dl class="tl">
+  <dt>2024년 8월</dt><dd>NIST가 FIPS 203(ML-KEM), 204(ML-DSA), 205(SLH-DSA)를 확정했습니다.</dd>
+  <dt>2025년 3월</dt><dd>NIST가 예비 KEM으로 HQC를 골랐습니다. FN-DSA(FIPS 206)와 HQC(FIPS 207)는 2026년 12월 현재 표준화가 진행 중입니다.</dd>
+  <dt>2026년 10월</dt><dd>NIST IR 8547 최종판이 전환 일정을 확정했습니다.</dd>
+  <dt>2026년 12월</dt><dd>NIST가 성명을 내고 더 앞당긴 일정으로 개정하겠다고 예고했습니다. 새 날짜는 아직 없습니다.</dd>
+  <dt class="future">2030년 이후</dt><dd class="future">RSA, DH, ECDH, ECDSA, EdDSA는 키 길이와 관계없이 사용 자제(deprecated) 대상이 됩니다. 미국 연방의 고위험 시스템은 2030년 말까지 키 교환을 바꿔야 합니다.</dd>
+  <dt class="future">2035년 이후</dt><dd class="future">위 알고리즘은 NIST 표준에서 금지(disallowed)됩니다.</dd>
+</dl>
+    <h3>어렵다고 믿었다가 깨진 문제</h3>
+    <dl class="tl">
+      <dt>SIKE</dt><dd>아이소제니 문제, NIST 4라운드 후보. 2022년 7월, 코어 하나로 약 한 시간 만에 비밀키를 복원했습니다.</dd>
+      <dt>Rainbow</dt><dd>다변수 2차 방정식, NIST 3라운드 최종 후보. 2022년 2월, 노트북으로 53시간 만에 비밀키를 복원했습니다.</dd>
+      <dt>격자</dt><dd>2024년 4월에 양자 풀이를 제안한 논문이 나왔고, 일주일여 만에 오류가 발견되어 주장이 철회되었습니다.</dd>
+    </dl>
+    <h3>출처</h3>
+    <ul class="sources">
+  <li>키 길이를 정하는 네 가지 요소, 공식, 표 1: Lenstra·Verheul, <a href="https://www.cs.ru.nl/E.Verheul/papers/Joc2001/joc2001.pdf">Selecting Cryptographic Key Sizes</a>, Journal of Cryptology 14(4), 2001</li>
+  <li>장면 5의 길이는 널리 쓰이는 어림값입니다. 원자 지름 0.1nm, 지구 지름 12,742km, 우리 은하 지름 약 10만 광년, <a href="https://en.wikipedia.org/wiki/Virgo_Cluster">처녀자리 은하단</a>까지 약 5,400만 광년, <a href="https://en.wikipedia.org/wiki/Laniakea_Supercluster">라니아케아 초은하단</a> 지름 약 5억 광년, <a href="https://en.wikipedia.org/wiki/Observable_universe">관측 가능한 우주</a>의 지름 약 930억 광년(위키백과). 원자를 한 줄로 세우는 것은 수의 크기를 길이로 옮긴 비유입니다.</li>
+  <li>RSA 모듈러스 길이별 보안 강도(2048 → 112, 3072 → 128, 4096 → 152): <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf">NIST SP 800-56B Rev. 2</a>, 표 2와 부록 D</li>
+  <li>장면 4의 오차가 섞인 식과 소거법, 격자 풀이의 시간: Regev, <a href="https://www.cs.columbia.edu/~tal/4261/Regev_lwesurvey.pdf">The Learning with Errors Problem</a> (개관). ML-KEM-768의 크기와 범주: <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a></li>
+  <li>물 끓이기 눈금: Lenstra·Kleinjung·Thomé, <a href="https://eprint.iacr.org/2013/635">Universal security; from bits and mips to pools, lakes – and beyond</a>, 2013</li>
+  <li>전환 일정, 보안 범주, ML-KEM-768 권고, 하이브리드: <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547, Transition to Post-Quantum Cryptography Standards</a> (2026년 10월 최종판, 표 1~6)</li>
+  <li>ML-KEM, ML-DSA, SLH-DSA의 크기: <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a>, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>, <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a>. 표준화 진행 상태: <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">NIST PQC 프로젝트</a></li>
+  <li>소인수분해 기록: <a href="https://en.wikipedia.org/wiki/Integer_factorization_records">Integer factorization records</a> (위키백과, 2026년 11월 판). 이산로그와 타원곡선 기록: <a href="https://en.wikipedia.org/wiki/Discrete_logarithm_records">Discrete logarithm records</a></li>
+  <li>양자 자원 추정: Gidney·Ekerå, <a href="https://arxiv.org/abs/1905.09749">arXiv:1905.09749</a>. Gidney, <a href="https://arxiv.org/abs/2505.15917">arXiv:2505.15917</a>. Google Quantum AI와 Oratomic의 2026년 3월 추정은 <a href="https://physicsworld.com/a/new-findings-shorten-the-road-to-cryptographically-relevant-quantum-computers/">Physics World 2026년 5월 26일 기사</a>, Alice &amp; Bob의 추정은 <a href="https://thequantuminsider.com/2026/10/29/alice-bob-22593-qubits-break-rsa-2048/">The Quantum Insider 2026년 10월 29일 기사</a>에서 옮겼습니다.</li>
+  <li>일정 개정 예고: <a href="https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security">NIST 성명</a>, 2026년 12월 3일</li>
+  <li>SIKE 공격: Castryck·Decru, <a href="https://eprint.iacr.org/2022/975">ePrint 2022/975</a>. Rainbow 공격: Beullens, <a href="https://eprint.iacr.org/2022/214">ePrint 2022/214</a>. 철회된 격자 양자 알고리즘: Chen, <a href="https://eprint.iacr.org/2024/555">ePrint 2024/555</a></li>
+</ul>
+    <p class="foot">장면의 숫자는 설명을 위해 아주 작게 잡았습니다. 실제 암호의 안전성은 장면의 크기에서 판단할 수 없습니다. 작성 기준일 2026년 12월 5일.</p>
+  </div>
+</section>
+
+</main>
+
+<header id="bar">
+  <span class="name">암호가 기대는 어려운 문제</span>
+  <a href="doc.html">문서판 보기</a>
+</header>
+<div id="stage-box" aria-hidden="true"></div>
+<div id="sub" class="sub" aria-live="polite"></div>
+<div id="sub-probe" class="sub" aria-hidden="true"></div>
+<div id="player" role="group" aria-label="설명 재생">
+  <button id="mv-play" type="button" aria-label="재생">▶</button>
+  <button class="mv-mini" id="mv-prev" type="button" aria-label="이 장면의 처음으로">⏮</button>
+  <button class="mv-mini" id="mv-next" type="button" aria-label="다음 설명으로">⏭</button>
+  <div id="mv-track" role="group" aria-label="장면을 골라 재생"></div>
+  <span id="mv-pos" aria-hidden="true"></span>
+  <span id="mv-note" role="status"></span>
+  <button class="mv-mini" id="mv-speed" type="button" aria-label="재생 속도">1×</button>
+</div>
+<nav id="dots" aria-label="장면 이동">
+  <a href="#s1" aria-label="1. 기반"><span>기반</span></a>
+  <a href="#s2" aria-label="2. 소인수분해"><span>소인수분해</span></a>
+  <a href="#s3" aria-label="3. 타원곡선"><span>타원곡선</span></a>
+  <a href="#s4" aria-label="4. 격자"><span>격자</span></a>
+  <a href="#s5" aria-label="5. 크기"><span>크기</span></a>
+  <a href="#s6" aria-label="6. 키 길이"><span>키 길이</span></a>
+  <a href="#s7" aria-label="7. 양자 컴퓨터"><span>양자</span></a>
+  <a href="#s8" aria-label="8. 비교"><span>비교</span></a>
+  <a href="#s9" aria-label="9. 자료실"><span>자료실</span></a>
+</nav>
+<p id="nogl">이 환경에서는 3차원 장면을 그릴 수 없습니다. 자막과 숫자는 그대로 읽을 수 있고, 그림은 <a href="doc.html">문서판</a>에 있습니다.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="core">
+/* 무대: 캔버스 하나와 카메라 하나. 장면마다 묶음(group)을 두고, 스크롤 위치에 따라 위아래로 지나가게 합니다. */
+const Stage = (() => {
+  'use strict';
+  const root = document.documentElement;
+  const deck = document.getElementById('deck'), canvas = document.getElementById('stage'), layer = document.getElementById('labels'), stageBox = document.getElementById('stage-box');
+  const secs = Array.from(deck.querySelectorAll('.scene'));
+  const dots = Array.from(document.querySelectorAll('#dots a'));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'), narrowQ = matchMedia('(max-width: 760px)');
+  const FOV = 30, FRAME_W = 10, FRAME_H = 8, TAN = Math.tan(FOV * Math.PI / 360);
+
+  let renderer = null, world = null, camera = null;
+  try {
+    if (typeof THREE !== 'undefined') renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  } catch (e) { renderer = null; }
+  const gl = !!renderer;
+  if (!gl) root.classList.add('no-gl');
+  if (gl) {
+    renderer.localClippingEnabled = true;
+    world = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 4000);
+    const sun = new THREE.DirectionalLight(0xffffff, 0.62); sun.position.set(5, 9, 8);
+    world.add(new THREE.AmbientLight(0xffffff, 0.74), sun);
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); layer.style.visibility = 'hidden'; });
+    canvas.addEventListener('webglcontextrestored', () => { layer.style.visibility = ''; sizeKey = ''; request(); });
+  }
+
+  const recs = secs.map((sec, i) => {
+    const r = { i, sec, labels: [], local: i ? -1 : 0, vis: i ? 0 : 1, api: null, root: null, group: null };
+    if (gl) { r.root = new THREE.Group(); r.group = new THREE.Group(); r.root.add(r.group); r.root.visible = !i; world.add(r.root); }
+    return r;
+  });
+
+  let raf = 0, last = 0, active = -1, slide = 9, sizeKey = '', deckH = 0;
+  // 설명 재생이 무대를 이끄는 동안의 빠르기(rate)와 표시(directed). 장면의 움직임이 재생 속도를 따르고, 장면 스스로의 자동 시작은 쉽니다.
+  let rate = 1, directed = false;
+  let view = { w: 1, h: 1, narrow: false, d: 20 };
+  function request() { if (!raf && !document.hidden) raf = requestAnimationFrame(tick); }
+
+  function layout() {
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 무대가 쓸 자리는 #stage-box의 실제 크기입니다(자막과 재생 막대를 뺀 나머지). 잴 수 없으면 비율로 잡습니다.
+    const narrow = narrowQ.matches, box = stageBox.getBoundingClientRect(), fit = box.width > 40 && box.height > 40;
+    const bx = fit ? box.left : w * (narrow ? 0.03 : 0.36), by = fit ? box.top : h * (narrow ? 0.08 : 0.09);
+    const aw = fit ? box.width : w * (narrow ? 0.94 : 0.6), bh = fit ? box.height : h * (narrow ? 0.44 : 0.72);
+    const key = [w, h, dpr, Math.round(bx), Math.round(by), Math.round(aw), Math.round(bh)].join();
+    if (key === sizeKey || !w || !h) return;
+    sizeKey = key;
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    const cx = (bx + aw / 2) / w, cy = (by + bh / 2) / h, ah = bh * 0.96;
+    const d = Math.max(FRAME_W / aw, FRAME_H / ah) * h / (2 * TAN);
+    camera.aspect = w / h; camera.near = d / 60; camera.far = d * 60;
+    camera.position.set(0, 0, d); camera.lookAt(0, 0, 0);
+    camera.setViewOffset(w, h, (0.5 - cx) * w, (0.5 - cy) * h, w, h);
+    slide = 2 * d * TAN * 1.08;
+    view = { w, h, narrow, d };
+  }
+
+  // 장면마다 화면 한가운데에서 얼마나 떨어져 있는지(-1 아래 ~ 0 가운데 ~ +1 위)를 구합니다.
+  function locals() {
+    const vh = deck.clientHeight || 1, top = deck.scrollTop;
+    if (vh !== deckH) { deckH = vh; root.style.setProperty('--deck-h', vh + 'px'); }
+    let best = 0, bd = Infinity;
+    recs.forEach(r => {
+      const a = r.sec.offsetTop, b = a + Math.max(0, r.sec.offsetHeight - vh);
+      r.local = top < a ? (top - a) / vh : top > b ? (top - b) / vh : 0;
+      const dist = Math.abs(r.local);
+      if (dist < bd) { bd = dist; best = r.i; }
+    });
+    if (reduce.matches) recs.forEach(r => { r.local = r.i === best ? 0 : r.i < best ? 1 : -1; });
+    recs.forEach(r => { r.vis = Math.max(0, 1 - Math.abs(r.local)); });
+    return best;
+  }
+
+  const tmp = gl ? new THREE.Vector3() : null;
+  function place() {
+    recs.forEach(r => r.labels.forEach(L => {
+      if (!(r.root.visible && L.on)) { if (L.shown) { L.el.style.display = 'none'; L.shown = false; } return; }
+      tmp.copy(L.at); (L.obj || r.group).localToWorld(tmp); tmp.project(camera);
+      const x = (tmp.x * 0.5 + 0.5) * view.w + L.dx, y = (-tmp.y * 0.5 + 0.5) * view.h + L.dy;
+      L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${L.ax}%,${L.ay}%)`;
+      L.el.style.opacity = (r.vis * r.vis * L.alpha).toFixed(2);
+      if (!L.shown) { L.el.style.display = ''; L.shown = true; }
+    }));
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = (last ? Math.min(0.05, (now - last) / 1000) : 0) * rate; last = now;
+    const best = locals();
+    if (best !== active) {
+      active = best;
+      dots.forEach((a, i) => { if (i === active) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    }
+    let again = false;
+    if (gl && !renderer.getContext().isContextLost()) {
+      layout();
+      recs.forEach(r => {
+        r.root.visible = r.vis > 0.002;
+        if (!r.root.visible) return;
+        r.root.position.y = r.local * slide;
+        r.root.scale.setScalar(0.8 + 0.2 * r.vis);
+        if (r.api && r.api.frame) again = r.api.frame({ vis: r.vis, local: r.local, dt, now, active: r.i === active, reduce: reduce.matches, view, directed }) || again;
+      });
+      renderer.render(world, camera);
+      place();
+    }
+    if (again) request(); else last = 0;
+  }
+
+  function retheme() {
+    const st = getComputedStyle(root), v = (n) => st.getPropertyValue(n).trim();
+    recs.forEach(r => { if (r.api && r.api.theme) r.api.theme(v); });
+    request();
+  }
+
+  function go(i) {
+    i = Math.max(0, Math.min(secs.length - 1, i));
+    deck.scrollTo({ top: secs[i].offsetTop, behavior: reduce.matches ? 'auto' : 'smooth' });
+    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+  }
+  function turn(ax, ay) {
+    const r = recs[Math.max(0, active)];
+    if (!gl) return;
+    if (r.api && r.api.turn) r.api.turn(ax, ay);
+    else { r.group.rotation.y += ax; r.group.rotation.x = Math.max(-1.1, Math.min(1.1, r.group.rotation.x + ay)); }
+    request();
+  }
+  // 한 화면보다 긴 칸에서는 먼저 칸 안을 넘기고, 끝에 닿으면 다음 장면으로 갑니다.
+  function step(dir) {
+    const sec = secs[Math.max(0, active)], vh = deck.clientHeight, top = deck.scrollTop;
+    const room = dir > 0 ? sec.offsetTop + sec.offsetHeight - (top + vh) : top - sec.offsetTop;
+    if (room > 8) deck.scrollBy({ top: dir * Math.min(room, vh * 0.85), behavior: reduce.matches ? 'auto' : 'smooth' });
+    else { const next = active + dir; if (next >= 0 && next < secs.length) go(next); }
+  }
+
+  function add(n, build) {
+    const r = recs[n - 1];
+    const ctx = {
+      n, sec: r.sec, gl, group: r.group, root: r.root, request, reduce,
+      q: (sel) => r.sec.querySelector(sel),
+      label(html, cls, opt) {
+        const el = document.createElement('div');
+        el.className = 'lab ' + (cls || ''); el.innerHTML = html; el.style.display = 'none'; layer.append(el);
+        const L = Object.assign({ el, at: new THREE.Vector3(), obj: null, dx: 0, dy: 0, ax: -50, ay: -50, alpha: 1, on: true, shown: false }, opt || {});
+        r.labels.push(L);
+        return L;
+      },
+    };
+    try { r.api = build(ctx) || {}; } catch (e) { console.error('장면 ' + n, e); r.api = {}; }
+  }
+
+  function start() {
+    // 아직 만들지 않은 장면에는 자리 표시만 둡니다.
+    recs.forEach(r => {
+      if (r.api || !gl) return;
+      add(r.i + 1, (ctx) => {
+        const mat = new THREE.LineBasicMaterial();
+        ctx.group.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.6, 1)), mat));
+        ctx.group.rotation.set(0.3, 0.4, 0);
+        ctx.label(`장면 ${ctx.n} 준비 중`, 'plate mono');
+        return { theme: (v) => mat.color.set(v('--line')) };
+      });
+    });
+    retheme();
+    const m = /^#s([1-9])$/.exec(location.hash);
+    if (m) deck.scrollTo({ top: secs[m[1] - 1].offsetTop, behavior: 'auto' });
+    request();
+  }
+
+  deck.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', request);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; } else request(); });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(request); ro.observe(deck); ro.observe(stageBox); secs.forEach(sec => ro.observe(sec)); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(request);
+  reduce.addEventListener('change', request);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+  new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('hashchange', () => { const m = /^#s([1-9])$/.exec(location.hash); if (m) go(m[1] - 1); });
+  dots.forEach((a, i) => a.addEventListener('click', (e) => {
+    e.preventDefault(); go(i);
+    const h = secs[i].querySelector('h1, h2');   // 고른 장면의 제목으로 초점을 옮겨 Tab이 그 장면의 조작으로 이어지게 합니다
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }));
+
+  let drag = null;
+  deck.addEventListener('pointerdown', (e) => {
+    if (drag || e.button || e.target.closest('.cap, .panel, a, button, input, label')) return;
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    turn(dx * 0.008, e.pointerType === 'touch' ? 0 : dy * 0.006);
+  });
+  ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, (e) => { if (drag && e.pointerId === drag.id) drag = null; }));
+  window.addEventListener('blur', () => { drag = null; });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = e.target.tagName, press = tag === 'BUTTON' || tag === 'A';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;   // 막대 안에서는 키를 막대가 씁니다
+    const flat = secs[Math.max(0, active)].classList.contains('archive');    // 자료실에서는 좌우 키로 돌리지 않습니다
+    let done = true;
+    if (e.key === 'PageDown') step(1);
+    else if (e.key === 'PageUp') step(-1);
+    else if (e.key === ' ' && !press) step(e.shiftKey ? -1 : 1);
+    else if (e.key === 'ArrowDown') step(1);
+    else if (e.key === 'ArrowUp') step(-1);
+    else if (e.key === 'ArrowRight' && !flat) turn(0.15, 0);
+    else if (e.key === 'ArrowLeft' && !flat) turn(-0.15, 0);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') deck.scrollTo({ top: deck.scrollHeight, behavior: reduce.matches ? 'auto' : 'smooth' });
+    else done = false;
+    if (done) e.preventDefault();
+  });
+
+  function clock(r, on) { rate = r; directed = !!on; request(); }
+  return { add, start, request, go, clock, gl, reduce, narrow: () => narrowQ.matches, fmt: (n) => n.toLocaleString('ko-KR') };
+})();
+</script>
+<script id="scenes">
+/* 기둥: 장면 1과 장면 7이 같은 모양을 씁니다. 층은 위에서 아래 순서로 적습니다. */
+const PILLARS = [
+  { name: 'RSA', layers: [['model', '방식을 깨면 RSA 문제가 풀린다'], ['assume', 'RSA 문제는 어렵다. 소인수분해보다 쉬울 수도 있다', 'RSA 문제는 어렵다'], ['assume', '소인수분해는 어렵다']] },
+  { name: 'ECDSA', layers: [['model', '방식을 깨면 이산로그가 풀린다'], ['proof', '구조를 쓰지 않으면 제곱근이 한계다'], ['assume', '곡선에는 이용할 구조가 없다']] },
+  { name: 'ML-KEM · ML-DSA', layers: [['model', '방식을 깨면 MLWE·MSIS가 풀린다'], ['proof', '무작위 문제가 풀리면 최악의 문제도 풀린다. 실제 파라미터까지 보증하지는 않는다', '무작위 문제가 풀리면 최악의 문제도 풀린다'], ['assume', '격자에서 짧은 벡터 찾기는 어렵다', '짧은 벡터 찾기는 어렵다']] },
+];
+// 블록 앞면에 적는 글: 종류(증명·가정)와 그 층이 말하는 내용. 세 번째 값이 없으면 목록의 문장을 그대로 씁니다.
+const blockText = ([k, t, short]) => `<i>${TAGS[k]}</i><span>${short || t}</span>`;
+const TAGS = { proof: '증명', model: '모형 안 증명', assume: '가정' };
+function buildPillars(ctx) {
+  const BW = 1.8, BH = 1.2, GAP = 0.07, FLOOR = -2.6;
+  const M = {
+    proof: new THREE.MeshLambertMaterial(), model: new THREE.MeshLambertMaterial(),
+    assume: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false }),
+    cap: new THREE.MeshLambertMaterial(), floor: new THREE.MeshLambertMaterial(),
+    edge: new THREE.LineBasicMaterial(), soft: new THREE.LineBasicMaterial(), rim: new THREE.LineBasicMaterial(),
+  };
+  const box = new THREE.BoxGeometry(1, 1, 1), wire = new THREE.EdgesGeometry(box);
+  const piece = (fill, line) => { const g = new THREE.Group(); g.add(new THREE.Mesh(box, fill), new THREE.LineSegments(wire, line)); return g; };
+  const floor = piece(M.floor, M.rim); floor.scale.set(10.6, 0.16, 4.4); floor.position.y = FLOOR - 0.08; ctx.group.add(floor);
+  const pillars = PILLARS.map((d, n) => {
+    const g = new THREE.Group(); g.position.x = (n - 1) * 3.1; ctx.group.add(g);
+    // blocks[0]이 맨 아래(기반)입니다.
+    const blocks = d.layers.slice().reverse().map(([kind]) => { const b = piece(M[kind], kind === 'assume' ? M.edge : M.soft); g.add(b); return b; });
+    const cap = piece(M.cap, M.edge); g.add(cap);
+    const name = ctx.label(d.name, 'big', { obj: g });
+    return { d, g, blocks, cap, name, spread: 0, tall: 1, drop: [0, 0, 0] };
+  });
+  function arrange(p) {
+    let y = FLOOR;
+    p.blocks.forEach((b, i) => {
+      const keep = 1 - p.drop[i], h = BH * p.tall * keep;
+      b.visible = keep > 0.02; b.scale.set(BW, Math.max(h, 0.001), BW); b.position.y = y + h / 2;
+      y += h + (GAP + p.spread * 0.4) * keep;
+    });
+    p.cap.scale.set(BW + 0.24, 0.36, BW + 0.24); p.cap.position.y = y + 0.18;
+    p.name.at.set(0, y + 0.8, 0); p.top = y + 0.36;
+  }
+  function theme(v) {
+    M.proof.color.set(v('--ink')); M.model.color.set(v('--muted')); M.assume.color.set(v('--ink')); M.cap.color.set(v('--surface'));
+    M.floor.color.set(v('--wash')); M.edge.color.set(v('--ink')); M.soft.color.set(v('--line')); M.rim.color.set(v('--line'));
+  }
+  return { pillars, arrange, theme, M, FLOOR };
+}
+
+/* 장면 1: 세 기둥과 층. 속이 빈 덩어리가 가정입니다. */
+Stage.add(1, (ctx) => {
+  const seg = document.getElementById('p1-seg'), list = document.getElementById('p1-list');
+  let sel = 0;
+  function show() {
+    list.innerHTML = PILLARS[sel].layers.map(([k, t]) => `<li><span class="tag ${k}">${TAGS[k]}</span><span>${t}</span></li>`).join('');
+    seg.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === sel)));
+  }
+  PILLARS.forEach((d, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d.name;
+    b.addEventListener('click', () => { sel = n; show(); ctx.request(); });
+    seg.append(b);
+  });
+  show();
+  if (!ctx.gl) return {};
+  const P = buildPillars(ctx);
+  ctx.group.rotation.set(0.2, -0.3, 0);
+  const tags = P.pillars.map(p => p.d.layers.slice().reverse().map((layer, i) => ctx.label(blockText(layer), 'says ' + layer[0], { obj: p.blocks[i], at: new THREE.Vector3(0, 0, 0.5) })));
+  P.pillars.forEach((p, n) => { p.spread = n === sel ? 1 : 0; P.arrange(p); });
+  return {
+    theme: P.theme,
+    frame(st) {
+      let moving = false;
+      const k = st.reduce ? 1 : 1 - Math.exp(-st.dt * 9);
+      P.pillars.forEach((p, n) => {
+        const target = n === sel ? 1 : 0;
+        if (Math.abs(target - p.spread) > 0.002) { p.spread += (target - p.spread) * k; moving = true; } else p.spread = target;
+        P.arrange(p);
+        // 넓은 화면에서는 세 기둥 모두에 내용을 적고, 좁은 화면에서는 고른 기둥에 종류만 적습니다.
+        tags[n].forEach(L => { L.alpha = st.view.narrow ? p.spread : 1; L.on = L.alpha > 0.02; L.el.classList.toggle('brief', st.view.narrow); });
+        p.name.el.classList.toggle('dim', n !== sel);
+      });
+      return moving;
+    },
+  };
+});
+/* 문서판의 계산 블록에서 그대로 옮긴 부분입니다(고치지 않음). */
+const Fac = (() => {
+  /* ---- 01 소인수분해 ---- */
+  function isPrime(n) {
+    if (n < 2) return false;
+    if (n % 2 === 0) return n === 2;
+    for (let i = 3; i * i <= n; i += 2) if (n % i === 0) return false;
+    return true;
+  }
+  function randPrime(lo, hi) {
+    const first = lo % 2 === 0 ? lo + 1 : lo;
+    const count = Math.floor((hi - first) / 2) + 1;
+    let n = first + 2 * Math.floor(Math.random() * count);
+    while (!isPrime(n)) {
+      n += 2;
+      if (n > hi) n = first;
+    }
+    return n;
+  }
+  function makeSemiprime(digits) {
+    const lo = Math.ceil(Math.sqrt(Math.pow(10, digits - 1)));
+    const hi = Math.floor(Math.sqrt(Math.pow(10, digits))) - 1;
+    let p = randPrime(lo, hi), q = randPrime(lo, hi);
+    while (q === p) q = randPrime(lo, hi);
+    if (p > q) [p, q] = [q, p];
+    return { p, q, big: BigInt(p) * BigInt(q) };
+  }
+  /* 24자리 N의 나머지까지 정확히 계산하기 위해 BigInt로 나눈다. */
+  function trialInit(big) {
+    return { big, i: 3n, tries: 0, done: false, factor: null, root: Math.sqrt(Number(big)) };
+  }
+  function trialStep(st, budget) {
+    const end = st.i + 2n * BigInt(budget);
+    let i = st.i;
+    while (i < end) {
+      if (st.big % i === 0n) {
+        st.factor = Number(i);
+        st.done = true;
+        st.tries = (st.factor - 1) / 2;
+        st.i = i;
+        return st;
+      }
+      i += 2n;
+    }
+    st.i = i;
+    st.tries += budget;
+    return st;
+  }
+  return { makeSemiprime, trialInit, trialStep };
+})();
+/* 장면 2: 소수 두 개를 곱한 N을 3부터 홀수로 차례로 나눠 봅니다. 계산은 문서판의 것을 그대로 옮겼고(위의 Fac), 여기서는 진행을 칸으로 그립니다.
+   두 번째 보기는 같은 방식에 걸리는 시간을 자릿수별로 세운 기둥입니다(계산한 값, 실행하지 않음). */
+Stage.add(2, (ctx) => {
+  const $ = (id) => document.getElementById(id), fmt = Stage.fmt;
+  const DIGITS = [12, 16, 20, 24], COLS = 50, ROWS = 20, CELLS = COLS * ROWS;
+  const viewSeg = $('f2-view'), digSeg = $('f2-digits');
+  // [자릿수, 0.0001초에서 우주의 나이까지를 100으로 본 로그 눈금 위의 높이, 걸리는 시간]
+  const GROW = [['12자리', 3.2, '0.0005초'], ['18자리', 16.8, '0.5초'], ['24자리', 30.5, '8분'], ['30자리', 44.1, '약 6일'], ['40자리', 66.8, '약 1,600년'],
+    ['50자리', 89.5, '약 1억 6천만 년'], ['60자리', 113.6, '우주 나이의 약 1,000배'], ['617자리 RSA-2048', 150, '우주 나이의 10<sup>280</sup>배 이상']];
+  const ms = (t) => t < 1 ? '1밀리초 미만' : t < 1000 ? `${fmt(Math.round(t))}밀리초` : `${(t / 1000).toFixed(1)}초`;
+  let view = 0, sel = 16, job = null, held = false, shown = null, seen = 0, dirty = true, turned = -1, draw = 0, board = null;
+  const runs = new Map();
+  // 실행 상태를 단추에 적어 둡니다(run 도는 중, held 잠시 세움, done 끝까지 감, stop 중간에 그만둠). 설명 재생이 읽습니다.
+  const mark = (state) => { $('f2-run').dataset.state = state; };
+  const say = (html) => { $('f2-read').innerHTML = html; };
+  function setBusy(b) { $('f2-run').disabled = b; $('f2-stop').disabled = !b; $('f2-read').setAttribute('aria-live', b ? 'off' : 'polite'); }
+  function keep(sp, st, t) {
+    runs.set(sp.digits, { tries: st.tries, ms: t });
+    if (board) board.el.textContent = [...runs.keys()].sort((a, b) => a - b).map(d => `${d}자리  ${fmt(runs.get(d).tries)}번  ${ms(runs.get(d).ms)}`).join('\n');
+  }
+  const result = (sp, st) => `<b>${fmt(sp.big)} = ${fmt(st.factor)} × ${fmt(Number(sp.big / BigInt(st.factor)))}</b>. 곱하기는 1번, 쪼개기는 ${fmt(st.tries)}번 나눠 보았습니다.`;
+  function halt(text) { if (!job) return; clearTimeout(job.timer); job = null; held = false; mark('stop'); setBusy(false); say(text); dirty = true; ctx.request(); }
+  function tick() {
+    if (!job || held) return;
+    if (ctx.gl && performance.now() - seen > 2500) { halt(`${fmt(job.st.tries)}번 나눠 본 데서 멈췄습니다. 장면을 벗어나면 멈춥니다.`); return; }
+    const t0 = performance.now();
+    Fac.trialStep(job.st, job.budget);
+    const dt = performance.now() - t0; job.ms += dt;
+    if (dt < 8) job.budget = Math.min(job.budget * 2, 4e6); else if (dt > 24) job.budget = Math.max(2e4, Math.floor(job.budget / 2));
+    if (job.st.done) {
+      keep(job.sp, job.st, job.ms);
+      const text = result(job.sp, job.st) + ` 걸린 시간 ${ms(job.ms)}.`;
+      job = null; mark('done'); setBusy(false); say(text);
+    } else {
+      const pct = Math.min(99.99, 100 * (2 * job.st.tries + 1) / job.st.root);
+      say(`N = ${fmt(job.sp.big)} 을 나눠 보는 중입니다. 나눠 본 횟수 <b>${fmt(job.st.tries)}번</b>, 최악의 경우의 ${pct.toFixed(2)}%.`);
+      job.timer = setTimeout(tick, 0);
+    }
+    dirty = true; ctx.request();
+  }
+  function start() {
+    const sp = Fac.makeSemiprime(sel); sp.digits = sel;
+    job = { sp, st: Fac.trialInit(sp.big), budget: 2e5, ms: 0, timer: null };
+    shown = job; draw = 0; seen = performance.now(); held = false; mark('run'); setBusy(true);
+    say(`소수 두 개를 곱해 N = ${fmt(sp.big)} 을 만들었습니다. 이제 N만 보고 나눠 봅니다.`);
+    job.timer = setTimeout(tick, 30); dirty = true; ctx.request();
+  }
+  const TOWER = '차례로 나누는 방식으로 1초에 10억 번 나눌 때 걸리는 시간입니다. 자릿수가 6 늘 때마다 1,000배가 되고, 50자리와 60자리 사이에서 우주의 나이를 넘습니다. 617자리 기둥은 눈금 밖이라 끊어 그렸고, 눈금대로면 면 높이의 13배가 넘습니다.';
+  let tryText = '';
+  ['직접 나눠 보기', '자릿수를 늘리면'].forEach((name, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(n === view));
+    b.addEventListener('click', () => {
+      if (n === view) return;
+      halt(`${job ? fmt(job.st.tries) : 0}번 나눠 본 데서 멈췄습니다.`);
+      if (n) tryText = $('f2-read').innerHTML;
+      view = n; $('f2-try').hidden = !!n; viewSeg.querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === n)));
+      say(n ? TOWER : tryText); dirty = true; ctx.request();
+    });
+    viewSeg.append(b);
+  });
+  DIGITS.forEach(d => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = `${d}`; b.setAttribute('aria-pressed', String(d === sel));
+    b.addEventListener('click', () => { sel = d; digSeg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    digSeg.append(b);
+  });
+  $('f2-run').addEventListener('click', () => { if (!job) start(); });
+  $('f2-stop').addEventListener('click', () => halt(`${job ? fmt(job.st.tries) : 0}번 나눠 본 데서 멈췄습니다.`));
+  // 설명 재생이 보내는 신호: 멈추면 나눗셈도 세우고(자리는 그대로), 다시 재생하면 이어서 나눕니다.
+  $('f2-run').addEventListener('hold', (e) => {
+    if (!job || held === !!e.detail) return;
+    held = !!e.detail; mark(held ? 'held' : 'run');
+    if (held) { clearTimeout(job.timer); say(`N = ${fmt(job.sp.big)} 을 <b>${fmt(job.st.tries)}번</b> 나눠 본 데서 잠시 세웠습니다. 아래 ▶를 누르면 이어서 나눕니다.`); }
+    else { seen = performance.now(); job.timer = setTimeout(tick, 0); }
+  });
+  // 처음에는 12자리를 미리 한 번 돌려 결과를 보여 줍니다.
+  (() => {
+    const sp = Fac.makeSemiprime(12); sp.digits = 12;
+    const st = Fac.trialInit(sp.big), t0 = performance.now();
+    while (!st.done) Fac.trialStep(st, 1e6);
+    shown = { sp, st }; keep(sp, st, performance.now() - t0);
+    say(result(sp, st) + ' 12자리는 미리 돌렸습니다. 16자리부터는 직접 돌려 보십시오. 20·24자리는 오래 걸리고 중간에 멈출 수 있습니다.');
+  })();
+  if (!ctx.gl) return {};
+
+  const gTry = new THREE.Group(), gTow = new THREE.Group(); ctx.group.add(gTry, gTow);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), P = 0.16, dummy = new THREE.Object3D();
+  const mTile = new THREE.MeshLambertMaterial(), tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(P * 0.86, 1, P * 0.86), mTile, CELLS); gTry.add(tiles);
+  const cWait = new THREE.Color(), cTried = new THREE.Color(), cHead = new THREE.Color(), cHit = new THREE.Color();
+  const spot = (i, out) => out.set(((i % COLS) - (COLS - 1) / 2) * P, 0, (Math.floor(i / COLS) - (ROWS - 1) / 2) * P);
+  const top = ctx.label('', 'plate mono', { obj: gTry, at: V(0, 0, -ROWS * P / 2 - 0.5), ay: -120 });
+  const head = ctx.label('', 'plate', { obj: gTry, ay: -150 });
+  const from = ctx.label('3부터', 'dim', { obj: gTry, at: spot(0, V(0, 0, 0)).add(V(-0.2, 0, 0)), ax: -100, ay: 20 });
+  const upto = ctx.label('', 'dim', { obj: gTry, at: spot(CELLS - 1, V(0, 0, 0)).add(V(0.2, 0, 0)), ax: 0 });
+  const unit = ctx.label('', 'dim', { obj: gTry, at: V(0, 0, ROWS * P / 2 + 0.25), ay: 0 });
+  board = ctx.label('', 'plate eqs mono', { obj: ctx.root, at: V(4.4, 3.5, 0), ax: -100, ay: 0 });
+  keep(shown.sp, shown.st, runs.get(12).ms);
+  // 자릿수별 기둥과 우주의 나이를 나타내는 면
+  const FLOOR = -3, H = 5.2;
+  const mCol = new THREE.MeshLambertMaterial(), mSky = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }), mSkyEdge = new THREE.LineBasicMaterial();
+  const box = new THREE.BoxGeometry(1, 1, 1), skyGeo = new THREE.PlaneGeometry(10, 2.4);
+  const sky = new THREE.Group(); sky.add(new THREE.Mesh(skyGeo, mSky), new THREE.LineSegments(new THREE.EdgesGeometry(skyGeo), mSkyEdge));
+  sky.rotation.x = -Math.PI / 2; sky.position.y = FLOOR + H; gTow.add(sky);
+  const skyTag = ctx.label('우주의 나이', 'plate', { obj: gTow, at: V(-2.9, FLOOR + H, 1.2), ax: 0, dy: -14 });
+  const cutTag = ctx.label('눈금 밖', 'plate hard', { obj: gTow, at: V(3.5 * 1.15, FLOOR + H * 1.27, 0), ax: -100, dx: -30 });
+  const cols = GROW.map(([name, pct, time], n) => {
+    const m = new THREE.Mesh(box, mCol); m.position.x = (n - 3.5) * 1.15; gTow.add(m);
+    // 마지막 기둥은 눈금 밖이라서 가운데를 끊어 그립니다.
+    let cap = null; if (n === GROW.length - 1) { cap = new THREE.Mesh(box, mCol); cap.position.x = m.position.x; gTow.add(cap); }
+    return { m, cap, goal: pct / 100 * H, h: 0,
+      name: ctx.label(name, 'slot', { obj: gTow, at: V(m.position.x, FLOOR, 0.5), ay: 0, dy: 6 }),
+      time: ctx.label(time, 'num', { obj: gTow, at: V(m.position.x, FLOOR, 0), ay: -100, dy: -5 }) };
+  });
+  let lastKey = '', paint = 0, lastBig = null;
+  return {
+    theme(v) {
+      mTile.color.set(0xffffff); cWait.set(v('--line')); cTried.set(v('--hard')); cHead.set(v('--ink')); cHit.set(v('--easy'));
+      mCol.color.set(v('--hard')); mSky.color.set(v('--ink')); mSkyEdge.color.set(v('--ink')); dirty = true; paint++;
+    },
+    frame(st) {
+      seen = performance.now();
+      if (turned !== view) {
+        ctx.group.rotation.set(view ? 0.16 : 0.72, view ? -0.3 : -0.16, 0);
+        if (view && !st.reduce) cols.forEach(c => { c.h = 0; });
+        turned = view; dirty = true;
+      }
+      gTry.visible = !view; gTow.visible = !!view;
+      top.on = head.on = from.on = upto.on = unit.on = !view; board.on = !view && !st.view.narrow;
+      skyTag.on = cutTag.on = !!view;
+      cols.forEach(c => { c.name.on = c.time.on = !!view; });
+      if (view) {
+        if (!dirty) return false;
+        const k = st.reduce ? 1 : Math.min(1, st.dt * 4);
+        let moving = false;
+        cols.forEach(c => {
+          const d = c.goal - c.h;
+          if (Math.abs(d) > 0.004) { c.h += d * k; moving = true; } else c.h = c.goal;
+          const low = c.cap ? Math.min(c.h, H * 1.22) : c.h;
+          c.m.scale.set(0.62, Math.max(0.002, low), 0.62); c.m.position.y = FLOOR + low / 2;
+          if (c.cap) { const up = Math.max(0, c.h - H * 1.32); c.cap.visible = up > 0.01; c.cap.scale.set(0.62, Math.max(0.002, up), 0.62); c.cap.position.y = FLOOR + H * 1.32 + up / 2; }
+          c.time.at.y = Math.min(FLOOR + c.h, 3.55);
+        });
+        dirty = moving;
+        return moving;
+      }
+      if (!dirty) return false;
+      // 칸 1,000개가 3부터 √N까지의 후보 전체입니다. 나눠 본 만큼 칸이 찹니다.
+      const s = shown.st, frac = Math.min(1, s.done ? s.factor / s.root : (2 * s.tries + 1) / s.root);
+      if (st.reduce || job || draw > frac) draw = frac; else draw = Math.min(frac, draw + st.dt * 0.9);
+      const moving = draw < frac, hit = s.done && !moving, filled = Math.min(CELLS - 1, Math.floor(draw * CELLS));
+      const key = `${filled}:${hit}:${paint}`;
+      if (key !== lastKey) {
+        lastKey = key;
+        for (let i = 0; i < CELLS; i++) {
+          const h = i < filled ? 0.1 : i > filled ? 0.03 : hit ? 1 : 0.34;
+          spot(i, dummy.position); dummy.position.y = h / 2; dummy.scale.set(1, h, 1); dummy.updateMatrix(); tiles.setMatrixAt(i, dummy.matrix);
+          tiles.setColorAt(i, i < filled ? cTried : i > filled ? cWait : hit ? cHit : cHead);
+        }
+        tiles.instanceMatrix.needsUpdate = true; tiles.instanceColor.needsUpdate = true;
+      }
+      spot(filled, head.at); head.at.y = hit ? 1 : 0.34;
+      head.el.textContent = hit ? `${fmt(s.factor)}에서 나누어떨어짐` : `${fmt(job ? s.i : Math.round(draw * s.root))}까지 나눠 봄`;
+      head.el.classList.toggle('easy', hit);
+      if (lastBig !== s.big || hit !== top.hit) {
+        lastBig = s.big; top.hit = hit;
+        top.el.textContent = hit ? `${fmt(s.big)} = ${fmt(s.factor)} × ${fmt(Number(s.big / BigInt(s.factor)))}` : `N = ${fmt(s.big)}`;
+        top.el.classList.toggle('easy', hit);
+        upto.el.textContent = `${fmt(Math.floor(s.root))}까지`;
+        unit.el.textContent = `칸 하나 = 홀수 ${fmt(Math.round(s.root / 2 / CELLS))}개 · 1,000칸이 최악의 경우`;
+      }
+      dirty = moving;
+      return moving;
+    },
+  };
+});
+/* 장면 3: 작은 타원곡선 y² = x³ + x + 4(953으로 나눈 나머지, 점 996개)의 점들. 좌표는 문서판의 계산 결과를 숫자로 옮겼습니다. 평면을 말아 도넛으로 만들고 G, 2G, 3G … 를 잇습니다. */
+Stage.add(3, (ctx) => {
+  const $ = (id) => document.getElementById(id);
+  const p = 953, flat = [0,2,417,132,316,288,45,96,742,587,373,856,444,402,418,231,192,212,389,734,202,321,371,785,648,634,49,362,646,542,949,677,784,784,278,134,856,428,897,204,943,30,704,635,580,175,436,190,462,166,75,912,356,380,822,892,698,448,353,294,537,469,866,260,55,424,570,43,843,775,664,211,709,425,127,308,2,601,831,323,428,218,676,690,177,878,671,53,250,834,932,167,744,398,928,703,366,845,446,783,390,892,535,341,18,920,677,732,586,443,135,812,854,592,536,574,351,740,889,157,360,36,925,43,97,106,869,540,816,187,527,494,257,523,591,387,807,285,884,876,653,10,136,332,117,569,414,924,486,283,249,307,306,691,935,487,694,61,497,240,474,120,534,806,165,467,284,64,303,556,665,902,402,63,9,274,422,798,502,930,626,238,344,800,494,481,848,13,5,770,411,910,610,190,208,87,60,395,133,604,67,96,633,831,538,814,3,493,841,857,217,642,789,104,285,675,158,822,803,113,847,377,475,177,853,85,433,710,573,287,321,477,687,736,361,858,525,770,478,829,860,763,605,532,397,871,722,314,892,27,295,322,732,690,456,788,645,880,341,902,291,482,33,592,88,13,731,264,320,410,148,667,231,396,56,18,547,114,950,753,513,717,666,842,223,395,499,281,684,284,348,5,814,106,206,63,813,206,90,946,701,354,793,667,87,32,763,425,702,648,65,750,819,675,795,1,655,784,73,132,937,862,463,821,782,107,895,581,435,52,83,98,309,341,526,633,498,263,891,662,809,740,751,154,168,332,175,369,810,287,467,169,304,577,766,10,239,314,324,540,588,257,618,12,114,357,147,418,838,492,425,773,203,798,679,556,66,361,15,133,434,528,129,294,394,628,76,927,299,58,663,81,587,779,310,578,829,419,939,120,863,737,342,885,162,934,307,479,240,724,30,146,298,283,224,388,459,594,42,847,198,371,725,163,871,333,423,183,54,56,900,51,329,464,327,66,109,612,74,56,292,94,471,659,354,93,139,428,392,65,145,264,17,940,363,38,326,580,746,213,691,44,325,21,680,662,161,94,345,890,804,771,607,227,630,292,644,231,346,239,465,481,670,558,911,525,713,413,649,621,683,884,844,722,942,39,487,943,584,257,36,511,222,830,621,206,733,701,151,768,739,585,61,801,778,103,62,12,775,826,849,930,787,716,755,329,134,768,802,278,568,140,669,67,504,261,102,25,24,385,4,93,454,629,924,397,142,59,599,677,328,155,157,102,290,135,637,649,365,302,493,833,169,670,875,233,91,744,483,898,186,896,564,761,12,286,654,721,523,666,358,276,741,879,910,409,882,146,229,194,749,65,870,575,282,877,118,497,23,588,219,302,576,410,945,639,377,831,808,830,216,239,413,114,902,771,858,266,659,455,615,508,464,140,280,802,934,733,174,523,52,390,686,744,84,724,817,577,714,396,903,733,364,21,470,628,59,402,330,862,313,684,740,727,82,729,594,194,92,825,450,551,559,898,529,814,947,472,530,218,557,911,196,188,861,202,185,193,627,247,123,374,516,18,541,949,395,478,616,117,601,336,424,357,914,415,445,874,748,389,555,23,340,423,251,828,507,171,552,767,799,719,631,838,98,211,840,521,77,689,439,215,69,733,952,492,898,685,276,809,880,574,376,516,592,162,572,204,771,842,333,362,184,443,130,194,933,614,842,604,948,735,35,364,657,500,737,227,864,898,562,227,522,430,660,136,846,502,571,591,606,638,760,795,296,913,437,749,6,594,305,83,514,777,19,876,191,742,86,49,176,744,836,762,488,594,719,235,407,725,736,627,472,747,335,291,890,297,678,223,896,122,827,134,609,636,703,457,872,937,234,899,919,446,930,34,578,595,350,615,369,302,532,441,72,433,874,140,673,293,347,328,95,480,883,601,490,379,801,819,166,652,183,510,164,126,412,593,710,298,734,696,211,671,768,431,597,450,825,897,839,139,57,543,432,412,449,794,876,830,273,941,378,164,264,21,39,71,263,559,946,839,515,313,754,603,116,492,569,207,391,239,20,20,200,771,917,3,500,859,452,344,8,557,25,527,416,792,745,393,199,844,68,352,50,77,667,427,577,179,146,893,415,357,242,101,150,803,331,308,727,515,554,370,96,323,629,724,931,349,765,65,121,145,668,768,301,700,381,935,89,628,40,327,845,399,26,323,469,842,639,91,596,173,539,88,495,308,442,2,511,951,426,296,477,501,595,860,590,853,785,376,41,146,553,938,553,15,41,807,785,577,590,100,595,93,477,452,426,657,511,2,442,951,495,645,539,865,596,780,639,862,469,111,26,630,845,554,40,626,89,325,381,18,301,253,668,185,121,808,765,888,931,604,629,229,96,630,554,583,727,438,331,645,150,150,242,852,415,596,146,60,577,774,667,526,50,876,68,601,199,109,745,560,416,161,25,426,8,396,452,609,500,94,917,950,200,182,20,933,391,714,569,746,116,461,754,350,515,640,946,114,263,394,39,882,264,932,378,789,273,12,876,123,449,159,432,541,57,410,839,814,825,56,597,503,768,522,211,282,734,257,710,655,412,360,164,827,183,443,166,301,801,134,490,574,883,352,95,473,347,625,673,660,874,813,72,520,532,512,369,651,350,338,578,358,930,919,919,507,234,54,872,16,703,496,609,317,827,819,896,831,678,730,890,656,335,662,472,206,736,326,407,228,719,718,488,359,836,191,176,209,86,904,191,211,19,77,514,176,305,870,6,359,437,204,296,40,760,158,606,315,571,362,846,451,660,817,522,523,562,726,864,55,737,726,657,453,35,589,948,218,842,349,933,339,130,759,184,510,333,591,771,111,572,749,592,791,376,437,880,379,276,144,898,268,952,461,69,220,439,738,77,264,840,432,98,742,631,115,799,234,552,186,507,782,251,125,340,530,555,930,748,564,445,79,914,538,424,596,601,617,616,836,395,475,541,4,516,935,123,579,627,706,185,760,861,751,196,765,557,42,530,735,947,481,529,139,559,55,450,402,92,128,594,759,82,224,740,226,313,269,330,91,59,551,470,325,364,932,903,220,714,557,817,376,84,229,686,209,52,563,174,430,934,220,280,151,464,813,615,445,659,498,858,687,902,182,413,839,216,714,808,123,377,122,945,314,576,543,219,651,23,365,118,456,282,76,870,378,749,888,229,759,882,807,910,544,741,74,358,677,523,287,654,232,12,667,564,192,186,57,483,55,91,209,875,720,169,283,493,120,365,651,637,304,290,818,157,851,328,798,599,276,142,894,924,556,454,324,4,860,24,568,102,928,504,692,669,886,568,813,802,675,134,185,755,624,787,237,849,23,775,127,62,941,778,850,61,152,739,368,151,185,733,252,621,747,222,123,36,442,584,696,487,10,942,914,844,231,683,69,649,332,713,540,911,428,670,395,465,472,346,714,644,722,630,661,607,726,804,182,345,63,161,859,680,291,325,932,691,909,746,740,326,373,363,915,17,13,145,689,392,888,139,525,354,860,471,294,292,859,74,897,109,341,327,887,329,489,900,902,54,897,423,770,871,620,725,790,198,582,42,106,459,359,224,565,298,670,30,807,240,229,307,474,162,19,342,68,863,216,939,833,829,534,310,375,587,174,663,872,299,895,76,26,394,325,129,659,434,425,15,820,66,592,679,397,203,155,425,180,838,461,147,535,114,596,618,941,588,696,324,413,239,639,766,943,304,376,467,784,810,666,175,584,168,621,751,799,809,213,891,291,498,690,526,320,309,612,83,855,435,901,895,372,782,846,463,132,937,91,73,821,655,169,795,952,819,278,65,203,702,305,763,528,87,921,793,286,701,599,90,7,813,747,206,890,814,847,348,948,684,669,499,672,223,558,666,111,513,236,950,200,547,839,56,935,231,557,148,286,320,543,731,689,88,940,33,361,291,471,341,51,645,73,456,165,732,263,295,631,892,926,722,639,397,82,605,421,860,190,478,124,525,183,361,95,687,217,321,476,573,666,433,243,853,868,475,776,847,576,803,840,158,131,285,278,789,849,217,311,841,96,3,460,538,139,633,122,67,857,133,349,60,558,208,866,610,763,411,43,5,183,848,940,494,472,344,153,626,715,502,23,422,155,9,679,402,890,665,51,303,397,284,889,165,486,534,147,474,833,497,713,694,892,935,466,306,262,249,646,486,670,414,29,117,384,136,621,653,943,884,77,807,668,591,566,257,430,527,459,816,766,869,413,97,847,925,910,360,917,889,796,351,213,536,379,854,361,135,141,586,510,677,221,18,33,535,612,390,61,446,170,366,108,928,250,744,555,932,786,250,119,671,900,177,75,676,263,428,735,831,630,2,352,127,645,709,528,664,742,843,178,570,910,55,529,866,693,537,484,353,659,698,505,822,61,356,573,75,41,462,787,436,763,580,778,704,318,943,923,897,749,856,525,278,819,784,169,949,276,646,411,49,591,648,319,371,168,202,632,389,219,192,741,418,722,444,551,373,97,742,366,45,857,316,665,417,821,0,951];   // kG의 좌표 (k = 1 … 88), 문서판의 계산 결과
+  const MULT = []; for (let i = 0; i < flat.length; i += 2) MULT.push([flat[i], flat[i + 1]]);
+  const kEl = $('e3-k'), seg = $('e3-shape');
+  let shape = 1, f = ctx.reduce.matches ? 1 : 0, rolled = ctx.reduce.matches, dirty = true;
+  // 거꾸로 찾아 보기: 점 Q를 정해 놓고 G, 2G, 3G … 를 차례로 Q와 견줍니다. 맞을 때까지 더한 횟수가 답입니다.
+  let quiz = 0, found = false, hunting = false, held = false, wait = 0, acc = 0, repaint = true;
+  function readout() {
+    const k = Number(kEl.value), q = MULT[k - 1];
+    $('e3-ko').textContent = String(k);
+    if (quiz) {
+      const t = MULT[quiz - 1];
+      $('e3-read').innerHTML = found
+        ? `<b>${quiz}번째</b>에 맞았습니다. Q = (${t[0]}, ${t[1]}) = ${quiz}G. 점이 996개라서 많아야 996번이면 끝납니다.`
+        : !hunting ? `<b>Q = (${t[0]}, ${t[1]})</b>를 받았습니다. G를 몇 번 더한 점인지는 적혀 있지 않습니다.`
+        : `<b>Q = (${t[0]}, ${t[1]})</b>가 되는 k를 찾습니다. ${k}G = (${q[0]}, ${q[1]}), 아닙니다. ${k}번 더해 봤습니다.`;
+    } else {
+      $('e3-read').innerHTML = `<b>${k}G = (${q[0]}, ${q[1]})</b>. 색이 선명할수록 k가 큽니다. 이웃한 점끼리 색이 이어지지 않아서 자리만 보고는 k를 짐작할 수 없습니다.`;
+    }
+    $('e3-quiz').textContent = hunting ? '그만하기' : '이 점을 거꾸로 찾아 보기';
+    $('e3-rand').disabled = hunting;
+    $('e3-rand').dataset.state = hunting ? (held ? 'held' : 'run') : found ? 'done' : quiz ? 'posed' : '';   // 설명 재생이 읽습니다
+    dirty = repaint = true; ctx.request();
+  }
+  function settle() { kEl.value = quiz; found = true; hunting = false; held = false; $('e3-read').setAttribute('aria-live', 'polite'); readout(); }
+  function hunt(target) {
+    quiz = target; found = false; hunting = true; held = false; wait = 0.6; acc = 0; kEl.value = 1;
+    $('e3-read').setAttribute('aria-live', 'off');
+    if (ctx.reduce.matches || !ctx.gl) settle(); else readout();
+  }
+  function quit() { hunting = false; held = false; quiz = 0; found = false; $('e3-read').setAttribute('aria-live', 'polite'); }
+  $('e3-quiz').addEventListener('click', () => { if (hunting) { quit(); readout(); } else hunt(Number(kEl.value)); });
+  $('e3-rand').addEventListener('click', () => hunt(2 + Math.floor(Math.random() * (MULT.length - 1))));
+  // 설명 재생이 보내는 신호: pose는 Q만 먼저 보여 주고, seek는 그 Q를 찾기 시작하고, hold는 찾던 자리에서 세우거나 잇습니다.
+  $('e3-rand').addEventListener('pose', () => {
+    quiz = 200 + Math.floor(Math.random() * 500); found = false; hunting = false; held = false; kEl.value = 1;
+    $('e3-read').setAttribute('aria-live', 'polite'); readout();
+  });
+  $('e3-rand').addEventListener('seek', () => hunt(quiz || 200 + Math.floor(Math.random() * 500)));
+  $('e3-rand').addEventListener('hold', (e) => { if (!hunting || held === !!e.detail) return; held = !!e.detail; readout(); });
+  ['평면', '도넛'].forEach((name, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(n === shape));
+    b.addEventListener('click', () => { shape = n; rolled = true; seg.querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === n))); ctx.request(); });
+    seg.append(b);
+  });
+  kEl.addEventListener('input', () => { quit(); readout(); });
+  readout();
+  if (!ctx.gl) { seg.querySelectorAll('button').forEach(x => { x.disabled = true; }); return {}; }
+
+  const R = 2.2, r = 1.2, LX = 2 * Math.PI * R, LY = 2 * Math.PI * r;
+  // 평면(c1 = c2 = 0) → 세로를 말아 관(c1 = 1) → 관을 굽혀 도넛(c2 = 1)
+  function put(out, x, y, lift, c1, c2) {
+    const sx = (x / p - 0.5) * LX, sy = (y / p - 0.5) * LY;
+    let a, b;
+    if (c1 < 1e-4) { a = sy; b = -lift; }
+    else { const rho = LY / (2 * Math.PI * c1), al = sy / rho; a = (rho + lift) * Math.sin(al); b = rho - (rho + lift) * Math.cos(al); }
+    const z = r * c1 - b;
+    if (c2 < 1e-4) return out.set(sx, a, z);
+    const rho = LX / (2 * Math.PI * c2), ph = sx / rho;
+    return out.set((rho + a) * Math.sin(ph), (rho + a) * Math.cos(ph) - rho + R * c2, z);
+  }
+  const body = new THREE.Group(); ctx.group.add(body);
+  const NX = 96, NY = 40, v = new THREE.Vector3();
+  const skinGeo = new THREE.BufferGeometry(), skinPos = new Float32Array((NX + 1) * (NY + 1) * 3), index = [];
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; index.push(a, c, b, b, c, d); }
+  skinGeo.setAttribute('position', new THREE.BufferAttribute(skinPos, 3)); skinGeo.setIndex(index);
+  const mSkin = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.6, side: THREE.DoubleSide }), mWire = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.12 });
+  body.add(new THREE.Mesh(skinGeo, mSkin), new THREE.Mesh(skinGeo, mWire));
+  const ball = new THREE.IcosahedronGeometry(1, 1), dummy = new THREE.Object3D();
+  const mDot = new THREE.MeshLambertMaterial(), mNow = new THREE.MeshLambertMaterial(), mStart = new THREE.MeshLambertMaterial(), mLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 });
+  const dots = new THREE.InstancedMesh(ball, mDot, MULT.length); body.add(dots);
+  const start = new THREE.Mesh(ball, mStart); start.scale.setScalar(0.11); body.add(start);
+  const now = new THREE.Mesh(ball, mNow); now.scale.setScalar(0.15); body.add(now);
+  const pathPos = new Float32Array(MULT.length * 3), pathGeo = new THREE.BufferGeometry(); pathGeo.setAttribute('position', new THREE.BufferAttribute(pathPos, 3));
+  const line = new THREE.Line(pathGeo, mLine); line.frustumCulled = false; body.add(line);
+  ctx.label('G', 'plate mono', { obj: start, dy: -16 });
+  const tip = ctx.label('', 'plate mono', { obj: now, dy: -20 });
+  ctx.group.rotation.set(-0.5, 0.3, 0);
+  const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const mQ = new THREE.MeshLambertMaterial(), target = new THREE.Mesh(ball, mQ); target.scale.setScalar(0.17); body.add(target);
+  const qTag = ctx.label('Q', 'plate hard mono', { obj: target, dy: 20 });
+  const cLo = new THREE.Color(), cHi = new THREE.Color(), cFlat = new THREE.Color(), cTmp = new THREE.Color();
+  let drawnF = -1;
+  return {
+    theme(t) {
+      mSkin.color.set(t('--wash')); mWire.color.set(t('--muted')); mNow.color.set(t('--easy')); mLine.color.set(t('--easy')); mStart.color.set(t('--ink')); mQ.color.set(t('--hard'));
+      cHi.set(t('--series-1')); cLo.set(t('--paper')).lerp(cHi, 0.22); cFlat.set(t('--muted'));
+      dirty = repaint = true;
+    },
+    frame(st) {
+      if (st.active && st.vis > 0.97 && !rolled) rolled = true;
+      const goal = rolled ? shape : 0;
+      let moving = false;
+      if (hunting && !held) {   // 한 번에 한 점씩 Q와 견줍니다(1초에 약 60개)
+        if (!st.active) { quit(); readout(); }
+        else {
+          wait -= st.dt; moving = true;
+          if (wait <= 0) {
+            const k = Number(kEl.value);
+            if (k === quiz) settle();
+            else { acc += st.dt * 60; const n = Math.floor(acc); acc -= n; if (n) { kEl.value = Math.min(quiz, k + n); readout(); } }
+          }
+        }
+      }
+      if (f !== goal) {
+        if (st.reduce) f = goal; else { const step = st.dt / 2.6; f = Math.abs(goal - f) <= step ? goal : f + Math.sign(goal - f) * step; moving = true; }
+        dirty = true;
+      }
+      if (!dirty) return moving;
+      dirty = false;
+      const c1 = smooth(f / 0.5), c2 = smooth((f - 0.5) / 0.5), k = Number(kEl.value), hide = hunting || (!!quiz && !found);
+      if (f !== drawnF) {   // 모양이 바뀔 때만 표면과 점의 자리를 다시 계산합니다
+        drawnF = f;
+        body.scale.setScalar(0.6 + 0.5 * c2);
+        let n = 0;
+        for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { put(v, i / NX * p, j / NY * p, 0, c1, c2); skinPos[n++] = v.x; skinPos[n++] = v.y; skinPos[n++] = v.z; }
+        skinGeo.attributes.position.needsUpdate = true; skinGeo.computeVertexNormals(); skinGeo.computeBoundingSphere();
+        MULT.forEach((q, i) => {
+          put(dummy.position, q[0], q[1], 0.03, c1, c2); dummy.scale.setScalar(0.036); dummy.updateMatrix(); dots.setMatrixAt(i, dummy.matrix);
+          put(v, q[0], q[1], 0.06, c1, c2); pathPos[i * 3] = v.x; pathPos[i * 3 + 1] = v.y; pathPos[i * 3 + 2] = v.z;
+        });
+        dots.instanceMatrix.needsUpdate = true;
+        pathGeo.attributes.position.needsUpdate = true; pathGeo.computeBoundingSphere();
+        put(start.position, MULT[0][0], MULT[0][1], 0.05, c1, c2);
+      }
+      if (repaint) {   // 찾는 동안에는 k를 알려 주는 색을 감춥니다
+        repaint = false;
+        MULT.forEach((q, n) => dots.setColorAt(n, hide ? cFlat : cTmp.copy(cLo).lerp(cHi, n / (MULT.length - 1))));
+        dots.instanceColor.needsUpdate = true;
+      }
+      pathGeo.setDrawRange(0, k);
+      put(now.position, MULT[k - 1][0], MULT[k - 1][1], 0.07, c1, c2);
+      target.visible = !!quiz; qTag.on = !!quiz;
+      if (quiz) put(target.position, MULT[quiz - 1][0], MULT[quiz - 1][1], 0.05, c1, c2);
+      tip.el.textContent = `${k}G`;
+      return moving;
+    },
+  };
+});
+
+/* 장면 4: 격자. 미지수 하나(s)를 두 식(3·s, 5·s, 17로 나눈 나머지)에 넣은 값을 평면에 찍으면 격자가 됩니다. 받은 값은 오차만큼 벗어난 점입니다. 두 번째 보기는 같은 격자를 긴 화살표와 짧은 화살표로 나눈 칸, 세 번째 보기는 ML-KEM-768 크기에서 오차가 없을 때와 있을 때의 계산 횟수입니다. */
+Stage.add(4, (ctx) => {
+  const $ = (id) => document.getElementById(id), fmt = Stage.fmt;
+  const q = 17, half = 8, LO = -6, HI = 22;
+  const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const mod = (x) => ((x % q) + q) % q;
+  const cen = (d) => mod(d + half) - half;   // 차이를 −8 … 8로 옮깁니다
+  const num = (n) => (n < 0 ? `−${-n}` : `${n}`), pair = (p) => `(${p.map(num).join(', ')})`;
+  const PT = Array.from({ length: q }, (_, s) => [(3 * s) % q, (5 * s) % q]);   // 후보 s를 두 식에 넣은 값
+  const sOf = (p) => (mod(p[0]) * 6) % q;   // 격자점이 어느 s의 값인지(3 × 6 = 18이므로 6을 곱하면 3으로 나눈 셈)
+  const BASIS = [[[1, 13], [0, 17]], [[4, 1], [-1, 4]]];   // 같은 격자를 만드는 화살표 두 쌍: 긴 것, 짧은 것
+  const readEl = $('l4-read'), sEl = $('l4-s'), errSeg = $('l4-err'), basisSeg = $('l4-basis'), solveBtn = $('l4-solve');
+  let view = 0, width = 1, basis = 0, prob = null, pick = 0, job = null, held = false, seen = 0;
+  // 풀이 상태를 단추에 적어 둡니다(run 푸는 중, held 잠시 세움, done 풀림, fail 풀 수 없는 식, stop 중간에 그만둠). 설명 재생이 읽습니다.
+  const mark = (state) => { solveBtn.dataset.state = state; };
+  let dirty = true, turned = -1, grow = ctx.reduce.matches ? 1 : 0, rise = 1;
+  const TEXT = [
+    ['오차가 섞이면 받은 값이 격자점에서 벗어납니다',
+      '비밀 s를 두 식(3·s와 5·s, 17로 나눈 나머지)에 넣은 값을 가로와 세로로 찍은 것이 파란 점입니다. 화살표 두 개를 정수 번 더해 닿는 점 전부와 같고, 이런 무늬를 격자라고 합니다. 받은 값이 어느 점에서 왔는지 맞히면 s를 압니다.',
+      '평면에서는 가까운 점이 눈에 보입니다. 이 그림은 미지수가 1개이고 후보가 17개입니다. ML-KEM-768은 미지수가 768개이고 실제 격자는 수백에서 천 차원이 넘습니다. 그 차원에서는 그림을 볼 수 없고, 후보를 하나씩 넣어 볼 수도 없습니다.'],
+    ['짧은 화살표를 모르면 가까운 점에 닿지 못합니다',
+      '같은 격자를 다른 화살표 쌍으로도 만들 수 있습니다. 받은 값을 화살표의 배수로 나타내고 가까운 정수로 옮기면 칸의 꼭짓점에 닿습니다. 칸의 모양에 따라 닿는 점이 달라집니다.',
+      '점은 그대로이고 칸을 나누는 화살표만 다릅니다. 공개된 식에서 바로 나오는 것은 긴 화살표입니다. 짧은 화살표를 찾는 일이 격자의 어려운 문제입니다. 평면에서는 금방 찾지만, 수백 차원에서 충분히 짧은 화살표를 찾는 효율적인 방법은 알려져 있지 않습니다. 격자 암호는 이것이 어렵다는 가정 위에 서 있습니다.'],
+    ['오차 없는 식은 2<sup>28</sup>번에 풀리고, ML-KEM-768은 약 2<sup>192</sup>번 급',
+      'ML-KEM-768과 같은 크기(미지수 768개, 식 768개, 3,329로 나눈 나머지)에서 견줍니다. 오차가 없으면 소거법으로 풀립니다. NIST는 오차를 섞은 쪽을 AES-192의 키를 찾는 것과 같은 급(범주 3)으로 분류합니다.',
+      '기둥의 높이는 계산 횟수의 로그입니다(한 칸 올라갈 때마다 두 배). 두 기둥은 같은 실험의 앞뒤가 아닙니다. 왼쪽은 실제로 센 곱셈 횟수이고, 오른쪽은 지금까지 알려진 풀이를 기준으로 한 분류이며 증명된 하한이 아닙니다. 격자 암호의 안전성은 이 차이가 유지된다는 가정에 기댑니다.'],
+  ];
+  function fresh() {
+    for (;;) {   // 받은 값이 그림 가운데쯤에 오는 문제만 씁니다
+      const s = ri(0, q - 1), e = [Math.random() < 0.5 ? -1 : 1, ri(-1, 1)], t = [PT[s][0] + e[0], PT[s][1] + e[1]];
+      if (t[0] < 3 || t[0] > 13 || t[1] < 3 || t[1] > 13) continue;
+      prob = { s, e, t }; break;
+    }
+  }
+  const obs = () => (width ? prob.t : PT[prob.s]);   // 받은 값
+  const first = () => (obs()[0] * 6) % q;             // 첫째 식만 풀어 얻는 후보
+  // 후보 k의 격자점들(17칸마다 되풀이) 가운데 받은 값에 가장 가까운 것
+  const near = (k) => { const t = obs(); return [t[0] + cen(PT[k][0] - t[0]), t[1] + cen(PT[k][1] - t[1])]; };
+  // 받은 값을 화살표 두 개의 배수로 나타내고 가까운 정수로 옮긴 점(칸의 꼭짓점)
+  function corner(B) {
+    const t = prob.t, det = B[0][0] * B[1][1] - B[0][1] * B[1][0];
+    const u = (t[0] * B[1][1] - t[1] * B[1][0]) / det, v = (B[0][0] * t[1] - B[0][1] * t[0]) / det;
+    const U = Math.round(u), W = Math.round(v);
+    return { u, v, p: [U * B[0][0] + W * B[1][0], U * B[0][1] + W * B[1][1]] };
+  }
+  // 오차 없는 연립방정식 A·s = b (미지수 768개, 3,329로 나눈 나머지)를 소거법으로 풉니다. 오차가 없으므로 보통의 연립방정식입니다.
+  const N = 768, P = 3329, MULTS = N * ((N + 1) * (N + 2) / 2 - 1);
+  function makeJob() {
+    const rnd = () => Math.floor(Math.random() * P), s = Int32Array.from({ length: N }, rnd), rows = [];
+    for (let i = 0; i < N; i++) {
+      const r = new Int32Array(N + 1); let t = 0;
+      for (let j = 0; j < N; j++) { r[j] = rnd(); t = (t + r[j] * s[j]) % P; }
+      r[N] = t; rows.push(r);
+    }
+    return { s, rows, col: 0, ms: 0, ok: null, timer: 0 };
+  }
+  const inv = (a) => { let r = 1, e = P - 2; a %= P; while (e) { if (e & 1) r = r * a % P; a = a * a % P; e >>= 1; } return r; };
+  function stepJob(J, budget) {
+    const rows = J.rows, t0 = performance.now();
+    while (J.col < N && performance.now() - t0 < budget) {
+      const c = J.col; let r = c;
+      while (r < N && rows[r][c] === 0) r++;
+      if (r === N) { J.ok = false; J.col = N; break; }
+      const piv = rows[r]; rows[r] = rows[c]; rows[c] = piv;
+      const iv = inv(piv[c]);
+      for (let k = c; k <= N; k++) piv[k] = piv[k] * iv % P;
+      for (let i = 0; i < N; i++) {
+        if (i === c) continue;
+        const row = rows[i], f = row[c];
+        if (f) for (let k = c; k <= N; k++) row[k] = (row[k] - f * piv[k] % P + P) % P;
+      }
+      J.col++;
+    }
+    J.ms += performance.now() - t0;
+    if (J.col === N && J.ok === null) J.ok = rows.every((r, i) => r[N] === J.s[i]);
+  }
+  const running = () => !!job && job.col < N;
+  function say() {
+    if (view === 2) {
+      readEl.innerHTML = running() ? `미지수 768개 가운데 <b>${job.col}개</b>를 소거${held ? '한 데서 잠시 세웠습니다. 아래 ▶를 누르면 이어서 풉니다.' : '했습니다.'}`
+        : job && job.ok ? `오차 없는 식 768개를 이 브라우저에서 풀었습니다. 걸린 시간 <b>${(job.ms / 1000).toFixed(2)}초</b>, 곱셈 약 2억 2,700만 번, 답은 비밀과 같습니다. 같은 식에 작은 오차를 섞은 것이 오른쪽 기둥입니다.`
+        : job ? '이번에는 풀 수 없는 식이 만들어졌습니다. 다시 눌러 보십시오.'
+        : `왼쪽은 오차가 없는 식 768개이고, 소거법으로 곱셈 약 2억 2,700만 번이면 풀립니다. 단추를 누르면 이 브라우저에서 실제로 풉니다. 오른쪽은 같은 크기의 식에 작은 오차를 섞은 ML-KEM-768입니다.`;
+      return;
+    }
+    const t = obs();
+    if (view === 1) {
+      const c = corner(BASIS[basis]).p;
+      readEl.innerHTML = basis
+        ? `받은 값 ${pair(t)}에서 짧은 화살표 (4, 1)과 (−1, 4)로 같은 계산을 하면 <b class="len">s = ${sOf(c)}</b>의 점에 닿습니다. 받은 값에서 가장 가까운 격자점이고, 이것이 비밀입니다.`
+        : `받은 값 ${pair(t)}에서 긴 화살표 (1, 13)과 (0, 17)의 배수로 가까운 꼭짓점을 찾으면 <b class="len">s = ${sOf(c)}</b>의 점에 닿습니다. 받은 값에서 ${Math.abs(c[1] - t[1])}칸 떨어져 있고 비밀이 아닙니다. 첫째 식만 푼 답과 같은 점입니다.`;
+      return;
+    }
+    const c = near(pick), d = [Math.abs(c[0] - t[0]), Math.abs(c[1] - t[1])], ok = d.map(x => x <= width), all = ok[0] && ok[1];
+    const tail = all ? (width ? ' 두 식이 모두 한 칸 이내입니다. 이 점이 비밀입니다.' : ' 두 식이 정확히 맞습니다. 오차가 없으면 첫째 식 하나만 풀어도 비밀이 나옵니다.')
+      : pick === first() && width ? ' 첫째 식만 풀면 이 후보가 나오지만 둘째 식에서 어긋납니다. 막대를 움직여 두 식이 모두 한 칸 이내인 점을 찾아 보십시오.'
+      : ' 비밀이 아닙니다.';
+    readEl.innerHTML = `후보 <b class="len">s = ${pick}</b>의 값은 ${pair(PT[pick])}, 받은 값은 ${pair(t)}입니다. 첫째 식 차이 ${d[0]}칸 ${ok[0] ? '○' : '✕'}, 둘째 식 차이 ${d[1]}칸 ${ok[1] ? '○' : '✕'}.${tail}`;
+  }
+  function refresh() { sEl.value = pick; $('l4-so').textContent = String(pick); say(); dirty = true; ctx.request(); }
+  function stopJob() { if (job) clearTimeout(job.timer); if (running()) { job = null; mark('stop'); } held = false; solveBtn.disabled = false; solveBtn.textContent = job ? '다시 풀어 보기' : '오차 없는 식 768개 풀어 보기'; }
+  function tick() {
+    if (!running() || held) return;
+    if (view !== 2 || (ctx.gl && performance.now() - seen > 2500)) { stopJob(); say(); return; }
+    stepJob(job, 14);
+    if (running()) job.timer = setTimeout(tick, 0); else { mark(job.ok ? 'done' : 'fail'); stopJob(); readEl.setAttribute('aria-live', 'polite'); }
+    say(); dirty = true; ctx.request();
+  }
+  function setWidth(v) { width = v; errSeg.querySelectorAll('button').forEach((x, n) => x.setAttribute('aria-pressed', String(n === v))); pick = first(); refresh(); }
+  function setView(n) {
+    stopJob();
+    view = n; $('l4-a').hidden = n !== 0; $('l4-b').hidden = n !== 1; $('l4-c').hidden = n !== 2;
+    $('t4').innerHTML = TEXT[n][0]; $('l4-lead').textContent = TEXT[n][1]; $('l4-fact').textContent = TEXT[n][2];
+    $('l4-view').querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === n)));
+    if (n === 1 && !width) { width = 1; errSeg.querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === 1))); pick = first(); }
+    if (n === 2) rise = ctx.reduce.matches ? 1 : 0;
+    refresh();
+  }
+  const segBtn = (host, name, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', fn); host.append(b); };
+  ['격자와 오차', '화살표', '실제 크기'].forEach((name, n) => segBtn($('l4-view'), name, n === view, () => { if (n !== view) setView(n); }));
+  ['없음', '±1'].forEach((name, v) => segBtn(errSeg, name, v === width, () => setWidth(v)));
+  ['긴 화살표', '짧은 화살표'].forEach((name, v) => segBtn(basisSeg, name, v === basis, () => {
+    basis = v; basisSeg.querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === v))); refresh();
+  }));
+  sEl.addEventListener('input', () => { pick = Number(sEl.value); refresh(); });
+  $('l4-first').addEventListener('click', () => { pick = first(); refresh(); });
+  $('l4-new').addEventListener('click', () => { fresh(); pick = first(); refresh(); });
+  solveBtn.addEventListener('click', () => {
+    if (running()) return;
+    job = makeJob(); seen = performance.now(); held = false; mark('run'); solveBtn.disabled = true; solveBtn.textContent = '푸는 중'; readEl.setAttribute('aria-live', 'off');
+    say(); job.timer = setTimeout(tick, 30); dirty = true; ctx.request();
+  });
+  // 설명 재생이 보내는 신호: 멈추면 소거도 세우고(푼 데까지는 그대로), 다시 재생하면 이어서 풉니다.
+  solveBtn.addEventListener('hold', (e) => {
+    if (!running() || held === !!e.detail) return;
+    held = !!e.detail; mark(held ? 'held' : 'run'); solveBtn.textContent = held ? '잠시 세움' : '푸는 중';
+    if (held) clearTimeout(job.timer); else { seen = performance.now(); job.timer = setTimeout(tick, 0); }
+    say(); dirty = true; ctx.request();
+  });
+  fresh(); pick = first(); $('l4-fact').textContent = TEXT[0][2]; refresh();
+  if (!ctx.gl) return {};
+
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), dummy = new THREE.Object3D();
+  const gP = new THREE.Group(), gC = new THREE.Group(); ctx.group.add(gP, gC);
+  // 평면: 가로 = 첫째 식의 값, 세로 = 둘째 식의 값. 가운데 17 × 17칸이 한 주기이고 바깥은 같은 무늬가 되풀이됩니다.
+  const U = 0.23, B2 = (i, j, z) => V((i - 8) * U, (j - 8) * U, z || 0), a0 = (LO - 0.5 - 8) * U, a1 = (HI + 0.5 - 8) * U;
+  const mPaper = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35 }), mFrame = new THREE.LineBasicMaterial(), mCell = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 });
+  const mInkLine = new THREE.LineBasicMaterial(), mEasyLine = new THREE.LineBasicMaterial(), mHardLine = new THREE.LineBasicMaterial();
+  const mEasy = new THREE.MeshBasicMaterial(), mHard = new THREE.MeshBasicMaterial(), mArrow = new THREE.MeshBasicMaterial();
+  const mLat = new THREE.MeshLambertMaterial(), mObs = new THREE.MeshLambertMaterial(), mFill = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
+  const lines = (pts, mat, loop) => { const o = new (loop ? THREE.LineLoop : THREE.LineSegments)(new THREE.BufferGeometry().setFromPoints(pts), mat); o.frustumCulled = false; gP.add(o); return o; };
+  const grid = []; for (let k = LO; k <= HI; k++) { const c = (k - 8) * U; grid.push(V(c, a0, 0), V(c, a1, 0), V(a0, c, 0), V(a1, c, 0)); }
+  const paper = lines(grid, mPaper);
+  const f0 = -8.5 * U, f1 = 8.5 * U; lines([V(f0, f0, 0), V(f1, f0, 0), V(f1, f1, 0), V(f0, f1, 0)], mFrame, true);
+  const LAT = []; for (let i = LO; i <= HI; i++) for (let j = LO; j <= HI; j++) if (mod(j - 13 * i) === 0) LAT.push({ i, j, inside: i >= 0 && i < q && j >= 0 && j < q, far: Math.hypot(i, j) / Math.hypot(HI, HI) });
+  const ball = new THREE.IcosahedronGeometry(1, 1), latMesh = new THREE.InstancedMesh(ball, mLat, LAT.length); gP.add(latMesh);
+  const cIn = new THREE.Color(), cOut = new THREE.Color();
+  const sLab = PT.map((p, s) => ctx.label(`s=${s}`, 'num', { obj: gP, at: B2(p[0], p[1]), ay: -100, dy: -6 }));
+  const shaftGeo = new THREE.BoxGeometry(0.035, 1, 0.012); shaftGeo.translate(0, 0.5, 0);
+  const arrows = [0, 1].map(() => {
+    const g = new THREE.Group(), shaft = new THREE.Mesh(shaftGeo, mArrow), head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 12), mArrow);
+    g.add(shaft, head); g.position.copy(B2(0, 0, 0.05)); gP.add(g);
+    return { g, shaft, head, tag: ctx.label('', 'num', { obj: gP }) };
+  });
+  function setArrow(A, b) {
+    const len = Math.hypot(b[0], b[1]) * U;
+    A.g.rotation.z = Math.atan2(b[1], b[0]) - Math.PI / 2; A.shaft.scale.y = len - 0.18; A.head.position.y = len - 0.1;
+    A.tag.at.copy(B2(b[0], b[1])); beside(A.tag, b[0] < 0 ? -1 : 1, 8); A.tag.el.textContent = `화살표 ${pair(b)}`;
+  }
+  const obsBall = new THREE.Mesh(ball, mObs); obsBall.scale.setScalar(0.07); gP.add(obsBall);
+  const hoop = new THREE.TorusGeometry(0.13, 0.02, 8, 40);
+  const ring = new THREE.Mesh(hoop, mHard), trueRing = new THREE.Mesh(hoop, mEasy); gP.add(ring, trueRing);
+  const pathH = lines([V(0, 0, 0), V(0, 0, 0)], mHardLine), pathV = lines([V(0, 0, 0), V(0, 0, 0)], mHardLine);
+  const colLine = lines([V(0, a0, 0.01), V(0, a1, 0.01)], mInkLine);
+  const w = 1.3 * U, sq = lines([V(-w, -w, 0.02), V(w, -w, 0.02), V(w, w, 0.02), V(-w, w, 0.02)], mEasyLine, true);
+  const cells = lines([V(0, 0, 0), V(0, 0, 0)], mCell), fill = new THREE.Mesh(new THREE.BufferGeometry(), mFill); fill.frustumCulled = false; gP.add(fill);
+  const tagObs = ctx.label('', 'plate mono', { obj: gP }), tagPick = ctx.label('', 'plate', { obj: gP }), tagTrue = ctx.label('', 'plate easy', { obj: gP });
+  const beside = (L, dir, gap) => { L.ax = dir > 0 ? 0 : -100; L.dx = dir * gap; };   // 이름표를 점의 왼쪽이나 오른쪽에 둡니다
+  const tagSq = ctx.label('한 칸 이내', 'dim', { obj: gP, ay: 0, dy: 3 });
+  const marks = [ctx.label('첫째 식의 값 3·s →', 'dim', { obj: gP, at: B2(8, LO - 1.6), ay: 0 }), ctx.label('↑ 둘째 식의 값 5·s', 'dim', { obj: gP, at: B2(LO - 0.5, HI + 1), ax: 0, ay: -100 }),
+    ctx.label('한 주기 · 17칸마다 되풀이', 'dim', { obj: gP, at: B2(16.2, -0.3), ax: -100, ay: -100 })];
+  [0, 8, 16].forEach(k => { marks.push(ctx.label(String(k), 'dim', { obj: gP, at: B2(k, LO - 0.9), ay: 0 }), ctx.label(String(k), 'dim', { obj: gP, at: B2(LO - 0.9, k), ax: -100 })); });
+  // 직선 p + t·d 가운데 그림 안에 드는 구간
+  function clip(p, d, out) {
+    let lo = -1e9, hi = 1e9;
+    for (let a = 0; a < 2; a++) {
+      if (Math.abs(d[a]) < 1e-9) { if (p[a] < LO - 0.5 || p[a] > HI + 0.5) return; continue; }
+      const t0 = (LO - 0.5 - p[a]) / d[a], t1 = (HI + 0.5 - p[a]) / d[a];
+      lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1));
+    }
+    if (lo < hi) out.push(B2(p[0] + lo * d[0], p[1] + lo * d[1], 0.005), B2(p[0] + hi * d[0], p[1] + hi * d[1], 0.005));
+  }
+  let cellKey = '', drawnGrow = -1, recolor = true, placed = false;
+  function drawCells() {
+    const B = BASIS[basis], key = `${basis}|${prob.t}`;
+    if (key === cellKey) return;
+    cellKey = key;
+    const pts = [];
+    for (let k = -60; k <= 60; k++) { clip([k * B[1][0], k * B[1][1]], B[0], pts); clip([k * B[0][0], k * B[0][1]], B[1], pts); }
+    cells.geometry.dispose(); cells.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    const c = corner(B), u = Math.floor(c.u), v = Math.floor(c.v);
+    const at = (m, n) => B2((u + m) * B[0][0] + (v + n) * B[1][0], (u + m) * B[0][1] + (v + n) * B[1][1], 0.01);
+    // 칸이 그림 밖으로 나가는 부분은 잘라 냅니다.
+    let poly = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+    [['x', a0, 1], ['x', a1, -1], ['y', a0, 1], ['y', a1, -1]].forEach(([ax, lim, sg]) => {
+      const out = [], inside = (pt) => sg * (pt[ax] - lim) >= 0;
+      poly.forEach((cur, n) => {
+        const prev = poly[(n + poly.length - 1) % poly.length];
+        if (inside(cur) !== inside(prev)) out.push(prev.clone().lerp(cur, (lim - prev[ax]) / (cur[ax] - prev[ax])));
+        if (inside(cur)) out.push(cur);
+      });
+      poly = out;
+    });
+    const tris = []; for (let n = 1; n + 1 < poly.length; n++) tris.push(poly[0], poly[n], poly[n + 1]);
+    fill.geometry.dispose(); fill.geometry = new THREE.BufferGeometry().setFromPoints(tris);
+  }
+  function drawPlane() {
+    const t = obs(), o = obsBall.position;
+    if (grow !== drawnGrow || recolor) {
+      drawnGrow = grow; recolor = false;
+      LAT.forEach((L, n) => {
+        const k = Math.max(0, Math.min(1, (grow * 1.25 - L.far) * 6));
+        dummy.position.copy(B2(L.i, L.j)); dummy.scale.setScalar(Math.max(0.0001, (L.inside ? 0.075 : 0.055) * k)); dummy.updateMatrix();
+        latMesh.setMatrixAt(n, dummy.matrix); latMesh.setColorAt(n, L.inside ? cIn : cOut);
+      });
+      latMesh.instanceMatrix.needsUpdate = true; latMesh.instanceColor.needsUpdate = true;
+    }
+    const B = view === 1 ? BASIS[basis] : BASIS[1];
+    setArrow(arrows[0], B[0]); setArrow(arrows[1], B[1]);
+    paper.visible = view === 0; cells.visible = fill.visible = view === 1;
+    // 받은 값의 이름표는 원래 격자점의 반대쪽에, 고른 점의 이름표는 받은 값의 반대쪽에 둡니다.
+    const away = width ? prob.e[0] : -1;
+    tagObs.at.set(o.x, o.y, 0); beside(tagObs, away, 40); tagObs.el.textContent = `받은 값 ${pair(t)}`;
+    sq.visible = view === 0 && !!width; sq.position.set(o.x, o.y, 0); tagSq.at.set(o.x, o.y - w, 0);
+    const P0 = PT[prob.s];
+    if (view === 0) {
+      const c = near(pick), cw = B2(c[0], c[1], 0.02), okH = Math.abs(c[0] - t[0]) <= width, okV = Math.abs(c[1] - t[1]) <= width, all = okH && okV;
+      ring.position.copy(cw); ring.material = all ? mEasy : mHard;
+      pathH.geometry.setFromPoints([V(o.x, o.y, 0.02), V(cw.x, o.y, 0.02)]); pathH.material = okH ? mEasyLine : mHardLine;
+      pathV.geometry.setFromPoints([V(cw.x, o.y, 0.02), V(cw.x, cw.y, 0.02)]); pathV.material = okV ? mEasyLine : mHardLine;
+      colLine.position.x = o.x;
+      tagPick.at.copy(cw); beside(tagPick, c[0] < t[0] ? -1 : 1, 14); tagPick.el.textContent = all ? `s=${pick} ○ 비밀` : `s=${pick} ✕`;
+      tagPick.el.classList.toggle('easy', all); tagPick.el.classList.toggle('hard', !all);
+    } else {
+      drawCells();
+      const c = corner(BASIS[basis]).p, cw = B2(c[0], c[1], 0.02);
+      ring.position.copy(cw); ring.material = basis ? mEasy : mHard;
+      pathH.geometry.setFromPoints([V(o.x, o.y, 0.02), cw]); pathH.material = basis ? mEasyLine : mHardLine;
+      fill.material.color.copy((basis ? mEasy : mHard).color);
+      trueRing.position.copy(B2(P0[0], P0[1], 0.02));
+      tagPick.at.copy(cw); beside(tagPick, c[0] < t[0] ? -1 : 1, 14); tagPick.el.textContent = basis ? `가까운 꼭짓점 s=${sOf(c)} ○ 비밀` : `가까운 꼭짓점 s=${sOf(c)} ✕`;
+      tagPick.el.classList.toggle('easy', !!basis); tagPick.el.classList.toggle('hard', !basis);
+      tagTrue.at.copy(B2(P0[0], P0[1])); beside(tagTrue, -away, 14); tagTrue.el.textContent = `가장 가까운 점 s=${prob.s}`;
+    }
+  }
+  // 실제 크기: 왼쪽은 오차 없는 식 768개(소거법), 오른쪽은 오차를 섞은 ML-KEM-768. 높이는 계산 횟수의 로그입니다.
+  const Y0 = -2.9, S = 0.03, BITS = [Math.log2(MULTS), 192], XS = [-1.2, 1.5];
+  const mPil = [new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial()], mSky = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }), mSkyEdge = new THREE.LineBasicMaterial(), mRule = new THREE.LineBasicMaterial();
+  const box = new THREE.BoxGeometry(1, 1, 1), pil = mPil.map((m, i) => { const b = new THREE.Mesh(box, m); b.position.x = XS[i]; gC.add(b); return b; });
+  const skyGeo = new THREE.PlaneGeometry(6.6, 2.2), sky = new THREE.Group(); sky.add(new THREE.Mesh(skyGeo, mSky), new THREE.LineSegments(new THREE.EdgesGeometry(skyGeo), mSkyEdge));
+  sky.rotation.x = -Math.PI / 2; sky.position.set(0.2, Y0 + 122.7 * S, 0); gC.add(sky);
+  const rule = [V(-3.3, Y0, 0), V(-3.3, Y0 + 200 * S, 0)]; [0, 64, 128, 192].forEach(b => rule.push(V(-3.3, Y0 + b * S, 0), V(-3.15, Y0 + b * S, 0)));
+  gC.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rule), mRule));
+  const pilLab = [0, 64, 128, 192].map(b => ctx.label(b ? `2<sup>${b}</sup>번` : '1번', 'dim', { obj: gC, at: V(-3.3, Y0 + b * S, 0), ax: -100, dx: -8 }));
+  pilLab.push(ctx.label('원자를 한 줄로 세워 우주 끝까지 닿는 수 · 2<sup>123</sup> (장면 5)', 'plate', { obj: gC, at: V(3.5, Y0 + 122.7 * S, 1.1), ax: -100, dy: -14 }));
+  pilLab.push(ctx.label('오차 없음<br>식 768개', 'slot', { obj: gC, at: V(XS[0], Y0, 0.6), ay: 0, dy: 6 }), ctx.label('오차 섞음<br><span style="white-space:nowrap">ML-KEM-768</span>', 'slot', { obj: gC, at: V(XS[1], Y0, 0.6), ay: 0, dy: 6 }));
+  const topL = ctx.label('', 'plate easy', { obj: gC, at: V(XS[0], Y0, 0), ay: -100, dy: -8 }), topR = ctx.label('약 2<sup>192</sup>번 · NIST 범주 3', 'plate hard', { obj: gC, at: V(XS[1], Y0, 0), ay: -100, dy: -8 });
+  pilLab.push(topL, topR);
+  const smooth = (x) => x * x * (3 - 2 * x);
+  function drawPillars() {
+    const frac = running() ? 1 - ((N - job.col) / N) ** 2 : 1;
+    [BITS[0] * S * frac, BITS[1] * S * smooth(rise)].forEach((h, i) => {
+      h = Math.max(0.004, h); pil[i].scale.set(0.9, h, 0.9); pil[i].position.y = Y0 + h / 2; (i ? topR : topL).at.y = Y0 + h;
+    });
+    topL.el.innerHTML = running() ? '소거하는 중' : job && job.ok ? `2<sup>28</sup>번 · ${(job.ms / 1000).toFixed(2)}초` : '약 2<sup>28</sup>번 · 소거법';
+  }
+  return {
+    theme(v) {
+      mPaper.color.set(v('--line')); mFrame.color.set(v('--muted')); mCell.color.set(v('--muted')); mInkLine.color.set(v('--muted'));
+      mEasyLine.color.set(v('--easy')); mHardLine.color.set(v('--hard')); mEasy.color.set(v('--easy')); mHard.color.set(v('--hard')); mArrow.color.set(v('--ink'));
+      mLat.color.set(0xffffff); cIn.set(v('--series-1')); cOut.set(v('--paper')).lerp(cIn, 0.45); mObs.color.set(v('--ink'));
+      mPil[0].color.set(v('--easy')); mPil[1].color.set(v('--hard')); mSky.color.set(v('--ink')); mSkyEdge.color.set(v('--ink')); mRule.color.set(v('--muted'));
+      recolor = dirty = true;
+    },
+    frame(st) {
+      seen = performance.now();
+      if (turned !== view) { ctx.group.rotation.set(view === 2 ? 0.16 : -0.22, view === 2 ? -0.3 : 0.14, 0); turned = view; dirty = true; }
+      const flat = view < 2, c1 = view === 1 ? corner(BASIS[basis]).p : null;
+      gP.visible = flat; gC.visible = !flat;
+      sLab.forEach((L, s) => { L.on = flat && grow >= 1 && (view === 0 ? s !== pick : s !== prob.s && s !== sOf(c1)); });
+      arrows.forEach(A => { A.tag.on = flat; });
+      marks.forEach(L => { L.on = flat; });
+      tagObs.on = tagPick.on = flat; tagSq.on = view === 0 && !!width; tagTrue.on = trueRing.visible = view === 1 && !basis;
+      colLine.visible = view === 0 && pick === first(); pathV.visible = view === 0;
+      pilLab.forEach(L => { L.on = !flat; });
+      let moving = false;
+      if (!flat) {
+        if (rise < 1) { rise = st.reduce ? 1 : Math.min(1, rise + st.dt / 1.6); moving = rise < 1; dirty = true; }
+        if (running()) dirty = true;
+        if (!dirty) return false;
+        dirty = false; drawPillars();
+        return moving;
+      }
+      if (grow < 1) { grow = st.reduce ? 1 : Math.min(1, grow + st.dt / 1.2); moving = grow < 1; dirty = true; }
+      const t = obs(), goal = B2(t[0], t[1], 0.04);
+      if (!placed || st.reduce) { obsBall.position.copy(goal); placed = true; }
+      else if (obsBall.position.distanceTo(goal) > 0.003) { obsBall.position.lerp(goal, Math.min(1, st.dt * 9)); moving = true; dirty = true; }
+      else obsBall.position.copy(goal);
+      if (!dirty) return false;
+      dirty = false; drawPlane();
+      return moving;
+    },
+  };
+});
+/* 장면 5: 계산 한 번을 원자 하나로 놓고 한 줄로 세운 길이. 원자에서 우주까지가 한 바퀴(약 123비트)이고, 그 뒤로는 원자 자리에 우주를 놓고 같은 길을 다시 갑니다. */
+Stage.add(5, (ctx) => {
+  const $ = (id) => document.getElementById(id), fmt = Stage.fmt;
+  // 에너지 눈금: Lenstra·Kleinjung·Thomé의 비유.
+  const WATER = [
+    [35, '티스푼 하나의 물을 끓이는 에너지'], [50, '샤워 한 번의 물(80리터)을 끓이는 에너지'], [65, '올림픽 수영장 하나를 끓이는 에너지'],
+    [80, '네덜란드에 하루 동안 내리는 비를 끓이는 에너지'], [90, '레만 호의 물 전부를 끓이는 에너지'], [105, '지중해의 물 전부를 끓이는 에너지'],
+    [114, '지구의 물 전부를 끓이는 에너지'], [140, '태양이 1년 동안 내는 에너지'], [256, '관측 가능한 우주의 질량을 모두 바꾼 에너지'],
+  ];
+  const ALGO = [[112, 'RSA-2048'], [128, 'P-256'], [152, 'RSA-4096'], [192, 'P-384'], [192, 'ML-KEM-768'], [256, '2<sup>256</sup>']];
+  // 한 자리에 알고리즘이 둘이면 누른 쪽만 표시합니다. 붙임말은 그 자리에서만 보입니다.
+  const NOTE = { 'RSA-4096': ' RSA-4096의 2<sup>152</sup>은 NIST SP 800-56B의 추정값입니다(추정식의 값은 약 2<sup>150</sup>).', 'ML-KEM-768': ' ML-KEM-768의 범주 3은 AES-192의 키를 찾는 것만큼 어렵다는 기준이고, 정확한 계산 횟수는 아닙니다.' };
+  // 길이는 모두 미터. 원자 지름 0.1nm, 관측 가능한 우주의 지름 약 930억 광년.
+  const ATOM = 1e-10, LY = 9.461e15, UNI = 8.8e26, LAP = Math.log2(UNI / ATOM);
+  const bitsOf = (m) => Math.log2(m / ATOM);
+  const REF = [
+    [ATOM, '원자 지름'], [2e-9, 'DNA 굵기'], [1e-7, '바이러스 지름'], [7.5e-6, '적혈구 지름'], [3e-4, '소금 알갱이'], [5e-3, '쌀알 길이'], [0.074, '야구공 지름'],
+    [1.7, '사람 키'], [105, '축구장 길이'], [8849, '에베레스트 높이'], [1.1e6, '한반도 길이'], [1.2742e7, '지구 지름'], [7.688e8, '달 궤도 지름'],
+    [2.992e11, '지구 궤도 지름'], [8.997e12, '해왕성 궤도 지름'], [4.25 * LY, '가장 가까운 별까지의 거리'], [1e5 * LY, '우리 은하 지름'],
+    [2.5e6 * LY, '안드로메다 은하까지의 거리'], [5.4e7 * LY, '처녀자리 은하단까지의 거리'], [5e8 * LY, '라니아케아 초은하단 지름'], [UNI, '관측 가능한 우주 지름'],
+  ];
+  const range = $('sc-bits'), sup = (e) => `<sup>${e}</sup>`;
+  function two(x) {   // 유효 숫자 두 자리
+    if (x < 9.95) return String(Math.round(x * 10) / 10);
+    const p = Math.pow(10, Math.floor(Math.log10(x)) - 1);
+    return fmt(Math.round(x / p) * p);
+  }
+  function kor(x) {   // 큰 수는 만·억·조로, 그보다 크면 10의 거듭제곱으로
+    if (x >= 9.95e15) { let e = Math.floor(Math.log10(x)), m = Math.round(x / Math.pow(10, e)); if (m === 10) { m = 1; e++; } return (m > 1 ? m + '×' : '') + '10' + sup(e); }
+    for (const [u, name] of [[1e12, '조'], [1e8, '억'], [1e4, '만']]) if (x >= u * 0.995) return two(x / u) + name;
+    return two(x);
+  }
+  const unit = (v, u) => { const s = kor(v); return s + (/[만억조]$/.test(s) ? ' ' : '') + u; };
+  function lenText(m) {
+    if (m < 9.95e-7) return two(m * 1e9) + 'nm';
+    if (m < 9.95e-4) return two(m * 1e6) + 'µm';
+    if (m < 9.95e-3) return two(m * 1e3) + 'mm';
+    if (m < 0.995) return two(m * 100) + 'cm';
+    if (m < 995) return two(m) + 'm';
+    if (m < 0.0995 * LY) return unit(m / 1000, 'km');
+    return unit(m / LY, '광년');
+  }
+  function near(m, short) {   // 줄의 길이를 가장 가까운 것에 견줍니다
+    let best = REF[0]; REF.forEach(r => { if (r[0] <= m * 1.25) best = r; });
+    const r = m / best[0];
+    if (short) return r < 1.25 ? `${best[1]}만 한 길이` : `${best[1]}의 ${kor(r)}배`;
+    return r < 1.25 ? `${best[1]}만 합니다` : `${best[1]}의 ${kor(r)}배입니다`;
+  }
+  function human(k) {
+    const ls = k * Math.log10(2) - 9; // 1초에 10억 번일 때 걸리는 초의 상용로그
+    if (ls < -3) return '1밀리초도 걸리지 않습니다';
+    const sec = Math.pow(10, Math.min(ls, 300));
+    if (sec < 0.9995) return `${Math.round(sec * 1000)}밀리초`;
+    if (ls < Math.log10(60)) return `${sec < 10 ? sec.toFixed(1) : Math.round(sec)}초`;
+    if (ls < Math.log10(3600)) return `${Math.round(sec / 60)}분`;
+    if (ls < Math.log10(86400)) return `${Math.round(sec / 3600)}시간`;
+    if (ls < Math.log10(3.156e7)) return `${Math.round(sec / 86400)}일`;
+    const ly = ls - Math.log10(3.156e7);
+    if (ly < 4) return `${fmt(Math.round(Math.pow(10, ly)))}년`;
+    if (ly < Math.log10(1.38e10)) return `약 10<sup>${Math.round(ly)}</sup>년`;
+    const lu = ly - Math.log10(1.38e10);
+    return lu < 1 ? `우주 나이의 ${Math.max(1, Math.round(Math.pow(10, lu)))}배` : `우주 나이의 10<sup>${Math.round(lu)}</sup>배`;
+  }
+  const lapOf = (b) => Math.min(2, Math.floor((b + 1e-9) / LAP));
+  let pick = '', bits = Number(range.value), playing = false, stopAt = 256, auto = !ctx.reduce.matches, live = true, tape = null, lapL = null;
+  function readout() {
+    const b = Math.round(bits), k = lapOf(bits), len = Math.pow(2, bits) * ATOM, inner = Math.pow(2, bits - k * LAP) * ATOM;
+    const big = k ? `우주 지름의 ${kor(len / UNI)}배` : lenText(len);
+    $('sc-pow').innerHTML = `2${sup(b)}번`;
+    $('sc-read').innerHTML = `줄의 길이는 <b class="len">${big}</b>. ` + (!k ? near(len) + '.'
+      : (k === 1 ? '우주를 원자만 하게 줄여도 ' : '우주를 원자만 하게 줄이기를 두 번 해도 ') + `<b class="len">${lenText(inner)}</b>(${near(inner, true)})입니다.`);
+    let cur = null; WATER.forEach(x => { if (x[0] <= bits + 1e-9) cur = x; });
+    const t = human(bits);
+    $('sc-mark').innerHTML = `1초에 10억 번 계산하면 ${/니다$/.test(t) ? t : `<b>${t}</b>`}. `
+      + (cur ? `드는 에너지는 <b>${cur[1]}</b>(2${sup(cur[0])})를 넘습니다.` : `드는 에너지는 티스푼 하나의 물을 끓이는 에너지(2${sup(35)})에 못 미칩니다.`)
+      + ALGO.filter(a => a[0] === b && NOTE[a[1]] && (!pick || pick === a[1])).map(a => NOTE[a[1]]).join('');
+    if (tape) tape.el.innerHTML = `원자 2${sup(b)}개 = ${big}`;
+    if (lapL) { lapL.on = k > 0; if (k) lapL.el.textContent = k === 1 ? '두 번째 바퀴 · 우주 하나를 원자 하나로 놓고 다시 갑니다' : '세 번째 바퀴 · 두 번째 바퀴의 우주를 원자 하나로 놓고 다시 갑니다'; }
+    $('sc-jump').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.b) === b && (!pick || pick === x.dataset.n))));
+  }
+  function setBits(v) { bits = Math.max(0, Math.min(256, v)); range.value = Math.round(bits); readout(); }
+  ALGO.forEach(([b, name]) => {
+    const x = document.createElement('button'); x.type = 'button'; x.dataset.b = b; x.dataset.n = name; x.innerHTML = name;
+    x.addEventListener('click', () => { playing = false; auto = false; pick = name; setBits(b); ctx.request(); });
+    $('sc-jump').append(x);
+  });
+  range.addEventListener('input', () => { playing = false; auto = false; pick = ''; setBits(Number(range.value)); ctx.request(); });
+  // 설명 재생이 보내는 신호: 지금 자리에서 정한 자리까지 이어서 갑니다(뒤로는 바로 옮깁니다).
+  range.addEventListener('glide', (e) => {
+    auto = false; pick = ''; if (bits > e.detail) setBits(e.detail);
+    stopAt = e.detail; playing = !!ctx.gl && !ctx.reduce.matches && bits < stopAt;
+    if (!playing && bits < stopAt) setBits(stopAt);   // 그림이 없거나 움직임을 줄였으면 바로 옮깁니다
+    ctx.request();
+  });
+  readout();
+  if (!ctx.gl) { $('sc-play').disabled = true; return {}; }
+
+  const RL = 6, D = Math.PI / 180;
+  const world = new THREE.Group(); ctx.group.add(world);
+  ctx.group.rotation.set(0.5, -0.25, 0);
+  const C = {}; ['ink', 'muted', 'line', 'wash', 'surface', 'series-1', 'series-2', 'hard', 'pale'].forEach(k => { C[k] = new THREE.Color(); });
+  let seed = 20261205;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const gau = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.732;
+  const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 14, 0, 7); g.fill(); return new THREE.CanvasTexture(c); })();
+  const circle = (r, n) => { const p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; p.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); } return new THREE.BufferGeometry().setFromPoints(p); };
+  const ring1 = circle(0.5, 160), ball = new THREE.SphereGeometry(0.5, 40, 26);
+  const cloud = (n, f) => { const a = new Float32Array(n * 3), v = [0, 0, 0]; for (let i = 0; i < n; i++) { f(v, i); a.set(v, i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); return g; };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+  // 견줄 것 하나: b는 "그것의 폭이 줄의 길이와 같아지는 비트 수". 묶음은 폭 1로 만들고 장면에서 배율만 바꿉니다.
+  const marks = [];
+  function mark(b, opt, build) {
+    const g = new THREE.Group(); g.visible = false; world.add(g);
+    const lm = Object.assign({ b, g, mats: [], labs: [], k: -1, a: -1, lo: -8.5, hi: 3, fin: 1, laps: [0, 1, 2], place: null }, opt);
+    const reg = (m, tok, o) => { m.transparent = true; lm.mats.push({ m, tok, o: o == null ? 1 : o }); return m; };
+    build(g, {
+      solid: (tok, o) => reg(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tok, o),
+      fill: (tok, o) => reg(new THREE.MeshBasicMaterial(), tok, o),
+      flat: (tok, o) => reg(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, depthWrite: false }), tok, o),
+      line: (tok, o) => reg(new THREE.LineBasicMaterial(), tok, o),
+      pts: (tok, size, o) => reg(new THREE.PointsMaterial({ size, sizeAttenuation: false, map: dot, depthWrite: false }), tok, o),
+      lab: (name, size, at, o) => {
+        const L = ctx.label('', 'mk', Object.assign({ obj: g, at: V(at[0], at[1], at[2]), ay: -135 }, o && o.opt)); L.on = false;
+        lm.labs.push(Object.assign({ name, size, y: at[1], min: 0.5, max: 13, cap: 0 }, o, { L }));
+      },
+    }, lm);
+    marks.push(lm);
+  }
+
+  // DNA: 굵기 2nm, 한 바퀴에 염기쌍 10개
+  mark(bitsOf(2e-9), { hi: 1.2, fin: 0.7 }, (g, k) => {
+    const N = 70, R = 0.46, GAP = 2.4, back = k.solid('muted'), o = new THREE.Object3D(), up = V(0, 1, 0), dir = V(0, 0, 0);
+    const at = (i, s) => V(Math.cos(i * Math.PI / 5 + s) * R, (i - N / 2) * 0.17, Math.sin(i * Math.PI / 5 + s) * R);
+    [0, GAP].forEach(s => { const pts = []; for (let i = 0; i <= N * 3; i++) pts.push(at(i / 3, s)); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 6, 0.04, 6), back)); });
+    const rungs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6), k.solid('ink', 0.9), N + 1);
+    for (let i = 0; i <= N; i++) { const p = at(i, 0), q = at(i, GAP); dir.copy(q).sub(p); o.position.copy(p).add(q).multiplyScalar(0.5); o.scale.set(1, dir.length(), 1); o.quaternion.setFromUnitVectors(up, dir.normalize()); o.updateMatrix(); rungs.setMatrixAt(i, o.matrix); }
+    rungs.frustumCulled = false; g.add(rungs);
+    k.lab('DNA 굵기', '2nm', [0.5, 0.42, 0], { opt: { ax: 0, ay: -50, dx: 10 }, max: 9 });
+  });
+  // 바이러스: 지름 약 100nm
+  mark(bitsOf(1e-7), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const pos = new THREE.IcosahedronGeometry(1, 1).attributes.position, seen = new Set(), pts = [];
+    for (let i = 0; i < pos.count; i++) { const v = V(0, 0, 0).fromBufferAttribute(pos, i), key = [v.x, v.y, v.z].map(x => x.toFixed(3)).join(); if (!seen.has(key)) { seen.add(key); pts.push(v); } }
+    const knobs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 10, 8), k.solid('ink'), pts.length), o = new THREE.Object3D();
+    pts.forEach((v, i) => { o.position.copy(v).multiplyScalar(0.455); o.updateMatrix(); knobs.setMatrixAt(i, o.matrix); });
+    knobs.frustumCulled = false;
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 2), k.solid('muted')), knobs);
+    k.lab('바이러스', '약 100nm', [0, 0.5, 0], { cap: 3 });
+  });
+  // 적혈구: 지름 약 7.5µm, 가운데가 오목한 원반
+  mark(bitsOf(7.5e-6), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const h = (r) => 0.25 * Math.sqrt(Math.max(0, 1 - r * r)) * (0.207 + 2.003 * r * r - 1.123 * Math.pow(r, 4)), prof = [];
+    for (let i = 0; i <= 28; i++) prof.push(new THREE.Vector2(i / 28 * 0.5, -h(i / 28)));
+    for (let i = 27; i >= 0; i--) prof.push(new THREE.Vector2(i / 28 * 0.5, h(i / 28)));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 56), k.solid('muted')));
+    k.lab('적혈구', '약 7.5µm', [0, 0.06, -0.5], { cap: 3 });
+  });
+  // 소금 알갱이: 약 0.3mm의 정육면체 결정
+  mark(bitsOf(3e-4), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), k.solid('pale')), e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), k.line('muted'));
+    m.rotation.y = e.rotation.y = 0.6; g.add(m, e);
+    k.lab('소금 알갱이', '약 0.3mm', [0, 0.3, -0.3], { cap: 3 });
+  });
+  // 쌀알: 길이 약 5mm
+  mark(bitsOf(5e-3), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const m = new THREE.Mesh(ball, k.solid('pale')); m.scale.set(1, 0.44, 0.48); g.add(m);
+    k.lab('쌀알', '약 5mm', [0, 0.22, -0.2], { cap: 3 });
+  });
+  // 야구공: 지름 7.4cm
+  mark(bitsOf(0.074), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const A = 0.4, pts = [];
+    for (let i = 0; i < 240; i++) { const t = i / 240 * 4 * Math.PI, th = Math.PI / 2 - (Math.PI / 2 - A) * Math.cos(t), ph = t / 2 + A * Math.sin(2 * t); pts.push(V(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).multiplyScalar(0.503)); }
+    g.add(new THREE.Mesh(ball, k.solid('pale')), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 240, 0.011, 6, true), k.solid('series-2')));
+    k.lab('야구공', '7.4cm', [0, 0.5, 0], { cap: 3 });
+  });
+  // 사람: 키와 두 팔 너비가 약 1.7m. 팔이 줄과 나란합니다.
+  mark(bitsOf(1.7), { hi: 1, fin: 0.7 }, (g, k) => {
+    const M = k.solid('muted');
+    const cyl = (r, len, x, y, lying) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), M); m.position.set(x, y, 0); if (lying) m.rotation.z = Math.PI / 2; g.add(m); };
+    cyl(0.028, 1, 0, 0, true); cyl(0.085, 0.37, 0, -0.14); cyl(0.042, 0.47, -0.05, -0.555); cyl(0.042, 0.47, 0.05, -0.555);
+    const head = new THREE.Mesh(ball, M); head.scale.setScalar(0.14); head.position.y = 0.135; g.add(head);
+    k.lab('사람', '두 팔 너비 약 1.7m', [0, 0.21, 0], { cap: 3 });
+  });
+  // 축구장: 길이 105m, 너비 68m
+  mark(bitsOf(105), { hi: 2.5 }, (g, k) => {
+    const W = 34 / 105, seg = [], Ln = (a, b, c, d) => seg.push(V(a, 0, b), V(c, 0, d));
+    const box = (x0, x1, z) => { Ln(x0, -z, x1, -z); Ln(x1, -z, x1, z); Ln(x1, z, x0, z); Ln(x0, z, x0, -z); };
+    box(-0.5, 0.5, W); Ln(0, -W, 0, W);
+    [-1, 1].forEach(s => { box(s * 0.5, s * (0.5 - 16.5 / 105), 20.16 / 105); box(s * 0.5, s * (0.5 - 5.5 / 105), 9.16 / 105); });
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(1, 2 * W), k.flat('wash', 0.85)); grass.rotation.x = -Math.PI / 2; grass.position.y = -0.003;
+    const mid = new THREE.Line(ring1, k.line('ink')); mid.scale.setScalar(18.3 / 105);
+    g.add(grass, new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), k.line('ink')), mid);
+    k.lab('축구장', '길이 105m', [0, 0, -W], { cap: 0 });
+  });
+  // 에베레스트: 높이 8,849m
+  mark(bitsOf(8849), { hi: 0.8, fin: 0.6 }, (g, k) => {
+    const geo = new THREE.ConeGeometry(0.5, 1, 11, 5), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), w = y > 0.49 ? 1 : 1 + 0.2 * Math.sin(3 * a + 6 * y) + 0.12 * Math.sin(7 * a + 1.3);
+      p.setXYZ(i, x * w, y > 0.49 || y < -0.49 ? y : y + 0.05 * Math.sin(5 * a + 9 * y), z * w);
+    }
+    const rock = geo.toNonIndexed(); rock.computeVertexNormals();
+    g.add(new THREE.Mesh(rock, k.solid('muted')));
+    k.lab('에베레스트', '높이 8.8km', [0, 0.5, 0], { cap: 3 });
+  });
+  // 지구: 지름 12,742km. 꼭대기에 한반도가 오도록 돌려 놓고, 가까이서는 꼭대기가, 멀리서는 중심이 가운데에 옵니다.
+  mark(bitsOf(1.2742e7), { hi: 5.6, place(lm, d, s) { const f = Math.max(0, Math.min(1, (d + 0.5) / 2.5)); lm.g.position.y = -0.5 * s * f * f * (3 - 2 * f); } }, (g, k) => {
+    const R = 0.5015, gp = [], sph = (la, lo) => V(Math.cos(la * D) * Math.sin(lo * D), Math.sin(la * D), Math.cos(la * D) * Math.cos(lo * D)).multiplyScalar(R);
+    for (let la = -75; la <= 75; la += 15) for (let i = 0; i < 72; i++) gp.push(sph(la, i * 5), sph(la, i * 5 + 5));
+    for (let lo = 0; lo < 360; lo += 15) for (let i = -17; i < 17; i++) gp.push(sph(i * 5, lo), sph(i * 5 + 5, lo));
+    const grat = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp), k.line('muted', 0.45)); grat.rotation.x = -52 * D;
+    // 한반도의 윤곽(경도, 위도). 손으로 줄인 대략의 모양입니다.
+    const KOR = [[124.4, 39.9], [125.0, 40.45], [125.8, 40.8], [126.3, 41.15], [126.85, 41.8], [128.2, 41.4], [128.06, 42.0], [129.2, 42.2], [129.75, 42.43], [129.98, 42.96], [130.7, 42.3], [130.3, 42.25],
+      [129.8, 41.8], [129.65, 41.4], [129.7, 40.83], [129.2, 40.67], [128.9, 40.45], [128.2, 40.03], [127.55, 39.83], [127.45, 39.17], [128.35, 38.6], [128.6, 38.2], [128.9, 37.75], [129.17, 37.45],
+      [129.4, 37.0], [129.4, 36.4], [129.57, 36.08], [129.4, 35.5], [129.1, 35.1], [128.6, 34.85], [127.75, 34.75], [127.3, 34.5], [126.5, 34.3], [126.35, 34.8], [126.4, 35.3], [126.55, 35.98],
+      [126.15, 36.75], [126.85, 36.95], [126.6, 37.45], [126.3, 37.75], [125.7, 38.0], [125.2, 37.7], [124.65, 38.1], [125.2, 38.7], [125.15, 39.3], [125.6, 39.6], [124.7, 39.55]];
+    const km = (lo, la) => new THREE.Vector2((lo - 127.5) * 87.72 / 12742, (la - 38) * 111.32 / 12742);
+    const land = new THREE.Shape(KOR.map(p => km(p[0], p[1]))), jeju = new THREE.Shape();
+    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, q = km(126.55 + 0.4 * Math.cos(a), 33.38 + 0.14 * Math.sin(a) + 0.03 * Math.cos(a)); if (i) jeju.lineTo(q.x, q.y); else jeju.moveTo(q.x, q.y); }
+    const patch = new THREE.Mesh(new THREE.ShapeGeometry([land, jeju]), k.flat('ink', 0.9)); patch.rotation.x = -Math.PI / 2; patch.position.y = R + 0.0006;
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 96, 64), k.fill('wash')), grat, patch);
+    k.lab('한반도', '남북 약 1,100km', [0.004, 0.5, -0.046], { min: 6, max: 230 });
+    k.lab('지구', '지름 12,742km', [0, 0.5, 0], { min: 0.45, max: 9, cap: 0 });
+  });
+  // 달의 궤도: 지름 약 77만 km
+  mark(bitsOf(7.688e8), { hi: 3.4 }, (g, k) => {
+    const a = 0.7, moon = new THREE.Points(new THREE.BufferGeometry().setFromPoints([V(0.5 * Math.cos(a), 0, -0.5 * Math.sin(a))]), k.pts('ink', 6));
+    g.add(new THREE.Line(ring1, k.line('muted')), moon);
+    k.lab('달의 궤도', '지름 77만 km', [0, 0, -0.5], { max: 11 });
+    k.lab('달', '', [0.5 * Math.cos(a), 0, -0.5 * Math.sin(a)], { min: 1.4, max: 16, opt: { ax: 0, ay: -50, dx: 8 } });
+  });
+  // 태양계: 해왕성 궤도의 지름 약 60AU = 90억 km. 원점은 지구이고 태양은 1AU 옆에 있습니다.
+  mark(bitsOf(8.997e12), { hi: 8.2 }, (g, k) => {
+    const AU = 1 / 60.14, sun = -AU, orbit = k.line('muted', 0.8), dots = [];
+    [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07].forEach((a, i) => {
+      const ring = new THREE.Line(ring1, orbit); ring.scale.setScalar(2 * a * AU); ring.position.x = sun; g.add(ring);
+      const t = i === 2 ? 0 : i * 2.4 + 0.6; dots.push(V(sun + a * AU * Math.cos(t), 0, -a * AU * Math.sin(t)));
+    });
+    g.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(dots), k.pts('ink', 4)), new THREE.Points(new THREE.BufferGeometry().setFromPoints([V(sun, 0, 0)]), k.pts('series-2', 10)));
+    k.lab('태양', '', [sun, 0, 0], { min: 40, max: 3000 });
+    k.lab('지구 궤도', '지름 3억 km', [sun, 0, -AU], { min: 16, max: 330 });
+    k.lab('지구 궤도', '', [0, 0, 0], { min: 330, max: 4000, opt: { ay: 70 } });
+    k.lab('해왕성 궤도', '지름 90억 km', [0, 0, -0.5], { min: 0.5, max: 10 });
+  });
+  // 가장 가까운 별: 4.2광년. 반지름이 그 거리인 공의 지름을 폭으로 잡았습니다.
+  mark(bitsOf(8.49 * LY), { hi: 4, lo: -5 }, (g, k) => {
+    const P = V(0.25, 0.35, -0.9).setLength(0.5);
+    const far = cloud(70, (v) => { const r = 0.62 + 3.4 * Math.cbrt(rnd()), a = rnd() * 6.283, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); v[0] = r * q * Math.cos(a); v[1] = r * y * 0.7; v[2] = r * q * Math.sin(a); });
+    g.add(new THREE.Points(far, k.pts('ink', 3, 0.85)), new THREE.Points(new THREE.BufferGeometry().setFromPoints([P]), k.pts('ink', 5)), new THREE.Points(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0)]), k.pts('series-2', 6)));
+    k.lab('가장 가까운 별', '4.2광년', [P.x, P.y, P.z], { min: 1.2, max: 40 });
+  });
+  // 우리 은하: 지름 약 10만 광년. 태양은 중심에서 2.6만 광년 떨어져 있습니다.
+  mark(bitsOf(1e5 * LY), { hi: 3.2 }, (g, k) => {
+    const CX = -0.26;
+    const geo = cloud(5200, (v, i) => {
+      let x, y, z;
+      if (i < 900) { x = gau() * 0.035; z = gau() * 0.03; y = gau() * 0.02; }
+      else if (i < 1700) { const r = Math.sqrt(rnd()) * 0.5, a = rnd() * 6.283; x = Math.cos(a) * r; z = Math.sin(a) * r; y = gau() * 0.006; }
+      else { const r = 0.05 + 0.45 * Math.pow(rnd(), 0.8), a = (i % 4) * Math.PI / 2 + 4.3 * Math.log(r / 0.05) + gau() * 0.1; x = Math.cos(a) * r + gau() * 0.011; z = Math.sin(a) * r + gau() * 0.011; y = gau() * 0.005; }
+      v[0] = x + CX; v[1] = y; v[2] = z;
+    });
+    g.add(new THREE.Points(geo, k.pts('ink', 1.8, 0.9)), new THREE.Points(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0)]), k.pts('series-2', 6)));
+    k.lab('우리 은하', '지름 약 10만 광년', [CX, 0, -0.5], { min: 0.6, max: 12 });
+    k.lab('태양계', '', [0, 0, 0], { min: 2.5, max: 40, opt: { ay: 60 } });
+  });
+  // 안드로메다 은하: 250만 광년. 주변의 작은 은하들과 함께 국부 은하군을 이룹니다.
+  mark(bitsOf(5e6 * LY), { hi: 3.5 }, (g, k) => {
+    const P = V(0.45, 0.5, -0.74).setLength(0.5), Q = V(0.6, 0.4, -0.7).setLength(0.56);
+    const geo = cloud(360, (v, i) => {
+      if (i < 240) { const r = Math.sqrt(rnd()) * 0.022, a = rnd() * 6.283; v[0] = P.x + Math.cos(a) * r; v[1] = P.y + Math.sin(a) * r * 0.35; v[2] = P.z + Math.sin(a) * r * 0.5; }
+      else if (i < 300) { v[0] = Q.x + gau() * 0.004; v[1] = Q.y + gau() * 0.004; v[2] = Q.z + gau() * 0.004; }
+      else { const r = 0.04 + 0.6 * rnd(), a = rnd() * 6.283, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); v[0] = r * q * Math.cos(a); v[1] = r * y * 0.6; v[2] = r * q * Math.sin(a); }
+    });
+    g.add(new THREE.Points(geo, k.pts('ink', 2, 0.9)));
+    k.lab('안드로메다 은하', '250만 광년', [P.x, P.y, P.z], { min: 1, max: 30 });
+  });
+  // 처녀자리 은하단: 5,400만 광년. 여기서부터 점 하나가 은하 하나입니다.
+  mark(bitsOf(1.08e8 * LY), { hi: 3.5 }, (g, k) => {
+    const P = V(-0.5, 0.42, -0.72).setLength(0.5);
+    const geo = cloud(1100, (v, i) => {
+      if (i < 280) { v[0] = P.x + gau() * 0.028; v[1] = P.y + gau() * 0.022; v[2] = P.z + gau() * 0.028; }
+      else if (i < 680) { const t = Math.pow(rnd(), 1.3); v[0] = P.x * (1 - t) + gau() * 0.07; v[1] = P.y * (1 - t) + gau() * 0.04; v[2] = P.z * (1 - t) + gau() * 0.07; }
+      else { v[0] = P.x + gau() * 0.3; v[1] = P.y + gau() * 0.12; v[2] = P.z + gau() * 0.3; }
+    });
+    g.add(new THREE.Points(geo, k.pts('ink', 2, 0.9)));
+    k.lab('처녀자리 은하단', '5,400만 광년 · 점 하나가 은하 하나', [P.x, P.y, P.z], { min: 1, max: 30 });
+  });
+  // 라니아케아 초은하단: 지름 약 5억 광년. 은하들이 한곳으로 흘러드는 모양입니다.
+  mark(bitsOf(5e8 * LY), { hi: 3.5 }, (g, k) => {
+    const G = V(0.2, 0.02, -0.12), starts = [];
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, y = (rnd() * 2 - 1) * 0.5, q = Math.sqrt(1 - y * y); starts.push([V(0.5 * q * Math.cos(a), 0.3 * y, 0.5 * q * Math.sin(a)), V(gau() * 0.12, gau() * 0.06, gau() * 0.12)]); }
+    starts.push([V(-0.3, -0.03, 0.18), V(0.03, 0, -0.02)]);   // 우리가 있는 흐름
+    const geo = cloud(1700, (v, i) => {
+      const s = starts[i % starts.length], t = Math.pow(rnd(), 0.7), u = 1 - t, w = 0.03 * u + 0.012;
+      v[0] = s[0].x * u * u + (s[0].x + G.x) * 0.5 * 2 * u * t + s[1].x * 2 * u * t + G.x * t * t + gau() * w;
+      v[1] = s[0].y * u * u + (s[0].y + G.y) * 0.5 * 2 * u * t + s[1].y * 2 * u * t + G.y * t * t + gau() * w * 0.6;
+      v[2] = s[0].z * u * u + (s[0].z + G.z) * 0.5 * 2 * u * t + s[1].z * 2 * u * t + G.z * t * t + gau() * w;
+    });
+    g.add(new THREE.Points(geo, k.pts('ink', 1.8, 0.9)), new THREE.Line(ring1, k.line('muted', 0.5)));
+    k.lab('라니아케아 초은하단', '지름 약 5억 광년', [0, 0, -0.5], { min: 0.6, max: 12 });
+  });
+  // 관측 가능한 우주: 지름 약 930억 광년. 은하들이 그물처럼 이어져 있습니다.
+  mark(LAP, { hi: 3.5, lo: -9, laps: [0, 1] }, (g, k) => {
+    const nodes = []; while (nodes.length < 90) { const p = V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); if (p.lengthSq() < 1) nodes.push(p.multiplyScalar(0.49)); }
+    const edges = []; nodes.forEach((p) => { nodes.map((q, j) => [p.distanceToSquared(q), j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(x => edges.push([p, nodes[x[1]]])); });
+    const tmp = V(0, 0, 0);
+    const geo = cloud(4200, (v, i) => {
+      const e = edges[i % edges.length], t = 0.5 - 0.5 * Math.cos(Math.PI * rnd());
+      tmp.copy(e[0]).lerp(e[1], t); tmp.x += gau() * 0.01; tmp.y += gau() * 0.01; tmp.z += gau() * 0.01; if (tmp.length() > 0.495) tmp.setLength(0.495);
+      v[0] = tmp.x; v[1] = tmp.y; v[2] = tmp.z;
+    });
+    const rim = k.line('muted', 0.7);
+    [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]].forEach(r => { const c = new THREE.Line(ring1, rim); c.rotation.set(r[0], 0, r[1]); g.add(c); });
+    g.add(new THREE.Points(geo, k.pts('ink', 1.7, 0.85)), new THREE.Mesh(ball, k.flat('ink', 0.05)));
+    k.lab('관측 가능한 우주', '지름 약 930억 광년', [0, 0.5, 0], { min: 0.6, max: 12, cap: 3.1 });
+  });
+  // 눈금 고리: 첫 바퀴에서는 길이, 그 뒤로는 점의 개수를 적습니다.
+  const hoop = (b, text, laps) => mark(b, { lo: -6.5, hi: 1.3, fin: 0.7, laps, hoop: true }, (g, k) => {
+    g.add(new THREE.Line(ring1, k.line('muted', 0.5)));
+    k.lab('', text, [0, 0, 0.5], { min: 0.7, max: 9, opt: { ay: 40 } });
+  });
+  [[1e-9, '1nm'], [1e-6, '1µm'], [1e-3, '1mm'], [1, '1m'], [1e3, '1km'], [1e6, '1,000km'], [1e9, '100만 km'], [1e12, '10억 km'], [1e15, '1조 km'], [LY, '1광년'], [1e3 * LY, '1,000광년'], [1e6 * LY, '100만 광년'], [1e9 * LY, '10억 광년']]
+    .forEach(([m, text]) => hoop(bitsOf(m), text, [0]));
+  for (let e = 1; e <= 34; e += 3) hoop(e * Math.log2(10), '점 ' + (e < 16 ? kor(Math.pow(10, e)) : '10' + sup(e)) + '개', [1, 2]);
+
+  // 멀리 있는 것들의 먼지: 별(5광년~3,000광년)과 은하(400만 광년~우주 끝). 줌을 따라 안쪽으로 흘러 들어옵니다.
+  const DN = 380, DP = 7, DR = 13, dPos = new Float32Array(DN * 3), dA = new Float32Array(DN), dDir = [], dPh = [];
+  for (let i = 0; i < DN; i++) { const a = rnd() * 6.283, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); dDir.push([q * Math.cos(a), y * 0.55, q * Math.sin(a)]); dPh.push(rnd() * DP); }
+  const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('aA', new THREE.BufferAttribute(dA, 1));
+  const dMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color() }, uS: { value: 2.8 * Math.min(window.devicePixelRatio || 1, 2) } },
+    vertexShader: 'attribute float aA; varying float vA; uniform float uS; void main() { vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uS; }',
+    fragmentShader: 'uniform vec3 uC; varying float vA; void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(uC, vA * smoothstep(0.5, 0.25, d)); }',
+  });
+  const dust = new THREE.Points(dGeo, dMat); dust.frustumCulled = false; world.add(dust);
+  const soft = (x, lo, hi) => Math.max(0, Math.min(1, Math.log2(x / lo), Math.log2(hi / x)));
+
+  // 줄: 원자(뒤 바퀴에서는 우주)를 이은 것. 80개까지는 하나씩 보이고 그 뒤로는 선입니다.
+  const mAtom = new THREE.MeshLambertMaterial(), mUni = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, depthWrite: false }), mRod = new THREE.MeshBasicMaterial();
+  const beads = new THREE.InstancedMesh(ball, mAtom, 80), bo = new THREE.Object3D(); beads.frustumCulled = false; beads.count = 0;
+  const cube = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.Mesh(cube, mRod), ends = [new THREE.Mesh(cube, mRod), new THREE.Mesh(cube, mRod)];
+  world.add(beads, rod, ends[0], ends[1]);
+  const atomL = ctx.label('<b>원자 하나 = 계산 한 번</b> 0.1nm', 'mk', { obj: world, ay: -135 });
+  const rowL = ctx.label('', 'mk hard', { obj: world, ay: -135 }); rowL.on = false; let rowN = -1;
+
+  // 오른쪽 기둥: 0에서 256비트까지. 원자에서 우주까지가 한 바퀴입니다. 돌려도 따라 돌지 않습니다.
+  const pole = new THREE.Group(); pole.position.x = 3.9; ctx.root.add(pole);
+  const yOf = (b) => -3.5 + 7 * b / 256;
+  const mP0 = new THREE.LineBasicMaterial(), mP1 = new THREE.LineBasicMaterial(), mTick = new THREE.MeshBasicMaterial(), mNow = new THREE.MeshBasicMaterial();
+  const span = (a, b, m) => pole.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, yOf(a), 0), V(0, yOf(b), 0)]), m));
+  span(0, LAP, mP0); span(LAP, 256, mP1);
+  const sideL = [];
+  [[0, '원자'], [bitsOf(0.074), '야구공'], [bitsOf(1.2742e7), '지구'], [bitsOf(1e5 * LY), '우리 은하'], [LAP, '우주 · 한 바퀴'], [2 * LAP, '두 바퀴']].forEach(([b, name]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.035), mTick); m.position.set(-0.11, yOf(b), 0); pole.add(m);
+    sideL.push(ctx.label(name, b > LAP ? 'hard' : 'dim', { obj: pole, at: V(-0.3, yOf(b), 0), ax: -100 }));
+  });
+  [[112, 'RSA-2048'], [128, 'P-256'], [152, 'RSA-4096'], [192, 'P-384<br>ML-KEM-768']].forEach(([b, name]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.05), mTick); m.position.set(0.11, yOf(b), 0); pole.add(m);
+    sideL.push(ctx.label(name, 'mono', { obj: pole, at: V(0.3, yOf(b), 0), ax: 0 }));
+  });
+  const now = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), mNow); now.position.z = 0.01; pole.add(now);
+  tape = ctx.label('', 'plate', { obj: ctx.root, at: V(-0.9, -3.75, 0) });
+  lapL = ctx.label('', 'plate hard', { obj: ctx.root, at: V(-0.9, 3.55, 0) }); lapL.on = false;
+  readout();
+
+  const mix = new THREE.Color();
+  let shift = 0, fresh = true, ghost = 1, lapNow = 0;
+  function paint(lm) { lm.mats.forEach(x => { x.m.color.copy(C[x.tok]); if (lm.k > 0) x.m.color.lerp(C.hard, 0.8); }); }
+  function show(lm) {
+    let k = -1, d = 0;
+    for (const c of lm.laps) { const dd = lm.b + c * LAP - bits; if (dd > lm.lo && dd < lm.hi) { k = c; d = dd; break; } }
+    if (k < 0) { if (lm.g.visible) { lm.g.visible = false; lm.labs.forEach(x => { x.L.on = false; }); } return; }
+    const s = RL * Math.pow(2, d), a = Math.max(0, Math.min(1, (lm.hi - d) / lm.fin, (d - lm.lo) / 1.5)) * (k > 0 && k === lapNow && !lm.hoop ? ghost : 1);
+    lm.g.visible = true; lm.g.scale.setScalar(s);
+    if (lm.place) lm.place(lm, d, s);
+    if (k !== lm.k) {
+      lm.k = k; lm.a = -1; paint(lm);
+      lm.labs.forEach(x => {
+        x.L.el.innerHTML = x.name ? (k ? `${k === 1 ? '두' : '세'} 번째 바퀴의 <b>${x.name}</b> 자리` : `<b>${x.name}</b>${x.size ? ' ' + x.size : ''}`) : x.size;
+        x.L.el.classList.toggle('hard', k > 0);
+      });
+    }
+    if (a !== lm.a) { lm.a = a; lm.mats.forEach(x => { const o = x.o * a * (lm.k > 0 && x.m.isMeshLambertMaterial ? 0.6 : 1); x.m.opacity = o; if (!x.m.isPointsMaterial && x.m.depthWrite) x.m.transparent = o < 0.999; }); }
+    lm.labs.forEach(x => { x.L.on = a > 0.55 && s > x.min && s < x.max; x.L.alpha = Math.min(1, (a - 0.55) / 0.3); if (x.cap) x.L.at.y = Math.min(x.y, x.cap / s); });
+  }
+
+  $('sc-play').addEventListener('click', () => { auto = false; pick = ''; if (ctx.reduce.matches) setBits(256); else { setBits(0); stopAt = 256; playing = true; } ctx.request(); });
+  return {
+    theme(v) {
+      ['ink', 'muted', 'line', 'wash', 'surface', 'series-1', 'series-2', 'hard'].forEach(k => C[k].set(v('--' + k)));
+      const a = {}, b = {}; C.ink.getHSL(a); C.surface.getHSL(b); C.pale.copy(a.l > b.l ? C.ink : C.surface);
+      marks.forEach(paint);
+      mAtom.color.copy(C['series-1']); mRod.color.copy(C['series-1']); mUni.color.copy(C.hard);
+      mP0.color.copy(C.muted); mP1.color.copy(C.hard); mTick.color.copy(C.muted); mNow.color.copy(C['series-1']);
+    },
+    turn(ax, ay) { ctx.group.rotation.y += ax; ctx.group.rotation.x = Math.max(0.05, Math.min(1.3, ctx.group.rotation.x + ay)); },
+    frame(st) {
+      if (playing && st.reduce) setBits(stopAt);
+      if (st.reduce || !st.active) playing = false;
+      if (auto && st.active && st.vis > 0.97 && !st.reduce && !st.directed) { auto = false; setBits(0); stopAt = 112; playing = true; }
+      if (playing) { setBits(Math.min(stopAt, bits + st.dt * (lapOf(bits) ? 12 : 5))); if (bits >= stopAt) playing = false; }
+      if (live !== !playing) { live = !playing; $('sc-read').setAttribute('aria-live', live ? 'polite' : 'off'); if (live) readout(); }
+      const k = lapOf(bits), nl = bits - k * LAP, count = Math.pow(2, nl), s = RL / count;
+      // 줄
+      const N = Math.max(1, Math.round(count)), j0 = Math.floor((N - 1) / 2), x0 = -(j0 + 0.5) * s, x1 = (N - j0 - 0.5) * s, th = k ? 0.04 : Math.max(0.035, Math.min(0.12, s * 0.3));
+      rod.position.x = (x0 + x1) / 2; rod.scale.set(Math.max(0.001, x1 - x0), th, th);
+      ends.forEach((e, i) => { e.position.x = i ? x1 : x0; e.scale.set(0.03, 0.34, 0.03); e.visible = N > 80; });
+      if (N <= 80) {
+        beads.material = k ? mUni : mAtom; beads.count = N;
+        for (let j = 0; j < N; j++) { bo.position.set((j - j0) * s, 0, 0); bo.scale.setScalar(k && j === j0 ? 0 : s); bo.updateMatrix(); beads.setMatrixAt(j, bo.matrix); }
+        beads.instanceMatrix.needsUpdate = true;
+      } else beads.count = 0;
+      atomL.on = !k && s > 0.7; atomL.at.set(0, Math.min(s / 2, 2.9), 0);
+      rowL.on = k > 0 && N > 1 && N <= 80; rowL.at.set((x0 + x1) / 2, s / 2, 0);
+      if (rowL.on && rowN !== bits) { rowN = bits; rowL.el.innerHTML = `<b>${k === 1 ? '우주' : '두 번째 바퀴의 우주'} ${two(count)}개</b>`; }
+      const want = -(x0 + x1) / 2, gap = want - shift, slow = !(fresh || st.reduce) && Math.abs(gap) > 0.004;
+      shift = slow ? shift + gap * Math.min(1, st.dt * 9 + 0.02) : want; fresh = false; world.position.x = shift;
+      ghost = Math.max(0, Math.min(1, nl - 6.3)); lapNow = k;
+      marks.forEach(show);
+      // 먼지
+      const perUnit = count * ATOM / RL / LY; let any = false;
+      for (let i = 0; i < DN; i++) {
+        const u = ((nl + dPh[i]) % DP) / DP, r = DR * Math.pow(2, -u * DP), ph = r * perUnit;
+        const a = Math.max(soft(ph, 5, 3000), soft(ph, 4e6, 4.6e10)) * Math.min(1, u * 8, (1 - u) * 4), dd = dDir[i];
+        dA[i] = a * 0.85; if (a > 0) any = true;
+        dPos[i * 3] = dd[0] * r; dPos[i * 3 + 1] = dd[1] * r; dPos[i * 3 + 2] = dd[2] * r;
+      }
+      dust.visible = any;
+      if (any) { dGeo.attributes.position.needsUpdate = true; dGeo.attributes.aA.needsUpdate = true; dMat.uniforms.uC.value.copy(k ? mix.copy(C.ink).lerp(C.hard, 0.8) : C.ink); }
+      // 자리
+      const side = !st.view.narrow, cx = side ? -0.9 : 0;
+      ctx.group.position.x = cx; tape.at.x = cx; lapL.at.x = cx;
+      pole.visible = side; sideL.forEach(L => { L.on = side; });
+      now.position.y = yOf(bits);
+      return playing || slow;
+    },
+  };
+});
+/* 장면 6: Lenstra–Verheul 2001의 모형. 가로 = 해, 세로 = 계산량(로그), 깊이 = 알고리즘. */
+Stage.add(6, (ctx) => {
+  const $ = (id) => document.getElementById(id);
+  const S0 = 1982, G = 12 / 18 + 1 / 10, A0 = Math.log2(5e5);
+  const Lf = (k) => { const ln = k * Math.LN2; return 1.9229 * Math.cbrt(ln) * Math.pow(Math.log(ln), 2 / 3) / Math.LN2; };
+  const attacker = (y) => A0 + (y - S0) * G;                       // 그해에 감당할 수 없다고 보는 계산량 (log2 MIPS-년)
+  const rsa = (k) => Lf(k) - Lf(512) + Math.log2(1e4);              // 1999년 기준 풀이 비용
+  const KEYS = [
+    { name: 'RSA-2048', base: rsa(2048), rsa: true },
+    { name: 'RSA-3072', base: rsa(3072), rsa: true },
+    { name: 'P-256', base: 256 / 2 + 2 * Math.log2(256) - 109 / 2 - 2 * Math.log2(109) + Math.log2(2.2e6), rsa: false },
+  ];
+  const cost = (key, y, s) => key.base - (key.rsa ? s * (y - 1999) : 0);
+  const cross = (key, s) => key.rsa && s > 0 ? (key.base - A0 + 1999 * s + S0 * G) / (s + G) : S0 + (key.base - A0) / G;
+  const RS = [[0, '없음'], [24, '24개월'], [18, '18개월'], [12, '12개월']];
+  const yEl = $('m6-y'), seg = $('m6-r');
+  let r = 18, dirty = true;
+  function readout() {
+    const Y = Number(yEl.value), s = r ? 12 / r : 0;
+    $('m6-yo').textContent = `${Y}년`;
+    const last = KEYS.map(k => Math.floor(cross(k, s) + 1e-9));
+    const under = KEYS.filter((k, i) => last[i] < Y).map(k => k.name);
+    $('m6-read').innerHTML = `마진이 남는 마지막 해: ${KEYS.map((k, i) => `${k.name} <b>${last[i]}년</b>`).join(', ')}. `
+      + (under.length ? `${Y}년까지 지키려면 ${under.join(', ')}로는 모자랍니다.` : `${Y}년까지는 셋 다 마진이 남습니다.`);
+    dirty = true; ctx.request();
+  }
+  RS.forEach(([months, name]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(months === r));
+    b.addEventListener('click', () => { r = months; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); readout(); });
+    seg.append(b);
+  });
+  yEl.addEventListener('input', readout);
+  readout();
+  if (!ctx.gl) return {};
+
+  const X = (y) => (y - 2045) * 0.1, Yv = (v) => (v - 70) * 0.075, Y0 = 2000, Y1 = 2090, LANES = [1.3, 0, -1.3], HALF = 0.42, DEPTH = 2.1, FLOOR = Yv(30);
+  const mWater = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+  const mAbove = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), mBelow = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+  const mPane = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const mEdge = new THREE.LineBasicMaterial(), mGrid = new THREE.LineBasicMaterial(), mHard = new THREE.LineBasicMaterial();
+  const mOk = new THREE.MeshBasicMaterial(), mBad = new THREE.MeshBasicMaterial();
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function quad(mat) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; ctx.group.add(m); return m;
+  }
+  function setQuad(m, xa, ya, xb, yb, z, half) {
+    m.geometry.attributes.position.array.set([xa, ya, z - half, xa, ya, z + half, xb, yb, z - half, xb, yb, z + half]);
+    m.geometry.attributes.position.needsUpdate = true; m.geometry.computeVertexNormals();
+  }
+  // 바닥과 연도 눈금
+  const lines = [V(X(Y0), FLOOR, -DEPTH), V(X(Y1), FLOOR, -DEPTH), V(X(Y0), FLOOR, DEPTH), V(X(Y1), FLOOR, DEPTH)];
+  for (let y = Y0; y <= Y1; y += 10) lines.push(V(X(y), FLOOR, -DEPTH), V(X(y), FLOOR, DEPTH));
+  ctx.group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), mGrid));
+  for (let y = Y0; y <= Y1; y += 20) ctx.label(String(y), 'mono', { at: V(X(y), FLOOR, DEPTH + 0.3) });
+  ctx.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(X(2026), FLOOR, DEPTH), V(X(2026), FLOOR, -DEPTH), V(X(2026), Yv(attacker(2026)), -DEPTH)]), mEdge));
+  ctx.label('오늘', 'plate', { at: V(X(2026), FLOOR, DEPTH + 0.3), dy: 18 });
+  // 공격자의 계산량: 해마다 올라오는 면
+  const water = quad(mWater); setQuad(water, X(Y0), Yv(attacker(Y0)), X(Y1), Yv(attacker(Y1)), 0, DEPTH);
+  ctx.group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([
+    V(X(Y0), Yv(attacker(Y0)), DEPTH), V(X(Y1), Yv(attacker(Y1)), DEPTH), V(X(Y0), Yv(attacker(Y0)), -DEPTH), V(X(Y1), Yv(attacker(Y1)), -DEPTH)]), mHard));
+  ctx.label('공격자가 감당할 수 있는 계산량', 'hard', { at: V(X(2074), Yv(attacker(2074)), DEPTH), ax: 0, dx: 8, dy: 12 });
+  // 키마다 띠 하나: 면 위에 있는 구간과 잠긴 구간
+  const ball = new THREE.SphereGeometry(1, 16, 12), bar = new THREE.BoxGeometry(1, 1, 1);
+  const rows = KEYS.map((key, n) => {
+    const z = LANES[n], dot = new THREE.Mesh(ball, mBad), pin = new THREE.Mesh(ball, mOk), gap = new THREE.Mesh(bar, mOk);
+    dot.scale.setScalar(0.09); pin.scale.setScalar(0.08); ctx.group.add(dot, pin, gap);
+    return { key, z, above: quad(mAbove), below: quad(mBelow), dot, pin, gap,
+      name: ctx.label(key.name, 'plate mono', { at: V(X(Y0) + 0.1, 0, z), ax: 0, dy: -14 }),
+      year: ctx.label('', 'plate hard mono', { obj: dot, dy: 16 }),
+      room: ctx.label('', 'plate mono', { obj: pin, ax: 0, dx: 10 }) };
+  });
+  // 지켜야 하는 마지막 해
+  const pane = new THREE.Group(), paneGeo = new THREE.PlaneGeometry(2 * DEPTH, Yv(110) - FLOOR);
+  pane.add(new THREE.Mesh(paneGeo, mPane), new THREE.LineSegments(new THREE.EdgesGeometry(paneGeo), mEdge));
+  pane.rotation.y = Math.PI / 2; pane.position.y = (Yv(110) + FLOOR) / 2; ctx.group.add(pane);
+  const paneTag = ctx.label('', 'plate mono', { obj: pane, at: V(0, (Yv(110) - FLOOR) / 2 + 0.3, 0) });
+  ctx.group.rotation.set(0.3, -0.42, 0);
+  let slope = 12 / 18;
+  return {
+    theme(v) {
+      mWater.color.set(v('--hard')); mHard.color.set(v('--hard')); mAbove.color.set(v('--ink')); mBelow.color.set(v('--hard'));
+      mPane.color.set(v('--ink')); mEdge.color.set(v('--ink')); mGrid.color.set(v('--line')); mOk.color.set(v('--easy')); mBad.color.set(v('--hard'));
+    },
+    frame(st) {
+      const target = r ? 12 / r : 0;
+      let moving = false;
+      if (Math.abs(target - slope) > 1e-4) { if (st.reduce) slope = target; else { slope += (target - slope) * Math.min(1, st.dt * 7); moving = true; } dirty = true; } else slope = target;
+      if (!dirty) return moving;
+      dirty = moving;
+      const Y = Number(yEl.value);
+      pane.position.x = X(Y); paneTag.el.textContent = `${Y}년`;
+      rows.forEach(row => {
+        const c = Math.max(Y0, Math.min(Y1, cross(row.key, slope))), ya = Yv(cost(row.key, Y0, slope)), yc = Yv(cost(row.key, c, slope)), yb = Yv(cost(row.key, Y1, slope));
+        setQuad(row.above, X(Y0), ya, X(c), yc, row.z, HALF); setQuad(row.below, X(c), yc, X(Y1), yb, row.z, HALF);
+        row.below.visible = c < Y1 - 0.01;
+        row.dot.visible = row.below.visible; row.dot.position.set(X(c), yc, row.z);
+        row.year.on = row.dot.visible; row.year.el.textContent = `${Math.floor(cross(row.key, slope) + 1e-9)}년`;
+        row.name.at.y = ya;
+        const mine = Yv(cost(row.key, Y, slope)), sea = Yv(attacker(Y)), ok = mine >= sea;
+        row.pin.position.set(X(Y), mine, row.z); row.pin.material = ok ? mOk : mBad;
+        row.room.el.innerHTML = `2<sup>${Math.round(Math.abs(cost(row.key, Y, slope) - attacker(Y)))}</sup>배 ${ok ? '여유' : '부족'}`; row.room.el.classList.toggle('hard', !ok); row.room.el.classList.toggle('easy', ok);
+        row.gap.material = ok ? mOk : mBad; row.gap.position.set(X(Y), (mine + sea) / 2, row.z); row.gap.scale.set(0.05, Math.max(0.001, Math.abs(mine - sea)), 0.05);
+      });
+      return moving;
+    },
+  };
+});
+/* 장면 7: 같은 세 기둥. 맨 아래 가정이 사라지면 RSA와 ECDSA가 내려앉습니다. */
+Stage.add(7, (ctx) => {
+  const $ = (id) => document.getElementById(id);
+  const range = $('q7-q'), KEYS = [[2048, 1], [3072, 1.2], [4096, 1.4]];
+  let q = ctx.reduce.matches ? 1 : 0, playing = false, played = ctx.reduce.matches, key = 0, bucket = -1;
+  range.value = Math.round(q * 100);
+  function readout() {
+    $('q7-o').textContent = q < 0.03 ? '오늘' : q < 0.995 ? '커지는 중' : '이 키들을 깰 만큼';
+    const b = q < 0.03 ? 0 : q < 0.995 ? 1 : 2;
+    if (b === bucket) return;
+    bucket = b;
+    $('q7-read').textContent = [
+      '지금은 세 기둥이 모두 서 있습니다. 막대를 옮기거나 처음부터 보기를 누르십시오.',
+      '맨 아래 가정이 사라지면 위층의 증명은 받칠 것이 없습니다.',
+      'RSA와 ECDSA가 내려앉았습니다. 키를 늘리면 필요한 양자 컴퓨터도 커지지만, 사라지는 것은 같은 가정입니다.',
+    ][b];
+  }
+  KEYS.forEach(([bits], n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = `RSA-${bits}`; b.setAttribute('aria-pressed', String(n === key));
+    b.addEventListener('click', () => { key = n; $('q7-key').querySelectorAll('button').forEach((x, m) => x.setAttribute('aria-pressed', String(m === n))); ctx.request(); });
+    $('q7-key').append(b);
+  });
+  range.addEventListener('input', () => { playing = false; played = true; q = Number(range.value) / 100; readout(); ctx.request(); });
+  // 설명 재생이 보내는 신호: 지금 자리에서 이어서 갑니다.
+  range.addEventListener('glide', () => { played = true; if (ctx.reduce.matches || !ctx.gl) { q = 1; range.value = 100; readout(); } else playing = q < 1; ctx.request(); });
+  $('q7-play').addEventListener('click', () => { played = true; if (ctx.reduce.matches || !ctx.gl) q = 1; else { q = 0; playing = true; } range.value = Math.round(q * 100); readout(); ctx.request(); });
+  readout();
+  if (!ctx.gl) return {};
+
+  const P = buildPillars(ctx);
+  ctx.group.rotation.set(0.2, -0.3, 0);
+  const plane = new THREE.Plane(), up = new THREE.Vector3(), at = new THREE.Vector3();
+  // 맨 아래 블록의 글: 처음에는 가정의 내용, 깨지면 줄을 긋고, 남는 쪽에는 한 줄을 덧붙입니다.
+  const baseText = (n) => { const [k, t, short] = PILLARS[n].layers[2]; return `<i class="was">${TAGS[k]}</i><i class="now">가정이 깨짐</i><span>${short || t}</span><em>양자 지름길 미발견</em>`; };
+  ['proof', 'model', 'assume', 'cap', 'edge', 'soft'].forEach(k => { P.M[k].clippingPlanes = [plane]; });
+  // 내려앉는 두 기둥의 맨 아래 덩어리는 색이 따로 바뀝니다.
+  const cInk = new THREE.Color(), cHard = new THREE.Color();
+  const gone = [0, 1].map(n => {
+    const fill = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false, clippingPlanes: [plane] });
+    const line = new THREE.LineBasicMaterial({ clippingPlanes: [plane] });
+    const base = P.pillars[n].blocks[0]; base.children[0].material = fill; base.children[1].material = line;
+    return { fill, line, tag: ctx.label(baseText(n), 'says assume', { obj: base, at: new THREE.Vector3(0, 0, 0.5) }) };
+  });
+  const stays = ctx.label(baseText(2), 'says assume', { obj: P.pillars[2].blocks[0], at: new THREE.Vector3(0, 0, 0.5) });
+  const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  let tall = 1;
+  return {
+    theme(v) { P.theme(v); cInk.set(v('--ink')); cHard.set(v('--hard')); },
+    frame(st) {
+      if (st.active && st.vis > 0.97 && !played && !st.directed) { played = true; playing = true; }
+      if (st.reduce || !st.active) playing = false;
+      if (playing) { q = Math.min(1, q + st.dt / 4.5); range.value = Math.round(q * 100); readout(); if (q >= 1) playing = false; }
+      const k = st.reduce ? 1 : 1 - Math.exp(-st.dt * 9), target = KEYS[key][1];
+      let moving = playing;
+      if (Math.abs(target - tall) > 0.002) { tall += (target - tall) * k; moving = true; } else tall = target;
+      const a = smooth((q - 0.04) / 0.36), b = smooth((q - 0.4) / 0.6);
+      P.pillars.forEach((p, n) => {
+        p.tall = n === 0 ? tall : 1;
+        p.drop[0] = n < 2 ? a : 0;
+        P.arrange(p);
+        p.g.position.y = n < 2 ? -b * (p.top - P.FLOOR + 0.25) : 0;
+        p.name.at.y = Math.max(p.name.at.y, P.FLOOR + 0.6 - p.g.position.y);
+        p.name.el.classList.toggle('gone', n < 2 && b > 0.9);
+      });
+      gone.forEach(g => {
+        g.fill.color.copy(cInk).lerp(cHard, a); g.line.color.copy(cInk).lerp(cHard, a);
+        g.tag.alpha = 1 - smooth((a - 0.7) / 0.3); g.tag.on = g.tag.alpha > 0.02;
+        g.tag.el.classList.toggle('broken', a > 0.15); g.tag.el.classList.toggle('brief', st.view.narrow);
+      });
+      stays.el.classList.toggle('kept', q > 0.45); stays.el.classList.toggle('brief', st.view.narrow);
+      ctx.group.updateWorldMatrix(true, false);
+      up.set(0, 1, 0).transformDirection(ctx.group.matrixWorld); at.set(0, P.FLOOR, 0).applyMatrix4(ctx.group.matrixWorld);
+      plane.setFromNormalAndCoplanarPoint(up, at);
+      return moving;
+    },
+  };
+});
+/* 표 데이터: 문서판과 같은 값 */
+const A = [
+  { kind: 'kem', name: 'RSA-2048', sub: '키 전송', prob: '소인수분해', level: '112비트', a: 256, b: 256, std: '2030년 이후 사용 자제', pq: false },
+  { kind: 'kem', name: 'RSA-3072', sub: '키 전송', prob: '소인수분해', level: '128비트', a: 384, b: 384, std: '2030년 이후 사용 자제', pq: false },
+  { kind: 'kem', name: 'ECDH P-256', sub: 'ECDSA와 같은 문제', prob: '타원곡선 이산로그', level: '128비트', a: 65, b: 65, std: 'SP 800-56A. 2030년 이후 사용 자제', pq: false },
+  { kind: 'kem', name: 'ML-KEM-512', sub: '', prob: '격자 (MLWE)', level: '범주 1', a: 800, b: 768, std: 'FIPS 203 (2024년 8월)', pq: true },
+  { kind: 'kem', name: 'ML-KEM-768', sub: 'NIST 권고 기본값', prob: '격자 (MLWE)', level: '범주 3', a: 1184, b: 1088, std: 'FIPS 203 (2024년 8월)', pq: true },
+  { kind: 'kem', name: 'ML-KEM-1024', sub: '', prob: '격자 (MLWE)', level: '범주 5', a: 1568, b: 1568, std: 'FIPS 203 (2024년 8월)', pq: true },
+  { kind: 'sig', name: 'RSA-2048', sub: '서명', prob: '소인수분해', level: '112비트', a: 256, b: 256, std: 'FIPS 186-5. 2030년 이후 사용 자제', pq: false },
+  { kind: 'sig', name: 'RSA-3072', sub: '서명', prob: '소인수분해', level: '128비트', a: 384, b: 384, std: 'FIPS 186-5. 2030년 이후 사용 자제', pq: false },
+  { kind: 'sig', name: 'ECDSA P-256', sub: '', prob: '타원곡선 이산로그', level: '128비트', a: 65, b: 64, std: 'FIPS 186-5. 2030년 이후 사용 자제', pq: false },
+  { kind: 'sig', name: 'ML-DSA-44', sub: '', prob: '격자 (MLWE·MSIS)', level: '범주 2', a: 1312, b: 2420, std: 'FIPS 204 (2024년 8월)', pq: true },
+  { kind: 'sig', name: 'ML-DSA-65', sub: '', prob: '격자 (MLWE·MSIS)', level: '범주 3', a: 1952, b: 3309, std: 'FIPS 204 (2024년 8월)', pq: true },
+  { kind: 'sig', name: 'ML-DSA-87', sub: '', prob: '격자 (MLWE·MSIS)', level: '범주 5', a: 2592, b: 4627, std: 'FIPS 204 (2024년 8월)', pq: true },
+];
+const Q = [
+  ['2019년', 'Gidney·Ekerå', 'RSA-2048', 20000000, '2,000만', '8시간', '초전도, 표면 부호'],
+  ['2025년 5월', 'Gidney', 'RSA-2048', 1000000, '100만 미만', '1주 이내', '초전도, 표면 부호'],
+  ['2026년 3월', 'Google Quantum AI', '타원곡선 256비트', 500000, '50만', '18분', '초전도, 표면 부호'],
+  ['2026년 3월', 'Oratomic', 'RSA-2048', 100000, '10만', '97일', '중성 원자, qLDPC 부호'],
+  ['2026년 3월', 'Oratomic', '타원곡선 256비트', 26000, '2만 6천', '10일', '중성 원자, qLDPC 부호'],
+  ['2026년 10월', 'Alice & Bob', 'RSA-2048', 22593, '22,593', '3.14일', '고양이 큐비트, LDPC 부호'],
+  ['2026년 10월', 'Alice & Bob', '타원곡선 256비트', 29588, '29,588', '61.8분', '고양이 큐비트, LDPC 부호'],
+];
+
+/* 장면 8: 주고받는 바이트 수를 같은 눈금의 막대로 */
+Stage.add(8, (ctx) => {
+  const $ = (id) => document.getElementById(id), fmt = Stage.fmt;
+  const KIND = { kem: ['키 교환', '암호문 (ECDH는 공개값)'], sig: ['서명', '서명 (ECDSA는 r과 s를 이은 길이)'] };
+  const rowsOf = (k) => A.filter(x => x.kind === k);
+  const seg = $('c8-kind');
+  let kind = 'kem', dirty = true;
+  function readout() {
+    const rows = rowsOf(kind), pq = rows[4], old = rows[2];
+    $('c8-b').textContent = KIND[kind][1];
+    $('c8-read').innerHTML = kind === 'kem'
+      ? `${pq.name}의 공개키는 <b>${fmt(pq.a)}바이트</b>로 ${old.name}(${old.a}바이트)의 약 ${Math.round(pq.a / old.a)}배입니다.`
+      : `${pq.name}의 서명은 <b>${fmt(pq.b)}바이트</b>로 ${old.name}(${old.b}바이트)의 약 ${Math.round(pq.b / old.b)}배입니다.`;
+    dirty = true; ctx.request();
+  }
+  Object.keys(KIND).forEach(k => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = KIND[k][0]; b.setAttribute('aria-pressed', String(k === kind));
+    b.addEventListener('click', () => { kind = k; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); readout(); });
+    seg.append(b);
+  });
+  readout();
+  if (!ctx.gl) return {};
+
+  const FLOOR = -3.2, UNIT = 6 / 4627, W = 0.44;
+  const m1 = new THREE.MeshLambertMaterial(), m2 = new THREE.MeshLambertMaterial(), mPad = new THREE.MeshLambertMaterial(), mOld = new THREE.LineBasicMaterial(), mNew = new THREE.LineBasicMaterial();
+  const box = new THREE.BoxGeometry(1, 1, 1), rim = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.3, 0.08, 0.9));
+  const slots = [0, 1, 2, 3, 4, 5].map(n => {
+    const x = (n - 2.5) * 1.55, g = new THREE.Group(); g.position.set(x, FLOOR, 0); ctx.group.add(g);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.9), mPad); pad.position.y = -0.04;
+    const edge = new THREE.LineSegments(rim, mNew); edge.position.y = -0.04;
+    const bars = [m1, m2].map((mat, i) => { const b = new THREE.Mesh(box, mat); b.position.x = i ? 0.27 : -0.27; g.add(b); return b; });
+    g.add(pad, edge);
+    return { g, edge, bars, h: [0, 0], goal: [0, 0],
+      name: ctx.label('', 'slot', { obj: g, at: new THREE.Vector3(0, -0.1, 0.55), ay: 0, dy: 6 }),
+      nums: bars.map((b, i) => ctx.label('', 'num', { obj: g, at: new THREE.Vector3(b.position.x, 0, 0), ax: i ? -12 : -88, ay: -100, dy: -4 })) };
+  });
+  ctx.group.rotation.set(0.18, -0.3, 0);
+  let first = true;
+  return {
+    theme(v) { m1.color.set(v('--series-1')); m2.color.set(v('--series-2')); mPad.color.set(v('--wash')); mOld.color.set(v('--hard')); mNew.color.set(v('--line')); },
+    frame(st) {
+      if (!dirty) return false;
+      const rows = rowsOf(kind), k = st.reduce || first ? 1 : Math.min(1, st.dt * 8);
+      let moving = false;
+      slots.forEach((s, n) => {
+        const row = rows[n];
+        s.goal = [row.a * UNIT, row.b * UNIT];
+        s.name.el.textContent = row.name; s.edge.material = row.pq ? mNew : mOld;
+        s.bars.forEach((b, i) => {
+          const d = s.goal[i] - s.h[i];
+          if (Math.abs(d) > 0.002) { s.h[i] += d * k; moving = true; } else s.h[i] = s.goal[i];
+          b.scale.set(W, Math.max(0.002, s.h[i]), W); b.position.y = s.h[i] / 2;
+          s.nums[i].at.y = s.h[i]; s.nums[i].el.textContent = fmt(i ? row.b : row.a);
+        });
+      });
+      first = false; dirty = moving;
+      return moving;
+    },
+  };
+});
+
+/* 자료실: 표 채우기 (3차원 장면 없음) */
+Stage.add(9, () => {
+  const size = document.querySelector('#a9-size tbody'), qt = document.querySelector('#a9-q tbody'), fmt = Stage.fmt;
+  [['kem', '키 교환'], ['sig', '서명']].forEach(([k, title]) => {
+    size.insertAdjacentHTML('beforeend', `<tr class="grp"><td colspan="6">${title}</td></tr>` + A.filter(x => x.kind === k).map(x =>
+      `<tr><td class="mono">${x.name}${x.sub ? `<small>${x.sub}</small>` : ''}</td><td>${x.prob}</td><td>${x.level}</td><td class="r">${fmt(x.a)}</td><td class="r">${fmt(x.b)}</td><td>${x.std}</td></tr>`).join(''));
+  });
+  qt.innerHTML = Q.map(x => `<tr><td class="mono">${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td class="r">${x[4]}</td><td>${x[5]}</td><td>${x[6]}</td></tr>`).join('');
+  return {};
+});
+Stage.start();
+</script>
+<script id="movie">
+/* 설명 재생: 자막(내레이션)에 맞춰 장면의 단추와 막대를 대신 조작합니다. 언제든 멈추고 직접 조작할 수 있고, 다시 재생하면 멈춘 자막에서 이어집니다.
+   멈추면 장면이 하던 일(줌, 기둥, 나눗셈, 소거, 점 찾기)도 그 자리에서 서고, 재생 속도는 장면의 움직임에도 그대로 적용됩니다(실제 계산은 제 속도로 돕니다). */
+const Movie = (() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id), deck = $('deck'), body = document.body, root = document.documentElement, reduce = Stage.reduce;
+  const secs = Array.from(deck.querySelectorAll('.scene'));
+  // 장면의 조작 요소를 누르고 옮기는 도구. press는 눌렸는지를 돌려줍니다.
+  const press = (id) => { const b = $(id); if (!b || b.disabled) return false; b.click(); return true; };
+  const pick = (id, n, force) => { const b = $(id).querySelectorAll('button')[n]; if (b && (force || b.getAttribute('aria-pressed') !== 'true')) b.click(); };
+  const set = (id, v, force) => { const r = $(id); if (!force && Number(r.value) === v) return; r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+  const val = (id) => Number($(id).value), txt = (id) => $(id).textContent;
+  const ease = (x) => x * x * (3 - 2 * x);
+  // 움직임 줄이기에서는 중간 과정 없이 끝 값만 보여 줍니다.
+  const slide = (id, from, to, secs) => (t) => set(id, reduce.matches ? to : Math.round(from + (to - from) * ease(Math.min(1, t / secs))));
+  const signal = (id, name, detail) => $(id).dispatchEvent(new CustomEvent(name, { detail }));
+  // 장면이 단추에 적어 둔 실행 상태: run 도는 중, held 잠시 세움, done 끝까지 감, 그 밖은 중간에 그만둠
+  const state = (id) => $(id).dataset.state || '';
+  const busy = (id) => { const s = state(id); return s === 'run' || s === 'held'; };
+  const over = (id) => () => !busy(id), done = (id) => () => state(id) === 'done';
+  // 장면 5의 줌: from과 to 사이에 있지 않으면 from에서 다시 출발합니다(건너뛰어 왔을 때).
+  const at5 = (b) => set('sc-bits', b);
+  const glide = (to, from) => { const v = val('sc-bits'); if (from !== undefined && (v < from || v > to)) set('sc-bits', from); signal('sc-bits', 'glide', to); };
+  const reached = (b) => () => val('sc-bits') >= b;
+  // 장면 2의 나눠 보기(d번째 자릿수). 다시 재생할 때 하던 실행이 남아 있으면 그대로 잇습니다.
+  const run2 = (d) => ({
+    act: (again) => { if (again && busy('f2-run')) return; pick('f2-view', 0); press('f2-stop'); pick('f2-digits', d); press('f2-run'); },
+    pose: () => { pick('f2-view', 0); pick('f2-digits', d); },
+    until: over('f2-run'), ok: done('f2-run'), real: true, exit: () => press('f2-stop'),
+  });
+  const pose3 = () => { pick('e3-shape', 1); if (state('e3-rand') !== 'posed') signal('e3-rand', 'pose'); };
+  const found4 = () => txt('l4-read').includes('이 점이 비밀');
+  const view4 = (n, err) => { pick('l4-view', n); if (err !== undefined) pick('l4-err', err); };
+  const seek4 = (t) => {   // 후보를 0부터 하나씩 넣어 봅니다
+    if (found4()) return;
+    if (!reduce.matches) { set('l4-s', Math.min(16, Math.floor(t / 0.55))); return; }
+    for (let k = 0; k <= 16 && !found4(); k++) set('l4-s', k);
+  };
+  /* [장면 번호, 자막(앞 자막의 일이 끝까지 갔는지를 받아 문장을 고를 수도 있음), {
+       act(again): 자막이 시작될 때(again은 멈췄다가 같은 자막에서 이어 갈 때), pose: 멈춘 채 이 자막으로 옮겨 왔을 때의 정지 화면(없으면 act),
+       run(t): 매 프레임, until: 일이 끝났는지, ok: 끝까지 갔는지(없으면 끝난 것으로 봄), max: 기다리는 한도(초), real: 한도를 실제 시간으로 재기(실제 계산),
+       hold: 끝난 뒤 더 머무는 시간(초), exit: 떠날 때, invite: 직접 해 보기 }] */
+  const CUES = [
+    [1, '공개키 암호는 누구나 볼 수 있는 값에서 비밀을 되찾기 어렵다는 데 기댑니다. 그 어려움은 증명된 것이 아니라 가정입니다.'],
+    [1, 'RSA는 소인수분해에 기댑니다. 두 소수를 찾으면 개인키가 나옵니다. 맨 아래층은 증명이 아니라 가정입니다.', { act: () => pick('p1-seg', 0) }],
+    [1, 'ECDSA는 타원곡선 이산로그에 기댑니다. 가운데 층은 점의 덧셈만 쓰는 풀이의 한계를 증명한 것이고, 바닥은 가정입니다.', { act: () => pick('p1-seg', 1) }],
+    [1, 'ML-KEM은 키 교환에, ML-DSA는 서명에 쓰입니다. 둘 다 격자 문제의 어려움에 기대고, 바닥은 역시 가정입니다.', { act: () => pick('p1-seg', 2) }],
+    [1, '먼저 소인수분해부터 보겠습니다.', { act: () => pick('p1-seg', 0) }],
+
+    [2, '첫째, 소인수분해입니다. 소수 두 개를 곱하는 일은 곱셈 한 번이면 됩니다. 화면은 미리 쪼개 둔 수입니다.', { act: () => pick('f2-view', 0) }],
+    [2, '거꾸로는 어떨까요. 가장 단순한 방법으로, 16자리 수를 3부터 홀수로 하나씩 나눠 보겠습니다.', { ...run2(1), max: 15, hold: 0.8 }],
+    [2, (ok) => (ok ? '칸 하나가 홀수 여러 개의 묶음입니다. 붉은 칸까지 나눠 보았고, 솟은 초록 칸에서 처음으로 나누어떨어졌습니다.' : '칸 하나가 홀수 여러 개의 묶음이고, 붉은 칸이 나눠 본 만큼입니다. 이번 실행은 끝나기 전에 넘어왔습니다.')],
+    [2, '비슷한 크기의 두 소수를 곱한 수는, 네 자리가 늘 때마다 나눠 볼 후보가 약 100배가 됩니다. 20자리로 해 보겠습니다.', { ...run2(2), max: 22, hold: 1.5 }],
+    [2, '더 큰 수는 직접 돌릴 수 없습니다. 1초에 10억 번 나눈다고 놓고, 걸리는 시간을 로그 눈금의 기둥으로 세웠습니다.', { act: () => pick('f2-view', 1) }],
+    [2, '50자리와 60자리 사이에서 우주의 나이를 넘습니다. 맨 오른쪽 617자리, RSA-2048의 기둥은 눈금 밖이라 끊어 그렸습니다.', { act: () => pick('f2-view', 1) }],
+    [2, '실제 공격에는 훨씬 빠른 수체 체가 쓰입니다. 그 방법으로도 RSA-2048을 푸는 데는 약 2<sup>112</sup>번의 계산이 든다고 어림합니다.', { act: () => pick('f2-view', 1) }],
+
+    [3, '둘째, 타원곡선입니다. 953으로 나눈 나머지 좌표판의 마주 보는 변을 붙이면 도넛이 됩니다. 곡선의 점들은 그 위에 있습니다.', { act: () => { pick('e3-shape', 1); set('e3-k', 1, true); } }],
+    [3, '점 G를 한 번씩 더할 때마다 다음 점이 어디에 찍히는지 보십시오. 120번까지 이어 보겠습니다.', { act: () => pick('e3-shape', 1), pose: () => { pick('e3-shape', 1); set('e3-k', 1, true); }, run: slide('e3-k', 1, 120, 6), until: () => val('e3-k') >= 120, max: 10, hold: 1 }],
+    [3, '가까이 찍힌 두 점도 더한 횟수는 크게 다를 수 있습니다. 자리만 봐서는 몇 번 더했는지 알 수 없습니다.'],
+    [3, '이제 거꾸로입니다. 붉은 점 Q 하나를 받았습니다. G를 몇 번 더한 점인지 찾아야 합니다.', { act: pose3, hold: 1 }],
+    [3, '여기서는 G, 2G, 3G를 차례로 Q와 직접 견줘 봅니다.', { act: (again) => { if (again && busy('e3-rand')) return; pose3(); signal('e3-rand', 'seek'); }, pose: pose3, until: over('e3-rand'), ok: done('e3-rand'), max: 22, hold: 1.5 }],
+    [3, (ok) => (ok ? '맞는 점이 나왔습니다. 이 곡선은 견줄 점이 996개라서 금방 끝납니다.' : '이 곡선은 견줄 점이 996개라서, 끝까지 견줘도 금방입니다.')],
+    [3, '큰 곡선에는 더 빠른 방법이 있지만, P-256에서는 그 방법으로도 약 2<sup>128</sup>번의 연산이 듭니다.'],
+
+    [4, '셋째, 격자입니다. ML-KEM과 ML-DSA가 기대는 문제이고, 여기서는 오차가 섞인 식으로 설명합니다.', { act: () => { pick('l4-view', 0); pick('l4-err', 0, true); } }],
+    [4, '후보 s를 0부터 16까지 두 식에 넣어, 가로는 3·s, 세로는 5·s의 나머지로 찍었습니다. 이 규칙적인 점 무늬가 격자입니다.', { act: () => view4(0, 0) }],
+    [4, '오차가 없으면 받은 값이 격자점 위에 놓입니다. 이 예에서는 첫째 식 하나만 풀어도 s가 정해집니다.', { act: () => { view4(0, 0); press('l4-first'); } }],
+    [4, '이제 받은 값에 오차를 한 칸 섞습니다. 첫째 식만 풀어 얻은 후보가 다른 점으로 바뀝니다.', { act: (again) => { pick('l4-view', 0); pick('l4-err', 1, !again); } }],
+    [4, '가로는 맞지만 세로가 크게 어긋납니다. 첫째 식만 믿은 답은 틀렸습니다. 두 식이 모두 한 칸 이내인 점은 어디일까요.', { act: () => view4(0, 1), hold: 2.5, invite: { label: '직접 찾아 보기', focus: 'l4-s', note: '후보 s 막대를 움직여 찾아 보십시오. ▶를 누르면 이어집니다' } }],
+    [4, () => (found4() ? '두 식이 모두 한 칸 이내인 점이 나왔습니다.' : '후보를 하나씩 넣어 가며, 두 식이 모두 한 칸 이내인 점을 찾습니다.'), { act: (again) => { view4(0, 1); if (!again && !found4()) set('l4-s', 0); }, pose: () => view4(0, 1), run: seek4, until: found4, max: 12, hold: 1 }],
+    [4, '이런 점은 하나뿐입니다. 받은 값에서 가장 가까운 격자점이고, 이것이 비밀입니다.', { act: () => view4(0, 1), hold: 1 }],
+    [4, '점과 받은 값은 그대로 두고, 칸을 나누는 화살표만 바꿔 봅니다. 푸는 쪽이 받는 것은 그림이 아니라 화살표입니다.', { act: () => { view4(1); pick('l4-basis', 0); } }],
+    [4, '공개된 식에서 나오는 화살표는 길고 거의 나란합니다. 받은 값이 든 칸의 가까운 꼭짓점은 비밀이 아닌 먼 점입니다.', { act: () => { view4(1); pick('l4-basis', 0); } }],
+    [4, '짧고 직각인 화살표로 나누면 같은 계산이 비밀의 점에 닿습니다.', { act: () => { view4(1); pick('l4-basis', 1); }, hold: 1.5 }],
+    [4, '이렇게 충분히 짧은 화살표를 찾는 일이 격자의 어려운 문제입니다. 차원이 수백을 넘으면 효율적인 방법이 알려져 있지 않습니다.', { act: () => { view4(1); pick('l4-basis', 1); } }],
+    [4, '실제 크기로 가 봅니다. 왼쪽은 오차가 없는 보통의 연립식입니다. 미지수 768개를 지금 이 브라우저가 소거법으로 풉니다.', { act: (again) => { view4(2); if (again && busy('l4-solve')) return; press('l4-solve'); }, pose: () => view4(2), until: over('l4-solve'), ok: done('l4-solve'), max: 25, real: true, hold: 0.8 }],
+    [4, (ok) => (ok ? '풀렸습니다. 걸린 시간은 왼쪽 기둥 위에 있습니다. 오차가 없으면 이 크기도 순식간입니다.' : '곱셈 약 2억 2,700만 번이 드는 계산입니다. 걸린 시간은 풀이가 끝나면 왼쪽 기둥 위에 나옵니다.'), { act: () => view4(2) }],
+    [4, '오른쪽은 ML-KEM-768입니다. 구조가 있는 식에 작은 오차를 섞어 쓰고, NIST는 AES-192 키 찾기와 같은 급으로 분류합니다.', { act: () => view4(2) }],
+    [4, '두 기둥은 같은 실험의 앞뒤가 아닙니다. 왼쪽은 방금 잰 계산이고, 오른쪽은 알려진 풀이를 기준으로 한 비교 눈금입니다.', { act: () => view4(2) }],
+
+    [5, '2<sup>112</sup>이나 2<sup>192</sup> 같은 수가 얼마나 큰지, 길이로 바꿔 보겠습니다. 계산 한 번을 원자 하나로 놓고 한 줄로 세웁니다.', { act: () => glide(0) }],
+    [5, '원자 하나에서 출발해, 1비트마다 줄을 두 배로 늘립니다. 세포와 야구공을 지나 지구 크기가 됩니다.', { act: () => glide(57, 0), pose: () => at5(0), until: reached(57), max: 25, hold: 1 }],
+    [5, '태양계와 우리 은하를 지나갑니다.', { act: () => glide(112, 57), pose: () => at5(57), until: reached(112), max: 25 }],
+    [5, 'RSA-2048의 2<sup>112</sup>개를 이으면 약 5,500만 광년입니다. 처녀자리 은하단까지의 거리와 비슷합니다.', { act: () => glide(112, 112) }],
+    [5, 'P-256의 2<sup>128</sup>에서는 관측 가능한 우주를 넘어, 그 지름의 약 39배가 됩니다.', { act: () => glide(128, 112), pose: () => at5(112), until: reached(128), max: 15, hold: 2 }],
+    [5, '더 큰 수는 우주 하나를 원자 하나로 줄여 놓고 다시 셉니다. ML-KEM-768의 비교 눈금인 2<sup>192</sup>이 여기입니다.', { act: () => glide(192, 128), pose: () => at5(128), until: reached(192), max: 15, hold: 2 }],
+    [5, '2<sup>256</sup>은 우주를 원자로 줄이기를 두 번 하고도 원자 약 1,500개 길이가 남는 수입니다.', { act: () => glide(256, 192), pose: () => at5(192), until: reached(256), max: 15, hold: 2 }],
+
+    [6, '같은 계산량도 공격자가 쓸 수 있는 계산 자원에 따라 뜻이 달라집니다. Lenstra와 Verheul의 2001년 모형으로 봅니다.', { act: () => { pick('m6-r', 2); set('m6-y', 2035); } }],
+    [6, '붉은 면은 공격자가 감당할 수 있는 계산량이고 해마다 올라옵니다. 띠는 키를 푸는 데 드는 계산량입니다.', { act: () => pick('m6-r', 2) }],
+    [6, '고른 해에서 띠가 붉은 면 위에 떠 있는 높이가 안전 마진입니다.', { act: () => pick('m6-r', 2) }],
+    [6, '지켜야 하는 해를 늦추면 마진이 줄고, 어느 해부터는 띠가 면 아래로 내려갑니다.', { act: () => pick('m6-r', 2), pose: () => { pick('m6-r', 2); set('m6-y', 2035); }, run: slide('m6-y', 2035, 2060, 5), until: () => val('m6-y') >= 2060, max: 9, hold: 2 }],
+    [6, '풀이 방법이 얼마나 빨리 발전하느냐도 가정입니다. 진전이 없다고 놓으면 RSA-2048의 마지막 해가 2022년에서 2043년으로 밀립니다.', { act: () => pick('m6-r', 0), hold: 2, invite: { label: '직접 골라 보기', focus: 'm6-r', note: '기간을 바꿔 마지막 해가 어떻게 움직이는지 보십시오. ▶를 누르면 이어집니다' } }],
+    [6, '12개월마다 풀이 비용이 절반이 된다고 놓으면 앞당겨집니다. 마진은 계산 결과가 아니라 가정에서 나옵니다.', { act: () => pick('m6-r', 3), hold: 1 }],
+
+    [7, '이제 공격자가 충분히 큰 양자 컴퓨터를 가졌다고 가정해 봅니다. Shor 알고리즘은 소인수분해와 이산로그를 빠르게 풉니다.', { act: () => { set('q7-q', 0, true); pick('q7-key', 0); } }],
+    [7, '맨 아래 가정이 사라지면 RSA와 ECDSA의 기둥이 내려앉습니다.', { act: (again) => { if (again) signal('q7-q', 'glide'); else press('q7-play'); }, pose: () => set('q7-q', 0, true), until: () => val('q7-q') >= 100, max: 15, hold: 1.5 }],
+    [7, 'RSA 키를 늘리면 필요한 양자 컴퓨터도 커집니다. 그래도 사라지는 것은 같은 가정이라, 키 길이로는 막을 수 없습니다.', { act: () => { set('q7-q', 100); pick('q7-key', 2); } }],
+    [7, 'ML-KEM과 ML-DSA가 기대는 격자 문제에는 그런 양자 풀이가 알려져 있지 않습니다.', { act: () => set('q7-q', 100) }],
+
+    [8, '치르는 값도 있습니다. ML-KEM-768의 공개키는 1,184바이트로, P-256 공개값 65바이트의 약 18배입니다.', { act: () => pick('c8-kind', 0) }],
+    [8, '서명도 큽니다. ML-DSA-65의 서명은 3,309바이트이고, P-256 서명은 64바이트입니다.', { act: () => pick('c8-kind', 1), hold: 1.5 }],
+
+    [1, '정리합니다. 증명은 방식의 안전성을 가정에 이어 줄 뿐입니다. 그 가정이 버티는지는 따로 지켜봐야 합니다.', { act: () => pick('p1-seg', 0) }],
+    [1, '지켜야 하는 기간과 공격자에 대한 가정이 바뀌면 선택도 달라집니다. 숫자와 출처는 자료실에 있습니다.', { act: () => pick('p1-seg', 2), hold: 1 }],
+  ];
+  const NAMES = ['기반', '소인수분해', '타원곡선', '격자', '크기', '키 길이', '양자', '비교', '정리'];
+  // 설명 재생이 세우고 이을 수 있는 장면의 일(장면 번호 → 신호를 받는 단추)
+  const HOLD = { 2: 'f2-run', 3: 'e3-rand', 4: 'l4-solve' };
+  // 장면이 바뀌는 곳마다 한 장(章)으로 묶습니다.
+  const CH = [];
+  CUES.forEach((c, i) => { if (!i || c[0] !== CUES[i - 1][0]) CH.push({ scene: c[0], first: i, count: 0 }); CH[CH.length - 1].count++; });
+  const chOf = (i) => CH.reduce((k, h, n) => (i >= h.first ? n : k), 0);
+  const opt = (i) => CUES[i][2] || {};
+  const plain = (html) => html.replace(/<[^>]+>/g, '');
+  const line = (i, ok) => (typeof CUES[i][1] === 'function' ? CUES[i][1](ok) : CUES[i][1]);
+  const need = (i) => Math.max(3.4, plain(line(i, true)).length / 8.5) + (opt(i).until ? 0 : opt(i).hold || 0);
+  const markup = (i, ok) => {
+    const html = line(i, ok).replace(/2<sup>(\d+)<\/sup>/g, '<span aria-hidden="true">2<sup>$1</sup></span><span class="sr">2의 $1제곱</span>');
+    return `<div><span>${html}</span>${opt(i).invite ? `<button type="button">${opt(i).invite.label}</button>` : ''}</div>`;
+  };
+
+  const sub = $('sub'), probe = $('sub-probe'), player = $('player'), playBtn = $('mv-play'), prevBtn = $('mv-prev'), nextBtn = $('mv-next'), speedBtn = $('mv-speed'), track = $('mv-track'), note = $('mv-note'), pos = $('mv-pos');
+  track.style.gridTemplateColumns = `repeat(${CH.length}, 1fr)`;
+  CH.forEach((h, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${n + 1}. ${NAMES[n]}부터 재생`);
+    b.innerHTML = `<i><b></b></i><span>${NAMES[n]}</span>`;
+    b.addEventListener('click', () => { enter(h.first); play(true); });
+    track.append(b);
+  });
+  const fills = Array.from(track.querySelectorAll('i b')), chapters = Array.from(track.children);
+  {   // 시작 단추에 어림한 길이를 적습니다(기다리는 시간은 넉넉히 1분으로 잡음).
+    const total = CUES.reduce((s, c, i) => s + need(i) + 0.3 + (opt(i).until ? opt(i).hold || 0 : 0), 0) + 60;
+    $('mv-start').textContent = `▶ 설명 재생 (약 ${Math.round(total / 60)}분)`;
+  }
+  // 가장 긴 자막의 높이와 재생 막대의 높이를 실제로 재서 무대가 쓸 자리(#stage-box)를 정합니다. 창 크기나 글꼴이 바뀌면 다시 잽니다.
+  function measure() {
+    let h = 0;
+    CUES.forEach((c, i) => [true, false].forEach(ok => {
+      if (!ok && typeof c[1] !== 'function') return;
+      probe.innerHTML = markup(i, ok); h = Math.max(h, probe.offsetHeight);
+    }));
+    probe.innerHTML = '';
+    if (h) root.style.setProperty('--sub-slot', `${Math.ceil(h)}px`);
+    if (player.offsetHeight) root.style.setProperty('--player-h', `${player.offsetHeight}px`);
+    Stage.request();
+  }
+  let sized = 0;
+  const resized = () => { if (!sized) sized = requestAnimationFrame(() => { sized = 0; measure(); }); };
+  window.addEventListener('resize', resized);
+  if (window.ResizeObserver) new ResizeObserver(resized).observe(player);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resized);
+  measure();
+
+  let idx = -1, playing = false, phase = 'idle', t = 0, rt = 0, wait = 0, doneAt = null, grace = 0, forced = false, last = 0, raf = 0, speed = 1, ended = false, prevOk = false, shown = -1, wasOff = false, lives = [];
+  // 무대와 같은 기준: 한 화면보다 긴 칸은 그 안 어디에 있어도 그 장면에 있는 것으로 봅니다.
+  const away = (sec) => { const top = deck.scrollTop, a = sec.offsetTop, b = a + Math.max(0, sec.offsetHeight - deck.clientHeight); return Math.max(a - top, top - b, 0); };
+  const here = () => secs.reduce((best, s, i) => (away(s) < away(secs[best]) ? i : best), 0);
+  const arrived = (i) => away(secs[CUES[i][0] - 1]) < 6;
+  const chFor = (scene) => CH.findIndex(h => h.scene === scene);
+  const say = (text) => { note.textContent = text || ''; };
+  function caption(i) {   // 자막은 문장이 바뀔 때만 다시 씁니다
+    if (i === shown) return;
+    shown = i;
+    if (i < 0) { sub.innerHTML = ''; return; }
+    sub.innerHTML = markup(i, prevOk);
+    const inv = opt(i).invite, b = inv && sub.querySelector('button');
+    if (b) b.addEventListener('click', () => {
+      pause(inv.note);
+      const el = $(inv.focus), target = el && (el.matches('input, button') ? el : el.querySelector('button'));
+      if (target) target.focus();
+    });
+  }
+  function paint() {
+    const k = idx >= 0 ? chOf(idx) : -1, o = idx >= 0 ? opt(idx) : {};
+    let frac = 0;
+    if (idx >= 0 && phase === 'run') {   // 일을 기다리는 자막은 한도까지를, 끝난 뒤에는 남은 머묾까지를 한 자막의 길이로 봅니다
+      const end = o.until && doneAt === null ? Math.max(need(idx), o.max || 30) : Math.max(need(idx), (doneAt || 0) + (o.until ? o.hold || 0 : 0), grace);
+      frac = Math.min(1, t / end);
+    }
+    CH.forEach((h, n) => {
+      const part = ended || n < k ? 1 : n > k ? 0 : (idx - h.first + frac) / h.count;
+      fills[n].style.width = `${(100 * part).toFixed(1)}%`;
+      if (n === k && !ended) chapters[n].setAttribute('aria-current', 'true'); else chapters[n].removeAttribute('aria-current');
+    });
+    // 멈춘 동안 다른 장면으로 넘겨 가 있으면 ▶는 보고 있는 장면부터 재생합니다(자료실에서는 멈춘 설명으로 돌아갑니다).
+    const paused = !playing && idx >= 0 && !ended, seen = paused ? here() + 1 : 0, off = paused && phase !== 'go' && seen !== CUES[idx][0];
+    const icon = playing ? '❚❚' : ended ? '↺' : '▶';
+    const name = playing ? '멈춤' : ended ? '처음부터 다시 보기' : idx < 0 ? '재생' : !off ? '이어서 재생' : chFor(seen) >= 0 ? '보고 있는 장면부터 재생' : '멈춘 설명으로 돌아가 재생';
+    if (playBtn.textContent !== icon) playBtn.textContent = icon;
+    if (playBtn.getAttribute('aria-label') !== name) playBtn.setAttribute('aria-label', name);
+    sub.classList.toggle('away', off);
+    if (off !== wasOff) { wasOff = off; if (paused) say(!off ? '멈춤' : chFor(seen) >= 0 ? '▶ 보고 있는 장면부터 재생' : '▶ 멈춘 설명으로 돌아가기'); }
+    if (ended && shown >= 0 && here() + 1 !== CUES[idx][0]) caption(-1);   // 끝난 뒤 다른 장면으로 가면 마지막 자막을 치웁니다
+    prevBtn.disabled = idx < 0;
+    prevBtn.setAttribute('aria-label', idx >= 0 && k > 0 && idx === CH[k].first ? '앞 장면의 처음으로' : '이 장면의 처음으로');
+    nextBtn.setAttribute('aria-label', ended ? '자료실로' : '다음 설명으로');
+    const where = idx >= 0 && !ended ? `${NAMES[k]} ${idx + 1}/${CUES.length}` : '';
+    if (pos.textContent !== where) pos.textContent = where;
+    body.classList.toggle('mv-on', playing);
+    body.classList.toggle('mv-open', idx >= 0 && !(ended && shown < 0));
+  }
+  // 재생 중에는 장면이 내는 알림을 끄고, 멈추면 되돌립니다(자막이 설명을 맡습니다).
+  function hush(on) {
+    if (on) { lives = Array.from(document.querySelectorAll('.cap [aria-live]')); lives.forEach(el => el.setAttribute('aria-live', 'off')); }
+    else { lives.forEach(el => el.setAttribute('aria-live', 'polite')); lives = []; }
+  }
+  // 장면이 스스로 하던 일을 그 자리에 세우거나(on) 다시 잇습니다. 줌과 기둥은 세우기만 하고, 잇는 것은 자막의 act(again)가 맡습니다.
+  function still(on) {
+    if (idx < 0) return;
+    const n = CUES[idx][0];
+    if (HOLD[n]) signal(HOLD[n], 'hold', on);
+    if (!on) return;
+    if (n === 5) signal('sc-bits', 'glide', val('sc-bits'));
+    if (n === 7 && val('q7-q') > 0 && val('q7-q') < 100) set('q7-q', val('q7-q'), true);
+  }
+  const loop = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function enter(i, natural) {
+    if (!natural) {   // 건너뛰어 떠날 때는 세워 둔 일을 풀고 정리합니다
+      if (idx >= 0 && phase === 'run') { still(false); if (opt(idx).exit) opt(idx).exit(); }
+      prevOk = false;
+    }
+    if (idx < 0 || CUES[idx][0] !== CUES[i][0]) caption(-1);
+    idx = i; t = rt = wait = grace = 0; doneAt = null; forced = false; phase = 'go'; ended = false; say('');
+    if (!arrived(i)) Stage.go(CUES[i][0] - 1);
+    paint(); loop();
+  }
+  function advance(ok) {
+    if (opt(idx).exit) opt(idx).exit();
+    prevOk = ok;
+    if (idx + 1 < CUES.length) enter(idx + 1, true); else finish();
+  }
+  function finish() { playing = false; ended = true; phase = 'idle'; hush(false); Stage.clock(1, false); say('끝났습니다 · ⏭ 자료실'); paint(); }
+  function frame(now) {
+    raf = 0;
+    if (!playing && phase !== 'go') { last = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;   // 무대와 같은 한도
+    const o = opt(idx), sec = secs[CUES[idx][0] - 1];
+    if (phase === 'go') {
+      wait += dt;
+      if (arrived(idx)) {
+        if (wait > 0.25) {
+          caption(idx);
+          if (playing) { phase = 'run'; t = rt = grace = 0; doneAt = null; if (o.act) o.act(false); }
+          else {   // 멈춘 채 옮겨 왔으면 이 자막의 정지 화면만 준비합니다(일은 시작하지 않음)
+            phase = 'ready'; last = 0;
+            if (o.pose) o.pose(); else if (o.act && !o.until) o.act(false);
+            paint(); return;
+          }
+        }
+      } else if (!playing) { if (wait > 3) { phase = 'ready'; last = 0; paint(); return; } }
+      else if (wait > 2.5 && !forced) { forced = true; deck.scrollTo({ top: sec.offsetTop, behavior: 'auto' }); }
+      else if (wait > 4.5) { pause('장면으로 옮기지 못해 멈췄습니다'); return; }
+    } else {
+      if (away(sec) > deck.clientHeight * 0.3) { pause('다른 장면으로 넘겨서 멈췄습니다'); return; }
+      t += dt * speed; rt += dt;
+      if (o.run) o.run(t);
+      if (doneAt === null && (!o.until || o.until())) doneAt = t;
+      if (doneAt === null) { if ((o.real ? rt : t) >= (o.max || 30)) advance(false); }
+      else if (t >= need(idx) && t >= doneAt + (o.until ? o.hold || 0 : 0) && t >= grace) advance(o.ok ? o.ok() : true);
+      if (!playing) return;
+    }
+    paint();
+    raf = requestAnimationFrame(frame);
+  }
+  // keep: 고른 자막(idx)에서 그대로 재생합니다. 아니면 멈춘 동안 다른 장면으로 넘겨 갔을 때 보고 있는 장면부터 재생합니다.
+  function play(keep) {
+    if (playing) return;
+    const seen = here() + 1;
+    if (ended) enter(0);
+    else if (idx < 0) enter(CH[Math.max(0, chFor(seen))].first);
+    else if (!keep && phase !== 'go' && seen !== CUES[idx][0] && chFor(seen) >= 0) enter(CH[chFor(seen)].first);
+    else if (phase === 'run' && arrived(idx)) {   // 멈춘 자막에서 이어 갑니다. 세워 둔 일은 잇고, 이미 끝난 일은 다시 하지 않습니다.
+      const o = opt(idx);
+      still(false);
+      if (o.act && !(o.until && o.until())) o.act(true);
+      grace = t + 1.5;
+    } else { if (phase === 'run') still(false); phase = 'go'; wait = 0; forced = false; if (!arrived(idx)) Stage.go(CUES[idx][0] - 1); }
+    playing = true; last = 0; say(''); hush(true); Stage.clock(speed, true);
+    paint(); loop();
+  }
+  function pause(why) {
+    if (!playing) return;
+    playing = false; still(true); hush(false); Stage.clock(1, false); say(why || '멈춤');
+    if (phase !== 'go' && raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }   // 옮겨 가는 중이었으면 도착해서 자막을 띄울 때까지는 돕니다
+    paint();
+  }
+  const toggle = () => (playing ? pause('멈춤 · 직접 조작해 볼 수 있습니다') : play());
+  // 이전·다음: 재생 중이면 계속 재생하고, 멈춰 있으면 멈춘 채 그 자막의 화면만 준비합니다.
+  function jump(i) { const was = playing; enter(i); if (!was) say('멈춤 · ▶를 누르면 이 설명부터 재생합니다'); }
+  playBtn.addEventListener('click', toggle);
+  $('mv-start').addEventListener('click', () => { enter(0); play(true); playBtn.focus(); });
+  prevBtn.addEventListener('click', () => {
+    if (idx < 0) return;
+    const k = chOf(idx);
+    jump(idx === CH[k].first && k > 0 ? CH[k - 1].first : CH[k].first);
+  });
+  nextBtn.addEventListener('click', () => {
+    if (ended) { caption(-1); say(''); paint(); Stage.go(secs.length - 1); return; }
+    if (idx < 0) { play(); return; }
+    if (idx + 1 < CUES.length) jump(idx + 1);
+    else { if (phase === 'run') { still(false); if (opt(idx).exit) opt(idx).exit(); } finish(); }
+  });
+  speedBtn.addEventListener('click', () => {
+    speed = speed === 1 ? 1.5 : speed === 1.5 ? 0.75 : 1;
+    speedBtn.textContent = `${speed}×`; speedBtn.setAttribute('aria-label', `재생 속도 ${speed}배, 눌러서 바꾸기`);
+    if (playing) Stage.clock(speed, true);
+  });
+  // 보는 사람이 장면을 직접 만지면 멈춥니다(마우스, 터치, 키보드 모두). 재생기가 대신 누른 것과 무대를 돌리는 끌기는 예외입니다.
+  const mine = '.cap button, .cap input, .panel a, #dots a';
+  ['click', 'input'].forEach(type => document.addEventListener(type, (e) => { if (playing && e.isTrusted && e.target.closest(mine)) pause('멈춤 · 직접 조작해 볼 수 있습니다'); }, true));
+  document.addEventListener('pointerdown', (e) => { if (playing && e.isTrusted && e.target.closest('.cap input')) pause('멈춤 · 직접 조작해 볼 수 있습니다'); }, true);
+  deck.addEventListener('wheel', (e) => { if (playing && e.isTrusted) pause('멈춤 · 직접 넘겨 볼 수 있습니다'); }, { passive: true });
+  // 멈춘 동안 장면을 넘기면 ▶의 뜻(이어서 / 보고 있는 장면부터)과 자막 표시를 맞춥니다.
+  let scrolled = 0;
+  deck.addEventListener('scroll', () => { if (!playing && idx >= 0 && !scrolled) scrolled = requestAnimationFrame(() => { scrolled = 0; if (!playing) paint(); }); }, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (!e.isTrusted || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA', onButton = tag === 'BUTTON' || tag === 'A';
+    const engaged = idx >= 0 && !ended;   // 설명을 한 번 시작한 뒤에만 Space를 재생/멈춤으로 씁니다
+    if (!typing && ((e.key === ' ' && !onButton && engaged) || e.key === 'k' || e.key === 'K')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) toggle();
+      return;
+    }
+    if (playing && !typing && ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) pause('멈춤 · 직접 넘겨 볼 수 있습니다');
+  }, true);
+  document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) pause('탭을 벗어나 멈췄습니다'); });
+  paint();
+  return { play, pause, measure, cues: CUES.length };
+})();
+</script>
+</body>
+</html>
