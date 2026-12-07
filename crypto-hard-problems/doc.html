@@ -594,6 +594,56 @@ svg text.s-hard-t { fill: var(--hard); font-size: 12px; font-weight: 600; }
 .tl dd { font-size: 0.93rem; }
 .tl .future { font-weight: 600; color: var(--ink); }
 
+/* 가장 빠른 알려진 공격. 막대 전체가 차례로 해 볼 때의 지수이고 채운 부분이 가장 빠른 풀이의 지수입니다. 길이는 줄마다 따로 맞춥니다. */
+.atk-rows { display: grid; gap: 1.1rem; margin: 1.1rem 0 0.5rem; }
+.atk-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 1rem; align-items: start; }
+.atk-name b { display: block; font-size: 0.95rem; line-height: 1.35; }
+.atk-name span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+.atk-bar { position: relative; height: 1.4rem; border: 1px solid var(--muted); border-radius: 4px; overflow: hidden; }
+.atk-bar i { position: absolute; inset: 0 auto 0 0; min-width: 3px; background: var(--hard); transition: width 0.5s ease; }
+.atk-bar em { position: absolute; top: 50%; transform: translateY(-50%); margin-left: 0.5rem; font: 500 0.74rem/1 var(--font-mono); color: var(--soft); white-space: nowrap; transition: left 0.5s ease; }
+.atk-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 1rem; margin-top: 0.3rem; font-size: 0.82rem; line-height: 1.45; }
+.atk-ends span:last-child { margin-left: auto; color: var(--muted); text-align: right; }
+.atk-ends b { font-family: var(--font-mono); font-weight: 600; }
+.atk-key i { border-radius: 2px; }
+.rho-key { margin: 0; }
+.rho-key i.s { border: 1.5px solid var(--ink); }
+.rho-key i.h { border: 2px solid var(--hard); }
+.atk-key i.hollow { border: 1px solid var(--muted); }
+.hows { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.5rem, 1fr)); gap: 0.75rem; margin: 0.9rem 0 1.2rem; }
+.how { display: grid; gap: 0.6rem; align-content: start; padding: 1rem 1.1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.how .meta { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.how h3 { margin: 0; }
+.how h3 small { display: block; font: 400 0.72rem/1.6 var(--font-mono); color: var(--muted); }
+.how p { margin: 0; font-size: 0.9rem; line-height: 1.65; color: var(--soft); }
+.how p.how-say { font-size: 0.95rem; font-weight: 600; line-height: 1.55; color: var(--ink); }
+.how p.how-eq { padding: 0.55rem 0.8rem; border-radius: 8px; background: var(--hard-wash); font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.75; color: var(--ink); }
+.how p.how-eq b { font-weight: 600; }
+.how p.how-cap { font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
+.how svg { width: 100%; height: auto; display: block; }
+.how .row { gap: 0.4rem 0.7rem; }
+.how .status { margin: 0; font-size: 0.86rem; line-height: 1.55; color: var(--ink); }
+.how dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.8rem; margin: 0; padding-top: 0.65rem; border-top: 1px solid var(--line); font-size: 0.84rem; line-height: 1.55; }
+.how dt { padding-top: 0.12rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.how dd { margin: 0; }
+svg text.ak-s { font-size: 11px; }
+svg text.ak-ink { fill: var(--ink); }
+.ak-axis { stroke: var(--muted); stroke-width: 1; }
+.ak-grid { stroke: var(--grid); stroke-width: 1; }
+.ak-naive { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ak-best { fill: none; stroke: var(--hard); stroke-width: 2; stroke-linejoin: round; }
+.ak-dot { fill: var(--hard); stroke: var(--surface); stroke-width: 2; }
+.ak-dot.n { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.rho-path { fill: none; stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; }
+.rho-node { fill: var(--ink); }
+.rho-start { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.rho-hit { fill: none; stroke: var(--hard); stroke-width: 2; }
+.bkz-bar { fill: var(--muted); opacity: 0.6; }
+.bkz-win { fill: color-mix(in srgb, var(--hard) 14%, transparent); stroke: var(--hard); stroke-width: 1.5; animation: bkz-slide 9s steps(28) infinite alternate; }
+@keyframes bkz-slide { from { transform: translateX(0); } to { transform: translateX(196px); } }
+@media (prefers-reduced-motion: reduce) { .bkz-win { animation: none; } }
+@media (max-width: 560px) { .atk-row { grid-template-columns: 1fr; gap: 0.25rem; } .atk-name b { display: inline; margin-right: 0.5rem; } }
+
 /* 깨진 사례 */
 .cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.75rem; margin: 1.2rem 0 1.4rem; }
 .case { padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
@@ -710,7 +760,7 @@ canvas:focus-visible { outline-offset:-4px; }
     </a>
   </div>
   <p class="note">양자 공격은 충분히 큰 양자 컴퓨터를 전제합니다.</p>
-  <p class="jump"><a href="#base">안전성의 기반</a><a href="#scale">얼마나 어려운가</a><a href="#keysize">키 길이를 정하는 논리</a><a href="#compare">알고리즘 비교</a><a href="#quantum">양자 컴퓨터가 바꾸는 것</a><a href="#broken">깨진 사례</a><a href="#sources">출처</a></p>
+  <p class="jump"><a href="#base">안전성의 기반</a><a href="#scale">얼마나 어려운가</a><a href="#attacks">가장 빠른 공격</a><a href="#keysize">키 길이를 정하는 논리</a><a href="#compare">알고리즘 비교</a><a href="#quantum">양자 컴퓨터가 바꾸는 것</a><a href="#broken">깨진 사례</a><a href="#sources">출처</a></p>
 </section>
 
 <section class="col" aria-labelledby="h-base">
@@ -837,7 +887,7 @@ canvas:focus-visible { outline-offset:-4px; }
       <div class="grow-row"><span class="g-d">60자리</span><span class="g-track over"><i style="width:100%"></i></span><span class="g-t">우주 나이의 약 1,000배</span></div>
       <div class="grow-row"><span class="g-d">617자리<small>RSA-2048</small></span><span class="g-track over"><i style="width:100%"></i></span><span class="g-t">우주 나이의 10<sup>280</sup>배 이상</span></div>
     </div>
-    <p class="tbl-cap">1초에 10억 번 나눈다고 놓고 계산한 값입니다. 막대는 한 칸에 100배이고 오른쪽 끝의 굵은 선이 우주의 나이입니다. 브라우저의 실행 시간은 기기마다 다릅니다. 실제 공격에는 훨씬 빠른 수체 체(GNFS)를 쓰지만, 그 방법으로도 RSA-2048에는 약 2<sup>112</sup>번이 듭니다. <a class="to-scale" href="#scale" data-bits="112">2<sup>112</sup>번을 길이로 보기</a></p>
+    <p class="tbl-cap">1초에 10억 번 나눈다고 놓고 계산한 값입니다. 막대는 한 칸에 100배이고 오른쪽 끝의 굵은 선이 우주의 나이입니다. 브라우저의 실행 시간은 기기마다 다릅니다. 실제 공격에는 훨씬 빠른 <a href="#attacks">수체 체(GNFS)</a>를 쓰지만, 그 방법으로도 RSA-2048에는 약 2<sup>112</sup>번이 듭니다. <a class="to-scale" href="#scale" data-bits="112">2<sup>112</sup>번을 길이로 보기</a></p>
   </div>
 </section>
 
@@ -892,7 +942,7 @@ canvas:focus-visible { outline-offset:-4px; }
           <button class="btn ghost" id="ec-new" type="button">다른 문제</button>
         </div>
         <p class="status" id="ec-ans" aria-live="polite"></p>
-        <p class="note" style="margin:0">이 예제에서 도착점은 996곳이라 G를 차례로 더하면 많아야 996번이면 찾습니다. P-256 곡선에는 점이 약 2<sup>256</sup>개 있고, 알려진 고전 풀이로는 약 2<sup>128</sup>번이 듭니다. <a class="to-scale" href="#scale" data-bits="128">2<sup>128</sup>번을 길이로 보기</a></p>
+        <p class="note" style="margin:0">이 예제에서 도착점은 996곳이라 G를 차례로 더하면 많아야 996번이면 찾습니다. P-256 곡선에는 점이 약 2<sup>256</sup>개 있고, 알려진 가장 빠른 고전 풀이인 <a href="#attacks">Pollard rho</a>로는 약 2<sup>128</sup>번이 듭니다. <a class="to-scale" href="#scale" data-bits="128">2<sup>128</sup>번을 길이로 보기</a></p>
       </div>
     </div>
   </div>
@@ -905,7 +955,7 @@ canvas:focus-visible { outline-offset:-4px; }
   </div>
 
   <h3 class="sub-head">키가 짧은 이유</h3>
-  <p>표준 곡선에서 알려진 가장 빠른 고전 공격은 Pollard rho입니다. P-256과 RSA-3072의 고전 보안 수준은 비슷합니다.</p>
+  <p>표준 곡선에서 알려진 가장 빠른 고전 공격은 Pollard rho이고, 지수를 절반으로만 줄입니다. RSA의 수체 체는 지수를 10분의 1 아래로 줄입니다. 그래서 256비트 곡선인 P-256과 3,072비트인 RSA-3072의 고전 보안 수준이 비슷합니다. 두 풀이는 <a href="#attacks">가장 빠른 알려진 공격</a>에서 견줍니다.</p>
 
 </section>
 
@@ -979,7 +1029,7 @@ canvas:focus-visible { outline-offset:-4px; }
 
   <p>"첫째 식만 풀기"가 틀리는 이유를 숫자로 따라가 봅니다. 첫째 식 3·s에서 s를 구하려면 3으로 나눠야 하고, 17로 나눈 나머지 계산에서는 6을 곱하는 것과 같습니다(3 × 6 = 18 = 17 + 1). 받은 값에 섞인 오차 1도 6배가 되어 s가 6만큼 어긋납니다. 그 s를 둘째 식에 넣으면 5 × 6 = 30, 17로 나눈 나머지로 13만큼, 가까운 쪽으로 세면 4칸 어긋납니다. 둘째 식에 섞인 오차까지 더하면 3~5칸입니다. 오차 1이 계산을 한 번 거치며 4로 불어난 것입니다. 미지수가 n개면 식 n개를 곱하고 더해 섞으므로 오차는 답을 알아볼 수 없을 만큼 커집니다.</p>
 
-  <h3 class="sub-head">같은 격자, 다른 화살표</h3>
+  <h3 class="sub-head" id="lat-basis">같은 격자, 다른 화살표</h3>
   <p>같은 격자를 만드는 기저는 하나가 아닙니다. 공개된 식에서 바로 얻는 기저는 길고 거의 나란한 화살표입니다. 첫째 식의 계수를 1로 맞춘 (1, 13)과, 17칸 되풀이를 뜻하는 (0, 17)입니다. 짧고 서로 직각인 (4, 1)과 (−1, 4)도 같은 점들을 만듭니다.</p>
   <p>받은 값에 가까운 격자점을 찾는 간단한 방법이 있습니다. 받은 값을 두 화살표의 배수로 나타낸 다음 배수를 가까운 정수로 옮기는 것입니다. 그림으로는 받은 값이 든 칸의 가까운 꼭짓점으로 가는 일입니다. 어느 점에 닿는지는 칸의 모양이 정합니다.</p>
 
@@ -1021,7 +1071,7 @@ canvas:focus-visible { outline-offset:-4px; }
   </div>
 
   <p>오차가 없는 쪽은 곱셈 약 2억 2,700만 번(2<sup>28</sup>)이면 끝납니다. 오차를 섞은 쪽을 NIST는 보안 범주 3, 곧 AES-192의 키를 찾는 것과 같은 급(약 2<sup>192</sup>번)으로 분류합니다. 두 수의 차이는 약 2<sup>164</sup>배이고, −2~2의 작은 오차가 만든 차이입니다.</p>
-  <p class="note">오른쪽 값은 지금까지 알려진 풀이를 기준으로 한 분류이고 증명된 하한이 아닙니다. 비밀의 계수 하나가 다섯 값 가운데 하나이므로 조합은 5<sup>768</sup> ≈ 10<sup>537</sup>가지이지만, 이것은 경우의 수이고 공격 비용이 아닙니다. 2<sup>192</sup>이 얼마나 큰지는 <a class="to-scale" href="#scale" data-bits="192">아래 눈금</a>에서 볼 수 있습니다.</p>
+  <p class="note">오른쪽 값은 지금까지 <a href="#attacks">알려진 풀이</a>를 기준으로 한 분류이고 증명된 하한이 아닙니다. 비밀의 계수 하나가 다섯 값 가운데 하나이므로 조합은 5<sup>768</sup> ≈ 10<sup>537</sup>가지이지만, 이것은 경우의 수이고 공격 비용이 아닙니다. 2<sup>192</sup>이 얼마나 큰지는 <a class="to-scale" href="#scale" data-bits="192">아래 눈금</a>에서 볼 수 있습니다.</p>
 
   <h3 class="sub-head">표준이 쓰는 두 가지 격자 문제</h3>
   <div class="scroll-x">
@@ -1081,6 +1131,81 @@ canvas:focus-visible { outline-offset:-4px; }
   <p>Lenstra·Kleinjung·Thomé는 계산에 드는 에너지로 물을 얼마나 끓일 수 있는지로 수의 크기를 견주었습니다. 위 막대를 움직이면 지금 계산 횟수가 닿은 줄까지 진하게 바뀝니다.</p>
   <ol class="sc-list" id="sc-list"></ol>
   <p class="note">물 눈금은 768비트 RSA 인수분해의 에너지 추정에 기댄 비유입니다.</p>
+</section>
+
+<!-- ============ 가장 빠른 알려진 공격 ============ -->
+<section class="col" aria-labelledby="h-attacks">
+  <h2 class="plain-head" id="attacks"><span id="h-attacks">가장 빠른 알려진 공격</span></h2>
+  <p>앞의 실험은 차례로 해 보는 가장 단순한 풀이였습니다. 보안 수준은 그 풀이가 아니라 지금까지 알려진 가장 빠른 풀이의 비용으로 매깁니다. 세 문제 모두 가장 빠른 풀이는 단순한 풀이보다 훨씬 적은 계산으로 끝납니다.</p>
+
+  <div class="demo wide">
+    <p class="demo-kicker">단순한 풀이와 가장 빠른 풀이</p>
+    <h3>계산 횟수의 지수가 얼마나 남는가</h3>
+    <p class="demo-desc">막대 전체가 차례로 해 볼 때의 지수이고, 채운 부분이 가장 빠른 풀이의 지수입니다. 견줄 크기를 바꿔 보십시오.</p>
+    <div class="row"><span class="ctl-label" id="atk-lab">견줄 크기</span><div class="seg" id="atk-seg" role="group" aria-labelledby="atk-lab"></div></div>
+    <div class="atk-rows" id="atk-rows"></div>
+    <p class="keyline atk-key"><span><i style="background:var(--hard)"></i>가장 빠른 알려진 풀이</span><span><i class="hollow"></i>차례로 해 보기</span></p>
+    <p class="demo-out" id="atk-out" aria-live="polite"></p>
+    <p class="tbl-cap">막대 길이는 줄마다 따로 맞췄습니다. 줄끼리는 길이가 아니라 숫자로 견주십시오. RSA와 타원곡선의 값은 NIST SP 800-57의 비교 표에서, 격자의 값은 Kyber 명세의 추정에서 옮겼습니다. P-521만 점 개수의 제곱근을 그대로 적었습니다. 격자의 값은 실제 크기에서 실행해 본 적이 없는 추정입니다.</p>
+  </div>
+
+  <p>크기를 키울수록 RSA에서 남는 비율은 줄어듭니다. RSA-2048에서 11%이고 RSA-15360에서 3%입니다. 타원곡선은 언제나 절반이고 격자는 8~11%에 머뭅니다. 같은 보안 수준을 얻는 데 RSA 키가 가장 빨리 길어지는 것은 이 때문입니다.</p>
+
+  <div class="scroll-x wide">
+    <table class="tbl">
+      <thead><tr><th>알고리즘</th><th>가장 빠른 알려진 풀이</th><th>비용이 늘어나는 꼴</th><th>표준 크기에서</th><th>양자 컴퓨터가 있으면</th></tr></thead>
+      <tbody>
+        <tr><td><b>RSA</b></td><td>수체 체<br><span class="note">General number field sieve</span></td><td>지수가 자릿수의 세제곱근쯤에 비례합니다</td><td>RSA-2048: 2<sup>1024</sup> → 약 2<sup>112</sup></td><td>Shor 알고리즘에 무너집니다</td></tr>
+        <tr><td><b>ECDSA · ECDH</b></td><td>Pollard rho</td><td>점 개수의 제곱근. 지수가 절반이 됩니다</td><td>P-256: 2<sup>256</sup> → 약 2<sup>128</sup></td><td>Shor 알고리즘에 무너집니다</td></tr>
+        <tr><td><b>ML-KEM</b></td><td>격자 축소 BKZ<br><span class="note">묶음 안은 체(sieving)로 풉니다</span></td><td>약 2<sup>0.292β</sup>. β는 묶음의 크기입니다</td><td>ML-KEM-768: β ≈ 626, 약 2<sup>183</sup></td><td>약 2<sup>166</sup>. 지름길은 알려져 있지 않습니다</td></tr>
+        <tr><td><b>ML-DSA</b></td><td>같은 방법<br><span class="note">키 복구는 MLWE, 위조는 MSIS</span></td><td>위와 같습니다</td><td>ML-DSA-65: β ≈ 624, 약 2<sup>182</sup></td><td>약 2<sup>165</sup></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="tbl-cap">격자의 값은 묶음 하나를 푸는 비용만 센 추정(core-SVP)이고 낮춰 잡은 값입니다. NIST는 ML-KEM-768과 ML-DSA-65를 범주 3(AES-192의 키를 찾는 것과 같은 급)으로 분류합니다. 양자 칸의 격자 값은 체에 양자 탐색을 쓴다고 놓은 추정입니다. Shor 알고리즘은 <a href="#quantum">아래</a>에서 다룹니다.</p>
+
+  <h3 class="sub-head">어떻게 줄이나</h3>
+  <div class="hows wide">
+    <div class="how">
+      <p class="meta">RSA · 소인수분해</p>
+      <h3>수체 체<small>General number field sieve (GNFS)</small></h3>
+      <p class="how-say">약수를 하나씩 찾지 않습니다. 제곱의 차가 N의 배수가 되는 두 수를 만듭니다.</p>
+      <p class="how-eq">57² − 4² = 3,249 − 16 = <b>3,233</b><br>(57 − 4) × (57 + 4) = <b>53 × 61</b></p>
+      <p>이런 두 수가 있으면 최대공약수를 구해 절반 이상의 확률로 약수를 얻습니다. 큰 N에서는 작은 소수로만 쪼개지는 값을 많이 모으고, 곱해서 제곱수가 되는 조합을 골라 두 수를 만듭니다. 여기에 드는 계산의 지수는 N의 자릿수가 아니라 그 세제곱근쯤에 비례합니다.</p>
+      <svg id="atk-nfs" viewBox="0 0 320 214" role="img" aria-label="RSA 모듈러스 길이에 따른 계산 횟수의 지수. 차례로 나누기는 2048비트에서 1024, 8192비트에서 4096으로 곧게 올라간다. 수체 체는 2048비트에서 112, 3072비트에서 128, 4096비트에서 152, 8192비트에서 200으로 바닥에 붙어 천천히 오른다."></svg>
+      <p class="how-cap">두 선을 같은 눈금에 그렸습니다. 수체 체의 값은 NIST SP 800-56B 부록 D의 공식입니다.</p>
+      <dl>
+        <dt>길이를 2배로</dt><dd>2,048 → 4,096비트에서 지수는 112 → 152로, 약 1.4배가 됩니다.</dd>
+        <dt>공개된 기록</dt><dd>896비트(2026년 9월). RSA-2048과는 1,152비트 차이입니다.</dd>
+      </dl>
+    </div>
+    <div class="how">
+      <p class="meta">ECDSA · ECDH · 타원곡선 이산로그</p>
+      <h3>Pollard rho<small>Pollard의 로(ρ) 방법</small></h3>
+      <p class="how-say">k를 차례로 맞히지 않습니다. 점 위를 옮겨 다니다가 같은 점을 두 번 밟기를 기다립니다.</p>
+      <svg id="atk-rho" viewBox="0 0 320 156" role="img" aria-label="996곳 가운데 무작위로 옮겨 다닌 경로. 꼬리를 지나 고리에 들어가고, 고리를 한 바퀴 돌아 이미 밟은 곳에 다시 닿는다."></svg>
+      <div class="row"><button class="btn ghost" id="atk-rho-run" type="button">다시 걷기</button><p class="keyline rho-key"><span><i class="s"></i>출발</span><span><i class="h"></i>다시 밟은 곳</span></p></div>
+      <p class="status" id="atk-rho-out" aria-live="polite"></p>
+      <p>걸음마다 G와 Q를 몇 번씩 더해서 온 점인지 적어 둡니다. 같은 점에 두 가지 기록으로 닿으면, 두 기록을 맞세운 식 하나에서 k가 나옵니다. n곳 가운데 같은 곳을 다시 밟는 데는 약 √n걸음이면 됩니다. 그림은 위 예제의 점 개수인 996곳에서 그 걸음 수만 보여 줍니다. 꼬리를 지나 고리에 드는 모양이 그리스 글자 ρ를 닮아 붙은 이름입니다.</p>
+      <dl>
+        <dt>표준 크기</dt><dd>P-256은 점이 약 2<sup>256</sup>개이므로 약 2<sup>128</sup>걸음입니다.</dd>
+        <dt>더 줄일 수 있나</dt><dd>곡선의 구조를 쓰지 않는 풀이는 √n보다 빠를 수 없다는 것이 <a href="#base">증명</a>되어 있습니다. 구조가 드러나는 특수한 곡선에는 더 빠른 풀이가 있어서 표준 곡선은 그런 곡선을 피해 골랐습니다.</dd>
+        <dt>공개된 기록</dt><dd>소수체 곡선 112비트(2009년). P-256과는 144비트 차이입니다.</dd>
+      </dl>
+    </div>
+    <div class="how">
+      <p class="meta">ML-KEM · ML-DSA · 격자</p>
+      <h3>격자 축소 BKZ<small>Block Korkine–Zolotarev · 묶음 안은 체(sieving)</small></h3>
+      <p class="how-say">비밀 후보를 세지 않습니다. 긴 화살표를 다듬어 짧은 벡터를 찾습니다.</p>
+      <svg id="atk-bkz" viewBox="0 0 320 206" role="img" aria-label="위: 기저의 화살표 40개를 길이순으로 세운 막대와, 그 위를 옮겨 다니는 묶음 상자. 아래: 묶음 크기 β의 눈금. ML-KEM-512는 β 약 406에서 2의 118제곱, ML-KEM-768은 β 약 626에서 2의 183제곱, ML-KEM-1024는 β 약 878에서 2의 256제곱."></svg>
+      <p>비밀과 오차를 한 줄로 이으면 격자 안의 유난히 짧은 벡터가 됩니다. BKZ는 <a href="#lat-basis">화살표</a>를 β개씩 묶고, 묶음 안에서 가장 짧은 것을 찾아 바꿔 끼우기를 되풀이합니다. β가 클수록 화살표가 짧아지고, 묶음 하나를 푸는 비용은 약 2<sup>0.292β</sup>으로 늘어납니다.</p>
+      <dl>
+        <dt>표준 크기</dt><dd>ML-KEM-768의 비밀이 드러나려면 β ≈ 626이 필요하다고 추정합니다. 비용은 약 2<sup>183</sup>이고, 게이트 수까지 센 추정은 약 2<sup>215</sup>입니다.</dd>
+        <dt>경우의 수와 견주면</dt><dd>비밀의 조합은 5<sup>768</sup> ≈ 2<sup>1783</sup>가지입니다. 비용은 조합의 수가 아니라 β가 정합니다.</dd>
+      </dl>
+    </div>
+  </div>
+  <p>세 풀이는 지수를 줄일 뿐 없애지 못합니다. 남는 지수가 충분하도록 키 길이를 잡으면 마진이 유지됩니다. 풀이가 앞으로 얼마나 더 빨라질지는 다음 부분의 네 번째 가정이 다룹니다.</p>
 </section>
 
 <!-- ============ 키 길이 ============ -->
@@ -1223,9 +1348,10 @@ canvas:focus-visible { outline-offset:-4px; }
     <li>일정 개정 예고: <a href="https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security">NIST 성명</a>, 2026년 12월 3일</li>
     <li>길이 눈금은 널리 쓰이는 어림값입니다. 원자 지름 0.1nm, 지구 지름 12,742km, 우리 은하 지름 약 10만 광년, <a href="https://en.wikipedia.org/wiki/Virgo_Cluster">처녀자리 은하단</a>까지 약 5,400만 광년, <a href="https://en.wikipedia.org/wiki/Laniakea_Supercluster">라니아케아 초은하단</a> 지름 약 5억 광년, <a href="https://en.wikipedia.org/wiki/Observable_universe">관측 가능한 우주</a>의 지름 약 930억 광년(위키백과). RSA 모듈러스 길이별 보안 강도(4096 → 152): <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-56Br2.pdf">NIST SP 800-56B Rev. 2</a>, 표 2와 부록 D</li>
     <li>오차가 섞인 식과 소거법, 알려진 풀이의 시간: Regev, <a href="https://www.cs.columbia.edu/~tal/4261/Regev_lwesurvey.pdf">The Learning with Errors Problem</a> (개관). 기저 축소와 그 보장: Lenstra·Lenstra·Lovász, <a href="https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1982f/art.pdf">Factoring Polynomials with Rational Coefficients</a>, Math. Ann. 261, 1982 (명제 1.11)</li>
+    <li>가장 빠른 알려진 풀이와 그 비용: 알고리즘별 비교 강도는 <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf">NIST SP 800-57 Part 1 Rev. 5</a> 표 2, RSA 길이별 공식은 위 SP 800-56B Rev. 2 부록 D. 수체 체의 개요: <a href="https://en.wikipedia.org/wiki/General_number_field_sieve">General number field sieve</a>, Pollard rho의 개요: <a href="https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm_for_logarithms">Pollard's rho algorithm for logarithms</a>, 피해야 하는 곡선: <a href="https://en.wikipedia.org/wiki/Elliptic-curve_cryptography">Elliptic-curve cryptography</a> (위키백과). 격자의 묶음 크기와 비용 추정: <a href="https://pq-crystals.org/kyber/data/kyber-specification-round3-20210804.pdf">CRYSTALS-Kyber 3라운드 명세</a> 표 4와 5.1절, <a href="https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf">CRYSTALS-Dilithium 3라운드 명세</a> 표 1</li>
     <li>SIKE 공격: Castryck·Decru, <a href="https://eprint.iacr.org/2022/975">ePrint 2022/975</a>. Rainbow 공격: Beullens, <a href="https://eprint.iacr.org/2022/214">ePrint 2022/214</a>. 철회된 격자 양자 알고리즘: Chen, <a href="https://eprint.iacr.org/2024/555">ePrint 2024/555</a></li>
   </ul>
-  <p class="foot">예제의 숫자는 설명을 위해 아주 작게 잡았습니다. 실제 암호의 안전성은 예제의 크기에서 판단할 수 없습니다. 작성 기준일 2026년 12월 5일.</p>
+  <p class="foot">예제의 숫자는 설명을 위해 아주 작게 잡았습니다. 실제 암호의 안전성은 예제의 크기에서 판단할 수 없습니다. 작성 기준일 2026년 12월 7일.</p>
 </section>
 
 </main>
@@ -2633,6 +2759,148 @@ Stage.add(5, (ctx) => {
     ids.forEach(id => $('lv-' + id).addEventListener('input', draw));
     $('lv-reset').addEventListener('click', () => { $('lv-y').value = 2030; $('lv-s').value = 1982; $('lv-m').value = 18; $('lv-r').value = 18; draw(); });
     draw();
+  })();
+
+  /* ================= 가장 빠른 알려진 공격 ================= */
+  (() => {
+    /* 줄: [이름, 문제, 차례로 해 보는 풀이, 그 지수, 가장 빠른 알려진 풀이, 그 지수].
+       차례로 해 보는 쪽: RSA는 √N까지 나누므로 길이의 절반, 타원곡선은 점의 개수, 격자는 비밀 계수의 조합 수(ML-KEM-512는 7^512, 768과 1024는 5^768과 5^1024).
+       가장 빠른 쪽: NIST SP 800-57 Part 1 Rev. 5 표 2와 Kyber 3라운드 명세 표 4(core-SVP)에서 옮긴 값. P-521만 점 개수의 제곱근을 그대로 적었습니다. */
+    const NFS = '수체 체', RHO = 'Pollard rho', BKZ = '격자 축소 BKZ';
+    const DIV = '차례로 나누기', ADD = '차례로 더하기', ALL = '비밀 후보를 모두 넣어 보기';
+    const SETS = {
+      '널리 쓰는 값': [['RSA-2048', 1024, 112], ['ECDSA P-256', 256, 128], ['ML-KEM-768', 1783, 183]],
+      '128비트급': [['RSA-3072', 1536, 128], ['ECDSA P-256', 256, 128], ['ML-KEM-512', 1437, 118]],
+      '192비트급': [['RSA-7680', 3840, 192], ['ECDSA P-384', 384, 192], ['ML-KEM-768', 1783, 183]],
+      '256비트급': [['RSA-15360', 7680, 256], ['ECDSA P-521', 521, 260], ['ML-KEM-1024', 2378, 256]],
+    };
+    const KIND = [['소인수분해', DIV, NFS, 'RSA'], ['타원곡선 이산로그', ADD, RHO, '타원곡선'], ['격자', ALL, BKZ, '격자']];
+    const rows = KIND.map(([prob]) => {
+      const row = H('div', 'atk-row');
+      const name = H('div', 'atk-name', `<b></b><span>${prob}</span>`);
+      const body = H('div', '');
+      const bar = H('div', 'atk-bar', '<i></i><em></em>');
+      const ends = H('div', 'atk-ends', '<span></span><span></span>');
+      body.append(bar, ends); row.append(name, body); $('atk-rows').append(row);
+      return { name: name.firstChild, fill: bar.firstChild, pct: bar.lastChild, best: ends.firstChild, naive: ends.lastChild };
+    });
+    function show(key) {
+      const out = [];
+      SETS[key].forEach(([name, naive, best], i) => {
+        const r = rows[i], p = best / naive * 100;
+        r.name.textContent = name;
+        r.fill.style.width = `${p.toFixed(2)}%`;
+        r.pct.style.left = `${p.toFixed(2)}%`;
+        r.pct.textContent = `지수의 ${Math.round(p)}%`;
+        r.best.innerHTML = `${KIND[i][2]} <b>약 2<sup>${best}</sup></b>`;
+        r.naive.innerHTML = `${KIND[i][1]} 2<sup>${naive}</sup>`;
+        out.push(`${KIND[i][3]} <b>${Math.round(p)}%</b>`);
+      });
+      $('atk-out').innerHTML = `남는 지수: ${out.join(' · ')}`;
+    }
+    const keys = Object.keys(SETS);
+    seg($('atk-seg'), keys, keys[0], v => v, show);
+    show(keys[0]);
+
+    /* 지수 글자: 2 위에 작은 숫자를 올립니다. */
+    const pow2 = (x, y, e, cls, anchor) => {
+      const t = S('text', { x: x.toFixed(1), y: y.toFixed(1), class: cls, 'text-anchor': anchor || 'middle' }, '2');
+      t.append(S('tspan', { dy: -4.5, 'font-size': 8.5 }, String(e)));
+      return t;
+    };
+
+    /* 수체 체: 모듈러스 길이와 지수. NIST SP 800-56B Rev. 2 부록 D의 공식이고, 점 옆의 숫자는 같은 부록의 표 4(8의 배수로 맞춘 값)입니다. */
+    (() => {
+      const svg = $('atk-nfs'), X0 = 40, X1 = 304, Y0 = 176, Y1 = 22;
+      const E = (n) => { const l = n * Math.LN2; return (1.923 * Math.cbrt(l) * Math.cbrt(Math.log(l) ** 2) - 4.69) / Math.LN2; };
+      const X = (n) => X0 + n / 8192 * (X1 - X0), Y = (e) => Y0 - e / 4096 * (Y0 - Y1);
+      [1024, 2048, 4096].forEach(e => {
+        svg.append(S('line', { x1: X0, y1: Y(e), x2: X1, y2: Y(e), class: 'ak-grid' }));
+        svg.append(S('text', { x: X0 - 5, y: Y(e) + 3, class: 'ak-s', 'text-anchor': 'end' }, String(e)));
+      });
+      svg.append(S('line', { x1: X0, y1: Y0, x2: X1, y2: Y0, class: 'ak-axis' }));
+      svg.append(S('text', { x: X0 - 5, y: Y1 - 10, class: 'ak-s', 'text-anchor': 'end' }, '지수'));
+      svg.append(S('text', { x: X1, y: Y0 + 32, class: 'ak-s', 'text-anchor': 'end' }, '모듈러스 길이(비트)'));
+      svg.append(S('line', { x1: X(0), y1: Y(0), x2: X(8192), y2: Y(4096), class: 'ak-naive' }));
+      let d = '';
+      for (let n = 256; n <= 8192; n += 64) d += `${d ? 'L' : 'M'}${X(n).toFixed(1)} ${Y(E(n)).toFixed(1)}`;
+      svg.append(S('path', { d, class: 'ak-best' }));
+      [[2048, 112], [3072, 128], [4096, 152], [8192, 200]].forEach(([n, es]) => {
+        svg.append(S('circle', { cx: X(n), cy: Y(n / 2), r: 3, class: 'ak-dot n' }));
+        svg.append(S('circle', { cx: X(n), cy: Y(E(n)), r: 3.5, class: 'ak-dot' }));
+        svg.append(pow2(X(n) - (n === 8192 ? 10 : 4), Y(E(n)) - 8, es, 'ak-s ak-ink'));
+        svg.append(pow2(X(n) - 30, Y(n / 2) + 1, n / 2, 'ak-s', 'end'));
+        svg.append(S('text', { x: X(n), y: Y0 + 15, class: 'ak-s', 'text-anchor': n === 8192 ? 'end' : 'middle' }, String(n)));
+      });
+      svg.append(S('text', { x: X(5900), y: Y(2950) + 24, class: 'ak-s', 'text-anchor': 'start' }, DIV));
+      svg.append(S('text', { x: X(6144), y: Y(176) - 10, class: 'ak-s ak-ink', 'text-anchor': 'middle' }, NFS));
+    })();
+
+    /* Pollard rho가 기대는 사실만 보여 줍니다: 996곳을 무작위로 옮겨 다니면 약 √n걸음 만에 밟았던 곳을 다시 밟습니다.
+       곡선 계산은 하지 않고, 자리 번호를 섞는 함수로 다음 자리를 정합니다. */
+    (() => {
+      const svg = $('atk-rho'), out = $('atk-rho-out'), N = 996, CY = 78;
+      let runs = 0, total = 0, timer = 0;
+      function walk() {
+        const seed = (Math.random() * 4294967296) >>> 0;
+        const next = (x) => { let h = Math.imul(x + 1, 2654435761) ^ seed; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^ h >>> 16) >>> 0) % N; };
+        const seen = new Map(); let x = Math.floor(Math.random() * N), n = 0;
+        while (!seen.has(x)) { seen.set(x, n++); x = next(x); }
+        return { steps: n, tail: seen.get(x) };
+      }
+      /* 꼬리는 왼쪽에서 오른쪽으로, 고리는 그 끝에서 둥글게 놓습니다. 걸음 사이 간격은 그림 폭과 높이에 맞춰 줄입니다. */
+      function place(w) {
+        const loop = w.steps - w.tail;
+        const gap = Math.min(7, 280 / (w.tail + loop / Math.PI + 1), 68 * 2 * Math.PI / loop);
+        const R = Math.max(5, loop * gap / (2 * Math.PI)), hx = (320 - w.tail * gap - 2 * R) / 2 + w.tail * gap;
+        const pts = [];
+        for (let j = 0; j < w.tail; j++) pts.push([hx - gap * (w.tail - j), CY]);
+        for (let i = 0; i < loop; i++) { const a = Math.PI + i * 2 * Math.PI / loop; pts.push([hx + R + R * Math.cos(a), CY + R * Math.sin(a)]); }
+        return { pts, r: Math.max(1, Math.min(1.8, gap * 0.36)) };
+      }
+      function draw(w, lay, k) {
+        svg.replaceChildren();
+        const pts = lay.pts, done = k > w.steps, shown = pts.slice(0, Math.min(k, w.steps));
+        let d = shown.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+        if (done) d += `L${pts[w.tail][0].toFixed(1)} ${pts[w.tail][1].toFixed(1)}`;
+        svg.append(S('path', { d, class: 'rho-path' }));
+        shown.forEach((p, i) => svg.append(S('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: i ? lay.r : 3.4, class: i ? 'rho-node' : 'rho-start' })));
+        if (done) { const h = pts[w.tail]; svg.append(S('circle', { cx: h[0].toFixed(1), cy: h[1].toFixed(1), r: 6.5, class: 'rho-hit' })); }
+      }
+      function run(animate) {
+        clearInterval(timer);
+        const w = walk(), lay = place(w);
+        const finish = () => {
+          draw(w, lay, w.steps + 1);
+          runs++; total += w.steps;
+          out.innerHTML = `<b>${w.steps}걸음</b> 만에 밟았던 곳을 다시 밟았습니다. 996곳을 차례로 가 보면 평균 498걸음입니다.` +
+            (runs > 1 ? `<br><span class="note">지금까지 ${runs}번의 평균 ${Math.round(total / runs)}걸음 · 이론값 약 40걸음</span>` : '');
+        };
+        if (!animate || reduceMotion.matches) { finish(); return; }
+        let k = 1; out.textContent = '걷는 중입니다.';
+        timer = setInterval(() => { if (k > w.steps) { clearInterval(timer); finish(); } else draw(w, lay, k++); }, 28);
+      }
+      $('atk-rho-run').addEventListener('click', () => run(true));
+      run(false);
+    })();
+
+    /* 격자 축소: 위는 기저의 화살표를 길이순으로 세운 개념도, 아래는 묶음 크기 β와 그 비용(Kyber 3라운드 명세 표 4). */
+    (() => {
+      const svg = $('atk-bkz'), BASE = 84;
+      for (let i = 0; i < 40; i++) { const h = 70 * Math.pow(0.947, i); svg.append(S('rect', { x: 20 + i * 7, y: (BASE - h).toFixed(1), width: 5, height: h.toFixed(1), class: 'bkz-bar' })); }
+      svg.append(S('rect', { x: 18, y: 8, width: 84, height: 80, rx: 3, class: 'bkz-win' }));
+      svg.append(S('text', { x: 300, y: 22, class: 'ak-s', 'text-anchor': 'end' }, '기저의 화살표(길이순)'));
+      svg.append(S('text', { x: 300, y: 38, class: 'ak-s ak-ink', 'text-anchor': 'end' }, '상자 = β개 묶음'));
+      const AY = 148, bx = (b) => 104 + (b - 300) / 700 * 196;
+      svg.append(S('line', { x1: 104, y1: AY, x2: 300, y2: AY, class: 'ak-axis' }));
+      [['묶음 크기 β', -10], ['비용', 21], ['ML-KEM', 38]].forEach(([t, dy]) => svg.append(S('text', { x: 20, y: AY + dy, class: 'ak-s' }, t)));
+      [[406, 118, '512'], [626, 183, '768'], [878, 256, '1024']].forEach(([b, e, set]) => {
+        svg.append(S('circle', { cx: bx(b), cy: AY, r: 3.5, class: 'ak-dot' }));
+        svg.append(S('text', { x: bx(b), y: AY - 10, class: 'ak-s', 'text-anchor': 'middle' }, String(b)));
+        svg.append(pow2(bx(b) - 6, AY + 21, e, 'ak-s ak-ink'));
+        svg.append(S('text', { x: bx(b), y: AY + 38, class: 'ak-s', 'text-anchor': 'middle' }, '-' + set));
+      });
+    })();
   })();
 
   /* ================= 비교 ================= */
