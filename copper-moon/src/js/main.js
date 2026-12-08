@@ -42,7 +42,7 @@ function toTitle() {
 }
 function setPaused(on) {
   if (UI.screen !== 'game' || G.over) return;
-  UI.paused = on; UI.keys = {}; UI.drag = null;
+  UI.paused = on; UI.keys = {}; UI.drag = null; UI.mouse.out = null;
   $('pause').hidden = !on;
   if (on) $('resume').focus({ preventScroll: true });
 }
