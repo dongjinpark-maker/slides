@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코퍼 문 RTS</title>
+<meta name="claude:search" content="코퍼 문은 브라우저에서 바로 하는 오리지널 실시간 전략(RTS) 게임입니다. 작업봇으로 광석을 캐고, 기지를 짓고, 유닛을 생산해 컴퓨터가 지휘하는 적 기지를 파괴합니다. 위에서 내려다보는 전장과 어두운 금속 패널 HUD, 미니맵, 전장의 안개로 구성됩니다. 스타크래프트 같은 고전 RTS를 떠올리게 하는 기지 건설 전략 게임, real-time strategy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 레이아웃: 전장 캔버스가 화면을 채우고 그 위에 모서리를 깎은 금속 패널이 뜬다 — 좌하단 지휘 덱, 우하단 미니맵, 상단 자원 띠 */
+  --ink: #0b0f12;
+  --plate: #141b20;
+  --plate-hi: #202a30;
+  --rule: #3c4b52;
+  --copper: #e58b4b;
+  --copper-hi: #ffb37a;
+  --verdigris: #58d6a6;
+  --volt: #ffd24a;
+  --text: #e8eeea;
+  --muted: #8d9da0;
+  --danger: #ff6a4d;
+  --font-display: "Big Shoulders Display", "Black Han Sans", "Arial Narrow", sans-serif;
+  --font-ko: "Black Han Sans", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --cut: 16px;
+  --chamfer: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ink); color: var(--text); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  overflow: hidden; user-select: none; -webkit-user-select: none; word-break: keep-all;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+kbd {
+  font: 600 11px/1 var(--font-display); letter-spacing: .04em; color: var(--muted);
+  border: 1px solid var(--rule); padding: 2px 4px 1px; background: var(--ink);
+}
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- 패널 ---------- */
+.panel { position: relative; padding: 1px; background: var(--rule); clip-path: var(--chamfer); }
+.panel > .in {
+  position: relative; height: 100%; background: linear-gradient(180deg, var(--plate-hi), var(--plate) 55%);
+  clip-path: var(--chamfer);
+}
+.panel > .in::before { content: ""; position: absolute; left: 14px; top: 0; width: 44px; height: 2px; background: var(--copper); }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#topbar { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#topbar > * { pointer-events: auto; }
+.res-strip { --cut: 12px; }
+.res-strip .in { display: flex; align-items: center; gap: 20px; padding: 7px 26px 7px 14px; }
+.brand { font: 800 19px/1 var(--font-display); letter-spacing: .08em; color: var(--copper); padding-right: 18px; border-right: 1px solid var(--rule); }
+.res { display: flex; align-items: baseline; gap: 7px; }
+.res small { font-size: 12px; color: var(--muted); }
+.res b { font: 800 21px/1 var(--font-display); letter-spacing: .03em; font-variant-numeric: tabular-nums; min-width: 2.2ch; }
+.res.ore b { color: var(--verdigris); }
+.res.en b { color: var(--volt); }
+.res.capped b { color: var(--danger); }
+.res.time b { color: var(--muted); font-weight: 600; }
+.top-btns { display: flex; gap: 6px; }
+.tb {
+  display: flex; align-items: center; gap: 7px; padding: 6px 10px; cursor: pointer;
+  background: rgba(20, 27, 32, .9); border: 1px solid var(--rule); font-size: 13px; color: var(--muted);
+}
+.tb b { color: var(--text); font-weight: 600; }
+.tb:hover { border-color: var(--copper); color: var(--text); }
+#btn-idle.has { border-color: var(--volt); color: var(--volt); }
+#btn-idle.has b { color: var(--volt); }
+
+#msgs { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(560px, 90%); }
+.msg { background: rgba(11, 15, 18, .9); border-left: 3px solid var(--copper); padding: 5px 14px; font-size: 14px; }
+.msg.bad { border-color: var(--danger); color: #ffd7cd; }
+.msg.good { border-color: var(--verdigris); }
+.msg.err { border-color: var(--volt); }
+.msg.out { opacity: 0; transition: opacity .45s; }
+
+#guide { position: absolute; top: 58px; left: 12px; width: 286px; pointer-events: auto; --cut: 12px; }
+#guide .in { padding: 12px 14px 10px; }
+#guide h2 { margin: 0 0 6px; font: 400 15px/1.2 var(--font-ko); color: var(--copper-hi); letter-spacing: .02em; }
+#guide ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+#guide li { padding-left: 20px; position: relative; }
+#guide li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 9px; height: 9px; border: 1.5px solid var(--rule); }
+#guide li.next { color: var(--text); }
+#guide li.next::before { border-color: var(--copper); }
+#guide li.done { text-decoration: line-through; text-decoration-color: var(--rule); }
+#guide li.done::before { background: var(--verdigris); border-color: var(--verdigris); }
+#guide-close { margin-top: 8px; padding: 2px 8px; background: none; border: 1px solid var(--rule); color: var(--muted); font-size: 12px; cursor: pointer; }
+#guide-close:hover { color: var(--text); border-color: var(--copper); }
+
+#deck { position: absolute; left: 12px; bottom: 12px; height: 184px; pointer-events: auto; transform-origin: left bottom; }
+#deck .in { display: flex; gap: 12px; padding: 14px 14px 12px; }
+#info { width: 304px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#info .hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.single { display: flex; gap: 12px; }
+.portrait { flex: none; width: 76px; height: 76px; background: var(--ink); border: 1px solid var(--rule); display: grid; place-items: center; }
+.portrait.foe { border-color: var(--danger); }
+.portrait img { width: 64px; height: 64px; }
+.meta { min-width: 0; flex: 1; }
+.meta h3 { margin: 0 0 5px; font: 400 18px/1.1 var(--font-ko); letter-spacing: .02em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.meta h3 small { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.hp { height: 7px; background: var(--ink); border: 1px solid var(--rule); }
+.hp i { display: block; height: 100%; width: 100%; background: var(--verdigris); }
+.hpn { display: block; margin-top: 2px; font: 600 14px/1.2 var(--font-display); letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--muted); min-height: 16px; }
+.meta p { margin: 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.meta p.state { color: var(--copper-hi); }
+.queue { display: flex; gap: 5px; }
+.qi { position: relative; width: 40px; height: 40px; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer; }
+.qi img { width: 32px; height: 32px; display: block; margin: 3px auto; }
+.qi:hover { border-color: var(--danger); }
+.qi .prog { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--copper); }
+.multi { display: grid; grid-template-columns: repeat(9, 30px); gap: 4px; align-content: start; }
+.mini { position: relative; width: 30px; height: 34px; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer; }
+.mini img { width: 26px; height: 26px; display: block; margin: 1px auto 0; }
+.mini i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--verdigris); }
+.mini:hover { border-color: var(--copper); }
+.more { align-self: center; color: var(--muted); font: 600 15px var(--font-display); }
+#cmds { display: grid; grid-template-columns: repeat(4, 54px); grid-auto-rows: 49px; gap: 5px; align-content: start; }
+.cmd {
+  position: relative; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.cmd.empty { cursor: default; opacity: .35; }
+.cmd img { width: 38px; height: 38px; display: block; margin: 5px auto 0; pointer-events: none; }
+.cmd kbd { position: absolute; left: 2px; top: 2px; border: 0; background: none; padding: 0; font-size: 12px; color: var(--copper-hi); pointer-events: none; }
+.cmd em { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--font-display); font-style: normal; color: var(--text); pointer-events: none; }
+button.cmd:hover { border-color: var(--copper); background: #121a1f; }
+.cmd.on { border-color: var(--volt); background: #2a2613; }
+.cmd.poor img { opacity: .42; }
+.cmd.locked img { opacity: .22; filter: grayscale(1); }
+
+#tip {
+  position: absolute; left: 342px; bottom: 204px; width: 292px; padding: 10px 12px; pointer-events: none;
+  background: rgba(11, 15, 18, .96); border: 1px solid var(--rule); border-top: 2px solid var(--copper);
+}
+#tip h4 { margin: 0 0 4px; font: 400 16px/1.2 var(--font-ko); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#tip p { margin: 3px 0 0; font-size: 13px; color: #c3cdca; }
+#tip .cost { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 600; }
+#tip .c-ore { color: var(--verdigris); } #tip .c-en { color: var(--volt); } #tip .c-sup { color: var(--text); } #tip .c-time { color: var(--muted); }
+#tip .stats { color: var(--muted); font-size: 12.5px; }
+#tip .warn { color: var(--danger); }
+
+#mapbox { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; transform-origin: right bottom; --chamfer: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+#mapbox .in { padding: 8px; }
+#mapbox .in::before { left: auto; right: 14px; }
+#mini { display: block; width: 212px; height: 212px; cursor: pointer; }
+
+/* ---------- 전체 화면(처음 화면, 일시 정지, 결과) ---------- */
+.screen { position: fixed; inset: 0; overflow-y: auto; }
+#title {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px 48px;
+  padding: clamp(20px, 5vh, 56px) clamp(18px, 5vw, 72px);
+  background: linear-gradient(90deg, rgba(8, 11, 13, .95) 0%, rgba(8, 11, 13, .86) 34%, rgba(8, 11, 13, .3) 68%, rgba(8, 11, 13, .12) 100%);
+}
+.title-main { flex: 1 1 420px; max-width: 600px; align-self: center; }
+.eyebrow { margin: 0 0 10px; font-size: 13px; letter-spacing: .14em; color: var(--copper-hi); }
+h1 {
+  margin: 0; font: 800 clamp(68px, 12.5vw, 172px)/.8 var(--font-display); letter-spacing: .005em; text-transform: uppercase;
+  text-wrap: balance;
+}
+h1 span { display: block; color: var(--copper); }
+.ko { margin: 14px 0 0; font: 400 clamp(22px, 2.6vw, 30px)/1 var(--font-ko); letter-spacing: .28em; color: var(--muted); }
+.lede { margin: 20px 0 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: #cdd6d2; text-wrap: pretty; }
+.levels { margin: 26px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.levels legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+.levels label { flex: 1 1 150px; cursor: pointer; }
+.levels input { position: absolute; opacity: 0; pointer-events: none; }
+.levels span { display: block; height: 100%; padding: 10px 12px; background: rgba(20, 27, 32, .85); border: 1px solid var(--rule); }
+.levels b { display: block; font: 400 18px/1.2 var(--font-ko); letter-spacing: .04em; }
+.levels small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.levels label:hover span { border-color: var(--copper); }
+.levels input:checked + span { border-color: var(--copper); background: rgba(229, 139, 75, .16); box-shadow: inset 0 3px 0 var(--copper); }
+.levels input:checked + span b { color: var(--copper-hi); }
+.levels input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--volt); }
+.go { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.req { font-size: 13px; color: var(--muted); }
+.screen button {
+  padding: 11px 22px; background: var(--plate-hi); border: 1px solid var(--rule); cursor: pointer; font-size: 15px; font-weight: 600;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.screen button:hover { background: #2a363d; }
+.screen button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--volt); }
+.screen button.primary { background: var(--copper); border-color: var(--copper-hi); color: #1c0f05; }
+.screen button.primary:hover { background: var(--copper-hi); }
+#start { padding: 15px 44px; font: 400 24px/1 var(--font-ko); letter-spacing: .12em; }
+.howto { flex: 0 1 400px; padding: 16px 18px; background: rgba(11, 15, 18, .84); border: 1px solid var(--rule); border-top: 2px solid var(--copper); }
+.howto h2, .dialog h3 { margin: 0 0 8px; font: 400 16px/1.2 var(--font-ko); letter-spacing: .08em; color: var(--copper-hi); }
+.keys { margin: 0; display: grid; gap: 5px; font-size: 13px; }
+.keys div { display: grid; grid-template-columns: minmax(0, 11.5em) 1fr; gap: 12px; }
+.keys dt { color: var(--text); font-weight: 500; }
+.keys dd { margin: 0; color: var(--muted); }
+
+.dim { display: grid; place-items: center; padding: 16px; background: rgba(6, 8, 10, .72); }
+.dialog { width: min(520px, 100%); --cut: 22px; }
+.dialog .in { padding: 26px 28px 24px; }
+.dialog h2 { margin: 0; font: 400 38px/1.1 var(--font-ko); letter-spacing: .06em; }
+.dialog p { margin: 8px 0 0; color: #cdd6d2; }
+.btns { margin: 18px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+#end.win h2 { color: var(--verdigris); }
+#end.lose h2 { color: var(--danger); }
+#end-stats { margin: 18px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+#end-stats dt { font-size: 12.5px; color: var(--muted); }
+#end-stats dd { margin: 0; font: 800 28px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+#end .btns { margin-bottom: 0; }
+
+@media (max-width: 980px), (max-height: 620px) {
+  #deck, #mapbox { transform: scale(.8); }
+  #tip { left: 12px; bottom: 164px; }
+  .brand, .tb kbd, #guide { display: none; }
+  .res-strip .in { gap: 12px; padding-right: 20px; }
+}
+@media (max-width: 640px) {
+  #deck, #mapbox { transform: scale(.6); }
+  .top-btns { flex-wrap: wrap; justify-content: flex-end; }
+  #end-stats { grid-template-columns: repeat(2, 1fr); }
+  .keys div { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <header id="topbar">
+    <div class="panel res-strip"><div class="in">
+      <span class="brand">COPPER MOON</span>
+      <span class="res ore"><small>광석</small><b id="r-ore">0</b></span>
+      <span class="res en"><small>에너지</small><b id="r-en">0</b></span>
+      <span class="res sup"><small>인구</small><b id="r-sup">0/0</b></span>
+      <span class="res time"><small>시간</small><b id="r-time">00:00</b></span>
+    </div></div>
+    <div class="top-btns">
+      <button id="btn-idle" class="tb" tabindex="-1">쉬는 작업봇 <b id="idle-n">0</b><kbd>Tab</kbd></button>
+      <button id="btn-speed" class="tb" tabindex="-1">속도 <b id="speed-n">×1</b></button>
+      <button id="btn-sound" class="tb" tabindex="-1">소리 <b id="sound-n">켬</b><kbd>M</kbd></button>
+      <button id="btn-menu" class="tb" tabindex="-1">메뉴 <kbd>Esc</kbd></button>
+    </div>
+  </header>
+  <div id="msgs" aria-live="polite"></div>
+  <aside id="guide" class="panel"><div class="in">
+    <h2>첫 임무</h2>
+    <ol></ol>
+    <button id="guide-close" tabindex="-1">닫기</button>
+  </div></aside>
+  <section id="deck" class="panel"><div class="in">
+    <div id="info"></div>
+    <div id="cmds"></div>
+  </div></section>
+  <div id="tip" hidden></div>
+  <section id="mapbox" class="panel"><div class="in"><canvas id="mini"></canvas></div></section>
+</div>
+
+<main id="title" class="screen">
+  <div class="title-main">
+    <p class="eyebrow">실시간 전략 · 1 대 1 기지전</p>
+    <h1><span>Copper</span> Moon</h1>
+    <p class="ko">코퍼 문</p>
+    <p class="lede">구리 위성 쿠프라의 광맥을 두고 두 세력이 맞붙습니다. 광석을 캐고 공장을 올려 군대를 만드십시오. 버밀리온 군단의 건물을 모두 파괴하면 승리합니다.</p>
+    <fieldset class="levels">
+      <legend>적 지휘관</legend>
+      <label><input type="radio" name="level" id="lv-easy" value="easy"><span><b>쉬움</b><small>천천히 성장하고 작은 부대로 옵니다</small></span></label>
+      <label><input type="radio" name="level" id="lv-normal" value="normal" checked><span><b>보통</b><small>확장하고 연구하며 꾸준히 압박합니다</small></span></label>
+      <label><input type="radio" name="level" id="lv-hard" value="hard"><span><b>어려움</b><small>자원을 25% 더 얻고 대군으로 몰려옵니다</small></span></label>
+    </fieldset>
+    <div class="go">
+      <button id="start" class="primary">작전 개시</button>
+      <span class="req">마우스와 키보드로 플레이합니다</span>
+    </div>
+  </div>
+  <aside class="howto">
+    <h2>조작</h2>
+    <dl class="keys" id="keys">
+      <div><dt>왼쪽 클릭 · 끌기</dt><dd>유닛과 건물 선택</dd></div>
+      <div><dt>오른쪽 클릭</dt><dd>이동, 공격, 채굴, 집결지 지정</dd></div>
+      <div><dt>A 누르고 클릭</dt><dd>공격 이동</dd></div>
+      <div><dt>QWER · ASDF · ZXCV</dt><dd>명령 버튼 (화면 배치와 같은 자리)</dd></div>
+      <div><dt>Shift + 명령</dt><dd>명령 예약</dd></div>
+      <div><dt>Ctrl + 숫자 · 숫자</dt><dd>부대 지정 · 부대 호출</dd></div>
+      <div><dt>방향키 · 화면 끝 · 미니맵</dt><dd>화면 이동</dd></div>
+      <div><dt>마우스 휠</dt><dd>확대와 축소</dd></div>
+      <div><dt>Tab · Space</dt><dd>쉬는 작업봇 · 최근 알림 위치로</dd></div>
+      <div><dt>Esc</dt><dd>취소, 메뉴</dd></div>
+    </dl>
+  </aside>
+</main>
+
+<div id="pause" class="screen dim" hidden>
+  <div class="panel dialog"><div class="in">
+    <h2>일시 정지</h2>
+    <div class="btns">
+      <button id="resume" class="primary">계속하기</button>
+      <button id="restart">다시 시작</button>
+      <button id="quit">처음 화면으로</button>
+    </div>
+    <h3>조작</h3>
+    <dl class="keys" id="pause-keys"></dl>
+  </div></div>
+</div>
+
+<div id="end" class="screen dim" hidden>
+  <div class="panel dialog"><div class="in">
+    <h2 id="end-title">승리</h2>
+    <p id="end-sub"></p>
+    <dl id="end-stats"></dl>
+    <div class="btns">
+      <button id="again" class="primary">다시 하기</button>
+      <button id="end-quit">처음 화면으로</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/map.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,3601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코퍼 문 RTS</title>
+<meta name="description" content="코퍼 문은 브라우저에서 바로 하는 오리지널 실시간 전략(RTS) 게임입니다. 작업봇으로 광석을 캐고, 기지를 짓고, 유닛을 생산해 컴퓨터가 지휘하는 적 기지를 파괴합니다. 위에서 내려다보는 전장과 어두운 금속 패널 HUD, 미니맵, 전장의 안개로 구성됩니다. 스타크래프트 같은 고전 RTS를 떠올리게 하는 기지 건설 전략 게임, real-time strategy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 레이아웃: 전장 캔버스가 화면을 채우고 그 위에 모서리를 깎은 금속 패널이 뜬다 — 좌하단 지휘 덱, 우하단 미니맵, 상단 자원 띠 */
+  --ink: #0b0f12;
+  --plate: #141b20;
+  --plate-hi: #202a30;
+  --rule: #3c4b52;
+  --copper: #e58b4b;
+  --copper-hi: #ffb37a;
+  --verdigris: #58d6a6;
+  --volt: #ffd24a;
+  --text: #e8eeea;
+  --muted: #8d9da0;
+  --danger: #ff6a4d;
+  --font-display: "Big Shoulders Display", "Black Han Sans", "Arial Narrow", sans-serif;
+  --font-ko: "Black Han Sans", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --cut: 16px;
+  --chamfer: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ink); color: var(--text); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  overflow: hidden; user-select: none; -webkit-user-select: none; word-break: keep-all;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+kbd {
+  font: 600 11px/1 var(--font-display); letter-spacing: .04em; color: var(--muted);
+  border: 1px solid var(--rule); padding: 2px 4px 1px; background: var(--ink);
+}
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- 패널 ---------- */
+.panel { position: relative; padding: 1px; background: var(--rule); clip-path: var(--chamfer); }
+.panel > .in {
+  position: relative; height: 100%; background: linear-gradient(180deg, var(--plate-hi), var(--plate) 55%);
+  clip-path: var(--chamfer);
+}
+.panel > .in::before { content: ""; position: absolute; left: 14px; top: 0; width: 44px; height: 2px; background: var(--copper); }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#topbar { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#topbar > * { pointer-events: auto; }
+.res-strip { --cut: 12px; }
+.res-strip .in { display: flex; align-items: center; gap: 20px; padding: 7px 26px 7px 14px; }
+.brand { font: 800 19px/1 var(--font-display); letter-spacing: .08em; color: var(--copper); padding-right: 18px; border-right: 1px solid var(--rule); }
+.res { display: flex; align-items: baseline; gap: 7px; }
+.res small { font-size: 12px; color: var(--muted); }
+.res b { font: 800 21px/1 var(--font-display); letter-spacing: .03em; font-variant-numeric: tabular-nums; min-width: 2.2ch; }
+.res.ore b { color: var(--verdigris); }
+.res.en b { color: var(--volt); }
+.res.capped b { color: var(--danger); }
+.res.time b { color: var(--muted); font-weight: 600; }
+.top-btns { display: flex; gap: 6px; }
+.tb {
+  display: flex; align-items: center; gap: 7px; padding: 6px 10px; cursor: pointer;
+  background: rgba(20, 27, 32, .9); border: 1px solid var(--rule); font-size: 13px; color: var(--muted);
+}
+.tb b { color: var(--text); font-weight: 600; }
+.tb:hover { border-color: var(--copper); color: var(--text); }
+#btn-idle.has { border-color: var(--volt); color: var(--volt); }
+#btn-idle.has b { color: var(--volt); }
+
+#msgs { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(560px, 90%); }
+.msg { background: rgba(11, 15, 18, .9); border-left: 3px solid var(--copper); padding: 5px 14px; font-size: 14px; }
+.msg.bad { border-color: var(--danger); color: #ffd7cd; }
+.msg.good { border-color: var(--verdigris); }
+.msg.err { border-color: var(--volt); }
+.msg.out { opacity: 0; transition: opacity .45s; }
+
+#guide { position: absolute; top: 58px; left: 12px; width: 286px; pointer-events: auto; --cut: 12px; }
+#guide .in { padding: 12px 14px 10px; }
+#guide h2 { margin: 0 0 6px; font: 400 15px/1.2 var(--font-ko); color: var(--copper-hi); letter-spacing: .02em; }
+#guide ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+#guide li { padding-left: 20px; position: relative; }
+#guide li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 9px; height: 9px; border: 1.5px solid var(--rule); }
+#guide li.next { color: var(--text); }
+#guide li.next::before { border-color: var(--copper); }
+#guide li.done { text-decoration: line-through; text-decoration-color: var(--rule); }
+#guide li.done::before { background: var(--verdigris); border-color: var(--verdigris); }
+#guide-close { margin-top: 8px; padding: 2px 8px; background: none; border: 1px solid var(--rule); color: var(--muted); font-size: 12px; cursor: pointer; }
+#guide-close:hover { color: var(--text); border-color: var(--copper); }
+
+#deck { position: absolute; left: 12px; bottom: 12px; height: 184px; pointer-events: auto; transform-origin: left bottom; }
+#deck .in { display: flex; gap: 12px; padding: 14px 14px 12px; }
+#info { width: 304px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#info .hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.single { display: flex; gap: 12px; }
+.portrait { flex: none; width: 76px; height: 76px; background: var(--ink); border: 1px solid var(--rule); display: grid; place-items: center; }
+.portrait.foe { border-color: var(--danger); }
+.portrait img { width: 64px; height: 64px; }
+.meta { min-width: 0; flex: 1; }
+.meta h3 { margin: 0 0 5px; font: 400 18px/1.1 var(--font-ko); letter-spacing: .02em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.meta h3 small { font: 400 12px/1 var(--font-body); color: var(--muted); }
+.hp { height: 7px; background: var(--ink); border: 1px solid var(--rule); }
+.hp i { display: block; height: 100%; width: 100%; background: var(--verdigris); }
+.hpn { display: block; margin-top: 2px; font: 600 14px/1.2 var(--font-display); letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--muted); min-height: 16px; }
+.meta p { margin: 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.meta p.state { color: var(--copper-hi); }
+.queue { display: flex; gap: 5px; }
+.qi { position: relative; width: 40px; height: 40px; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer; }
+.qi img { width: 32px; height: 32px; display: block; margin: 3px auto; }
+.qi:hover { border-color: var(--danger); }
+.qi .prog { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--copper); }
+.multi { display: grid; grid-template-columns: repeat(9, 30px); gap: 4px; align-content: start; }
+.mini { position: relative; width: 30px; height: 34px; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer; }
+.mini img { width: 26px; height: 26px; display: block; margin: 1px auto 0; }
+.mini i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--verdigris); }
+.mini:hover { border-color: var(--copper); }
+.more { align-self: center; color: var(--muted); font: 600 15px var(--font-display); }
+#cmds { display: grid; grid-template-columns: repeat(4, 54px); grid-auto-rows: 49px; gap: 5px; align-content: start; }
+.cmd {
+  position: relative; padding: 0; background: var(--ink); border: 1px solid var(--rule); cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.cmd.empty { cursor: default; opacity: .35; }
+.cmd img { width: 38px; height: 38px; display: block; margin: 5px auto 0; pointer-events: none; }
+.cmd kbd { position: absolute; left: 2px; top: 2px; border: 0; background: none; padding: 0; font-size: 12px; color: var(--copper-hi); pointer-events: none; }
+.cmd em { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--font-display); font-style: normal; color: var(--text); pointer-events: none; }
+button.cmd:hover { border-color: var(--copper); background: #121a1f; }
+.cmd.on { border-color: var(--volt); background: #2a2613; }
+.cmd.poor img { opacity: .42; }
+.cmd.locked img { opacity: .22; filter: grayscale(1); }
+
+#tip {
+  position: absolute; left: 342px; bottom: 204px; width: 292px; padding: 10px 12px; pointer-events: none;
+  background: rgba(11, 15, 18, .96); border: 1px solid var(--rule); border-top: 2px solid var(--copper);
+}
+#tip h4 { margin: 0 0 4px; font: 400 16px/1.2 var(--font-ko); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#tip p { margin: 3px 0 0; font-size: 13px; color: #c3cdca; }
+#tip .cost { display: flex; flex-wrap: wrap; gap: 4px 12px; font-weight: 600; }
+#tip .c-ore { color: var(--verdigris); } #tip .c-en { color: var(--volt); } #tip .c-sup { color: var(--text); } #tip .c-time { color: var(--muted); }
+#tip .stats { color: var(--muted); font-size: 12.5px; }
+#tip .warn { color: var(--danger); }
+
+#mapbox { position: absolute; right: 12px; bottom: 12px; pointer-events: auto; transform-origin: right bottom; --chamfer: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+#mapbox .in { padding: 8px; }
+#mapbox .in::before { left: auto; right: 14px; }
+#mini { display: block; width: 212px; height: 212px; cursor: pointer; }
+
+/* ---------- 전체 화면(처음 화면, 일시 정지, 결과) ---------- */
+.screen { position: fixed; inset: 0; overflow-y: auto; }
+#title {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 28px 48px;
+  padding: clamp(20px, 5vh, 56px) clamp(18px, 5vw, 72px);
+  background: linear-gradient(90deg, rgba(8, 11, 13, .95) 0%, rgba(8, 11, 13, .86) 34%, rgba(8, 11, 13, .3) 68%, rgba(8, 11, 13, .12) 100%);
+}
+.title-main { flex: 1 1 420px; max-width: 600px; align-self: center; }
+.eyebrow { margin: 0 0 10px; font-size: 13px; letter-spacing: .14em; color: var(--copper-hi); }
+h1 {
+  margin: 0; font: 800 clamp(68px, 12.5vw, 172px)/.8 var(--font-display); letter-spacing: .005em; text-transform: uppercase;
+  text-wrap: balance;
+}
+h1 span { display: block; color: var(--copper); }
+.ko { margin: 14px 0 0; font: 400 clamp(22px, 2.6vw, 30px)/1 var(--font-ko); letter-spacing: .28em; color: var(--muted); }
+.lede { margin: 20px 0 0; max-width: 34em; font-size: 16px; line-height: 1.7; color: #cdd6d2; text-wrap: pretty; }
+.levels { margin: 26px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.levels legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+.levels label { flex: 1 1 150px; cursor: pointer; }
+.levels input { position: absolute; opacity: 0; pointer-events: none; }
+.levels span { display: block; height: 100%; padding: 10px 12px; background: rgba(20, 27, 32, .85); border: 1px solid var(--rule); }
+.levels b { display: block; font: 400 18px/1.2 var(--font-ko); letter-spacing: .04em; }
+.levels small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.levels label:hover span { border-color: var(--copper); }
+.levels input:checked + span { border-color: var(--copper); background: rgba(229, 139, 75, .16); box-shadow: inset 0 3px 0 var(--copper); }
+.levels input:checked + span b { color: var(--copper-hi); }
+.levels input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--volt); }
+.go { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.req { font-size: 13px; color: var(--muted); }
+.screen button {
+  padding: 11px 22px; background: var(--plate-hi); border: 1px solid var(--rule); cursor: pointer; font-size: 15px; font-weight: 600;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.screen button:hover { background: #2a363d; }
+.screen button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--volt); }
+.screen button.primary { background: var(--copper); border-color: var(--copper-hi); color: #1c0f05; }
+.screen button.primary:hover { background: var(--copper-hi); }
+#start { padding: 15px 44px; font: 400 24px/1 var(--font-ko); letter-spacing: .12em; }
+.howto { flex: 0 1 400px; padding: 16px 18px; background: rgba(11, 15, 18, .84); border: 1px solid var(--rule); border-top: 2px solid var(--copper); }
+.howto h2, .dialog h3 { margin: 0 0 8px; font: 400 16px/1.2 var(--font-ko); letter-spacing: .08em; color: var(--copper-hi); }
+.keys { margin: 0; display: grid; gap: 5px; font-size: 13px; }
+.keys div { display: grid; grid-template-columns: minmax(0, 11.5em) 1fr; gap: 12px; }
+.keys dt { color: var(--text); font-weight: 500; }
+.keys dd { margin: 0; color: var(--muted); }
+
+.dim { display: grid; place-items: center; padding: 16px; background: rgba(6, 8, 10, .72); }
+.dialog { width: min(520px, 100%); --cut: 22px; }
+.dialog .in { padding: 26px 28px 24px; }
+.dialog h2 { margin: 0; font: 400 38px/1.1 var(--font-ko); letter-spacing: .06em; }
+.dialog p { margin: 8px 0 0; color: #cdd6d2; }
+.btns { margin: 18px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+#end.win h2 { color: var(--verdigris); }
+#end.lose h2 { color: var(--danger); }
+#end-stats { margin: 18px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+#end-stats dt { font-size: 12.5px; color: var(--muted); }
+#end-stats dd { margin: 0; font: 800 28px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+#end .btns { margin-bottom: 0; }
+
+@media (max-width: 980px), (max-height: 620px) {
+  #deck, #mapbox { transform: scale(.8); }
+  #tip { left: 12px; bottom: 164px; }
+  .brand, .tb kbd, #guide { display: none; }
+  .res-strip .in { gap: 12px; padding-right: 20px; }
+}
+@media (max-width: 640px) {
+  #deck, #mapbox { transform: scale(.6); }
+  .top-btns { flex-wrap: wrap; justify-content: flex-end; }
+  #end-stats { grid-template-columns: repeat(2, 1fr); }
+  .keys div { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <header id="topbar">
+    <div class="panel res-strip"><div class="in">
+      <span class="brand">COPPER MOON</span>
+      <span class="res ore"><small>광석</small><b id="r-ore">0</b></span>
+      <span class="res en"><small>에너지</small><b id="r-en">0</b></span>
+      <span class="res sup"><small>인구</small><b id="r-sup">0/0</b></span>
+      <span class="res time"><small>시간</small><b id="r-time">00:00</b></span>
+    </div></div>
+    <div class="top-btns">
+      <button id="btn-idle" class="tb" tabindex="-1">쉬는 작업봇 <b id="idle-n">0</b><kbd>Tab</kbd></button>
+      <button id="btn-speed" class="tb" tabindex="-1">속도 <b id="speed-n">×1</b></button>
+      <button id="btn-sound" class="tb" tabindex="-1">소리 <b id="sound-n">켬</b><kbd>M</kbd></button>
+      <button id="btn-menu" class="tb" tabindex="-1">메뉴 <kbd>Esc</kbd></button>
+    </div>
+  </header>
+  <div id="msgs" aria-live="polite"></div>
+  <aside id="guide" class="panel"><div class="in">
+    <h2>첫 임무</h2>
+    <ol></ol>
+    <button id="guide-close" tabindex="-1">닫기</button>
+  </div></aside>
+  <section id="deck" class="panel"><div class="in">
+    <div id="info"></div>
+    <div id="cmds"></div>
+  </div></section>
+  <div id="tip" hidden></div>
+  <section id="mapbox" class="panel"><div class="in"><canvas id="mini"></canvas></div></section>
+</div>
+
+<main id="title" class="screen">
+  <div class="title-main">
+    <p class="eyebrow">실시간 전략 · 1 대 1 기지전</p>
+    <h1><span>Copper</span> Moon</h1>
+    <p class="ko">코퍼 문</p>
+    <p class="lede">구리 위성 쿠프라의 광맥을 두고 두 세력이 맞붙습니다. 광석을 캐고 공장을 올려 군대를 만드십시오. 버밀리온 군단의 건물을 모두 파괴하면 승리합니다.</p>
+    <fieldset class="levels">
+      <legend>적 지휘관</legend>
+      <label><input type="radio" name="level" id="lv-easy" value="easy"><span><b>쉬움</b><small>천천히 성장하고 작은 부대로 옵니다</small></span></label>
+      <label><input type="radio" name="level" id="lv-normal" value="normal" checked><span><b>보통</b><small>확장하고 연구하며 꾸준히 압박합니다</small></span></label>
+      <label><input type="radio" name="level" id="lv-hard" value="hard"><span><b>어려움</b><small>자원을 25% 더 얻고 대군으로 몰려옵니다</small></span></label>
+    </fieldset>
+    <div class="go">
+      <button id="start" class="primary">작전 개시</button>
+      <span class="req">마우스와 키보드로 플레이합니다</span>
+    </div>
+  </div>
+  <aside class="howto">
+    <h2>조작</h2>
+    <dl class="keys" id="keys">
+      <div><dt>왼쪽 클릭 · 끌기</dt><dd>유닛과 건물 선택</dd></div>
+      <div><dt>오른쪽 클릭</dt><dd>이동, 공격, 채굴, 집결지 지정</dd></div>
+      <div><dt>A 누르고 클릭</dt><dd>공격 이동</dd></div>
+      <div><dt>QWER · ASDF · ZXCV</dt><dd>명령 버튼 (화면 배치와 같은 자리)</dd></div>
+      <div><dt>Shift + 명령</dt><dd>명령 예약</dd></div>
+      <div><dt>Ctrl + 숫자 · 숫자</dt><dd>부대 지정 · 부대 호출</dd></div>
+      <div><dt>방향키 · 화면 끝 · 미니맵</dt><dd>화면 이동</dd></div>
+      <div><dt>마우스 휠</dt><dd>확대와 축소</dd></div>
+      <div><dt>Tab · Space</dt><dd>쉬는 작업봇 · 최근 알림 위치로</dd></div>
+      <div><dt>Esc</dt><dd>취소, 메뉴</dd></div>
+    </dl>
+  </aside>
+</main>
+
+<div id="pause" class="screen dim" hidden>
+  <div class="panel dialog"><div class="in">
+    <h2>일시 정지</h2>
+    <div class="btns">
+      <button id="resume" class="primary">계속하기</button>
+      <button id="restart">다시 시작</button>
+      <button id="quit">처음 화면으로</button>
+    </div>
+    <h3>조작</h3>
+    <dl class="keys" id="pause-keys"></dl>
+  </div></div>
+</div>
+
+<div id="end" class="screen dim" hidden>
+  <div class="panel dialog"><div class="in">
+    <h2 id="end-title">승리</h2>
+    <p id="end-sub"></p>
+    <dl id="end-stats"></dl>
+    <div class="btns">
+      <button id="again" class="primary">다시 하기</button>
+      <button id="end-quit">처음 화면으로</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+/* ---- js/core.js ---- */
+'use strict';
+/* ============ COPPER MOON · core.js — 상수, 유틸, 데이터 정의 ============ */
+
+const TILE = 32, MAP_W = 96, MAP_H = 96, NCELL = MAP_W * MAP_H;
+const WORLD_W = MAP_W * TILE, WORLD_H = MAP_H * TILE;
+const T_GROUND = 0, T_CLIFF = 1, T_LAKE = 2;
+const P = 0, E = 1;                       // P = 플레이어(코발트), E = 적(버밀리온)
+const MAX_SUPPLY = 100, QUEUE_MAX = 5;
+const CARRY = 8, MINE_TIME = 2.4;
+const ENERGY_PERIOD = 1.2, ENERGY_AMOUNT = 2;
+const AIR_H = 20;                         // 공중 유닛이 떠 보이는 높이(px)
+const TAU = Math.PI * 2;
+
+const TEAMS = [
+  { name: '코발트 연합', color: '#3fa9ff', light: '#c4e6ff', dark: '#14518f' },
+  { name: '버밀리온 군단', color: '#ff5b3c', light: '#ffd3c2', dark: '#8f2410' },
+];
+
+/* ---------- 유닛 ---------- */
+const UNITS = {
+  worker: {
+    name: '작업봇', desc: '광석을 캐고 건물을 짓고 수리합니다.',
+    ore: 50, en: 0, supply: 1, time: 12, hp: 50, armor: 0, speed: 82, r: 11, sight: 7, worker: true,
+    atk: { dmg: 5, cd: 1.2, range: 6, ground: true, air: false, kind: 'melee' },
+  },
+  stinger: {
+    name: '스팅어', desc: '값싼 경량 사격 기체. 지상과 공중을 모두 공격합니다.',
+    ore: 60, en: 0, supply: 1, time: 14, hp: 55, armor: 0, speed: 86, r: 11, sight: 8,
+    atk: { dmg: 7, cd: 0.75, range: 140, ground: true, air: true, kind: 'bullet' },
+  },
+  brawler: {
+    name: '브롤러', desc: '두꺼운 장갑의 근접 돌격 기체. 공중은 공격할 수 없습니다.',
+    ore: 90, en: 20, supply: 2, time: 18, hp: 170, armor: 1, speed: 78, r: 14, sight: 7,
+    atk: { dmg: 16, cd: 1.0, range: 10, ground: true, air: false, kind: 'melee' },
+  },
+  javelin: {
+    name: '재블린', desc: '유도 미사일 차량. 공중 유닛에게 2배 피해를 줍니다.',
+    ore: 110, en: 50, supply: 2, time: 22, hp: 110, armor: 1, speed: 72, r: 14, sight: 9, turret: true,
+    atk: { dmg: 14, airMult: 2, cd: 1.5, range: 190, ground: true, air: true, kind: 'missile' },
+  },
+  thunder: {
+    name: '썬더', desc: '초장거리 곡사포. 범위 피해를 주고 건물에 강합니다. 공중은 공격할 수 없습니다.',
+    ore: 150, en: 100, supply: 3, time: 28, hp: 130, armor: 1, speed: 56, r: 15, sight: 10, turret: true,
+    atk: { dmg: 34, bldMult: 1.6, splash: 46, cd: 3.0, range: 300, ground: true, air: false, kind: 'shell' },
+  },
+  wasp: {
+    name: '와스프', desc: '빠른 공중 타격기. 지형을 무시하고 날아갑니다.',
+    ore: 100, en: 70, supply: 2, time: 22, hp: 95, armor: 0, speed: 150, r: 13, sight: 9, air: true,
+    atk: { dmg: 9, cd: 0.6, range: 120, ground: true, air: true, kind: 'bullet' },
+  },
+  titan: {
+    name: '타이탄', desc: '대형 보행 전차. 지상과 공중을 모두 포격합니다. 연구소가 있어야 생산됩니다.',
+    ore: 280, en: 200, supply: 5, time: 42, hp: 600, armor: 3, speed: 54, r: 21, sight: 9, req: 'lab',
+    atk: { dmg: 38, cd: 1.6, range: 170, ground: true, air: true, kind: 'cannon' },
+  },
+};
+
+/* ---------- 건물 ---------- */
+const BUILDINGS = {
+  core: {
+    name: '코어', desc: '기지의 중심. 작업봇을 생산하고 광석을 받습니다. 인구 +12',
+    size: 4, hp: 1600, armor: 1, ore: 400, en: 0, time: 70, supply: 12, sight: 11, trains: ['worker'], dropoff: true,
+  },
+  habitat: {
+    name: '거주 모듈', desc: '인구 한도를 8 늘립니다.',
+    size: 2, hp: 420, armor: 0, ore: 100, en: 0, time: 20, supply: 8, sight: 6,
+  },
+  reactor: {
+    name: '반응로', desc: '지열 분출구 위에만 지을 수 있습니다. 에너지를 꾸준히 생산합니다.',
+    size: 2, hp: 520, armor: 1, ore: 80, en: 0, time: 22, sight: 6, onVent: true,
+  },
+  assembly: {
+    name: '조립소', desc: '스팅어와 브롤러를 생산합니다.',
+    size: 3, hp: 950, armor: 1, ore: 150, en: 0, time: 36, sight: 7, trains: ['stinger', 'brawler'], req: 'core',
+  },
+  foundry: {
+    name: '기갑 공장', desc: '재블린, 썬더, 타이탄을 생산합니다.',
+    size: 3, hp: 1100, armor: 1, ore: 200, en: 100, time: 44, sight: 7, trains: ['javelin', 'thunder', 'titan'], req: 'assembly',
+  },
+  skydock: {
+    name: '비행 독', desc: '와스프를 생산합니다.',
+    size: 3, hp: 850, armor: 1, ore: 160, en: 120, time: 40, sight: 8, trains: ['wasp'], req: 'foundry',
+  },
+  lab: {
+    name: '연구소', desc: '공격력, 방어력 등을 연구합니다. 타이탄 생산을 엽니다.',
+    size: 3, hp: 750, armor: 1, ore: 150, en: 100, time: 40, sight: 7, research: ['weapons', 'armor', 'servo', 'optics'], req: 'assembly',
+  },
+  turret: {
+    name: '감시 포탑', desc: '지상과 공중의 적을 자동으로 공격하는 방어 시설입니다.',
+    size: 2, hp: 380, armor: 1, ore: 110, en: 0, time: 24, sight: 9, req: 'assembly',
+    atk: { dmg: 12, cd: 0.7, range: 210, ground: true, air: true, kind: 'bullet' },
+  },
+};
+const BUILD_MENU = ['core', 'habitat', 'reactor', 'assembly', 'foundry', 'skydock', 'lab', 'turret'];
+
+/* ---------- 연구 ---------- */
+const TECHS = {
+  weapons: { name: '무기 강화', max: 3, cost: [[100, 100], [175, 175], [250, 250]], time: [60, 80, 100], desc: '모든 유닛과 포탑의 공격력이 단계마다 12% 오릅니다.' },
+  armor: { name: '장갑 강화', max: 3, cost: [[100, 100], [175, 175], [250, 250]], time: [60, 80, 100], desc: '모든 유닛의 방어력이 단계마다 1 오릅니다.' },
+  servo: { name: '서보 구동계', max: 1, cost: [[100, 100]], time: [55], desc: '지상 유닛의 이동 속도가 15% 빨라집니다.' },
+  optics: { name: '정밀 조준기', max: 1, cost: [[100, 75]], time: [55], desc: '스팅어와 감시 포탑의 사거리가 1칸 늘어납니다.' },
+};
+
+/* ---------- 유틸 ---------- */
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const hyp = Math.hypot;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// 좌표 기반 결정적 해시 → [0,1)
+function hash2(x, y, k) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(k | 0, 1274126177)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function angDiff(a, b) {
+  let d = (b - a) % TAU;
+  if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+  return d;
+}
+function turnToward(a, b, step) {
+  const d = angDiff(a, b);
+  return Math.abs(d) <= step ? b : a + Math.sign(d) * step;
+}
+function rectDist(px, py, x0, y0, x1, y1) {
+  const dx = px < x0 ? x0 - px : px > x1 ? px - x1 : 0;
+  const dy = py < y0 ? y0 - py : py > y1 ? py - y1 : 0;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+// 점 (px,py) 와 선분 (ax,ay)-(bx,by) 사이 거리
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
+  let t = l2 > 0 ? ((px - ax) * vx + (py - ay) * vy) / l2 : 0;
+  t = clamp(t, 0, 1);
+  return hyp(px - (ax + vx * t), py - (ay + vy * t));
+}
+const cellIdx = (x, y) => ((y / TILE) | 0) * MAP_W + ((x / TILE) | 0);
+const inMap = (cx, cy) => cx >= 0 && cy >= 0 && cx < MAP_W && cy < MAP_H;
+const cellCX = (i) => (i % MAP_W) * TILE + TILE / 2;
+const cellCY = (i) => ((i / MAP_W) | 0) * TILE + TILE / 2;
+// 받침 유무에 맞는 주격 조사를 붙인다: 코어가, 거주 모듈이
+function iga(w) {
+  const c = w.charCodeAt(w.length - 1);
+  return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가');
+}
+const fmtTime = (s) => {
+  s = Math.max(0, s | 0);
+  return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+</script>
+<script>
+/* ---- js/map.js ---- */
+'use strict';
+/* ============ map.js — 지형 생성, 경로 탐색(플로우 필드), 전장의 안개 ============ */
+
+function makeNoise(rng, cell) {
+  const w = Math.ceil(MAP_W / cell) + 2, h = Math.ceil(MAP_H / cell) + 2;
+  const v = new Float32Array(w * h);
+  for (let i = 0; i < v.length; i++) v[i] = rng();
+  return (x, y) => {
+    const fx = x / cell, fy = y / cell;
+    const x0 = fx | 0, y0 = fy | 0;
+    let tx = fx - x0, ty = fy - y0;
+    tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    const a = v[y0 * w + x0], b = v[y0 * w + x0 + 1], c = v[(y0 + 1) * w + x0], d = v[(y0 + 1) * w + x0 + 1];
+    return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
+  };
+}
+
+/* 점대칭(180도 회전) 맵을 만든다. 좌하단 = 코발트, 우상단 = 버밀리온 */
+function genMap(seed) {
+  const rng = mulberry32(seed);
+  const nA = makeNoise(rng, 10), nB = makeNoise(rng, 5), nC = makeNoise(rng, 13), nD = makeNoise(rng, 6);
+  let t = new Uint8Array(NCELL);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const v = nA(x, y) * 0.62 + nB(x, y) * 0.38;
+    const w = nC(x, y) * 0.7 + nD(x, y) * 0.3;
+    t[y * MAP_W + x] = v > 0.585 ? T_CLIFF : (w < 0.33 && v < 0.5) ? T_LAKE : T_GROUND;
+  }
+  for (let i = 0; i < NCELL / 2; i++) t[NCELL - 1 - i] = t[i];
+
+  // 셀룰러 오토마타로 다듬기: 가는 조각을 없애고 덩어리를 둥글게
+  for (let pass = 0; pass < 3; pass++) {
+    const n = new Uint8Array(t);
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      const i = y * MAP_W + x, self = t[i];
+      let c = 0, l = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const k = inMap(x + dx, y + dy) ? t[(y + dy) * MAP_W + x + dx] : self;
+        if (k === T_CLIFF) c++; else if (k === T_LAKE) l++;
+      }
+      if (c >= 5) n[i] = T_CLIFF;
+      else if (l >= 5) n[i] = T_LAKE;
+      else if (self === T_CLIFF && c <= 2) n[i] = T_GROUND;
+      else if (self === T_LAKE && l <= 2) n[i] = T_GROUND;
+    }
+    t = n;
+  }
+
+  // 너무 작은 호수(8칸 미만)는 메운다
+  {
+    const mark = new Uint8Array(NCELL);
+    for (let s0 = 0; s0 < NCELL; s0++) {
+      if (t[s0] !== T_LAKE || mark[s0]) continue;
+      const comp = [s0]; mark[s0] = 1;
+      for (let k = 0; k < comp.length; k++) {
+        const i = comp[k], x = i % MAP_W, y = (i / MAP_W) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (!inMap(nx, ny)) continue;
+          const ni = ny * MAP_W + nx;
+          if (t[ni] === T_LAKE && !mark[ni]) { mark[ni] = 1; comp.push(ni); }
+        }
+      }
+      if (comp.length < 8) for (const i of comp) t[i] = T_GROUND;
+    }
+  }
+
+  const clearDisc = (cx, cy, r) => {
+    const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(MAP_W - 1, Math.ceil(cx + r));
+    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(MAP_H - 1, Math.ceil(cy + r));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+      if (dx * dx + dy * dy <= r * r) t[y * MAP_W + x] = T_GROUND;
+    }
+  };
+  const mir = (p) => ({ x: MAP_W - p.x, y: MAP_H - p.y });
+  const carve = (a, b, bend) => {
+    const mx = (a.x + b.x) / 2 + bend.x, my = (a.y + b.y) / 2 + bend.y;
+    const n = Math.ceil(hyp(b.x - a.x, b.y - a.y) * 2);
+    for (let k = 0; k <= n; k++) {
+      const s = k / n, q = 1 - s;
+      clearDisc(q * q * a.x + 2 * q * s * mx + s * s * b.x, q * q * a.y + 2 * q * s * my + s * s * b.y, 2.5);
+    }
+  };
+  const carvePair = (a, b) => {
+    const bend = { x: (rng() - 0.5) * 12, y: (rng() - 0.5) * 12 };
+    carve(a, b, bend);
+    carve(mir(a), mir(b), { x: -bend.x, y: -bend.y });
+  };
+
+  // 기지 터 (타일 꼭짓점 좌표: 코어 중심이 x*TILE 픽셀에 온다)
+  const mainA = { x: 14, y: 82 }, natA = { x: 17, y: 57 }, thirdA = { x: 44, y: 82 }, cornTL = { x: 14, y: 14 };
+  const center = { x: 48, y: 48 };
+  const C = MAP_W / 2;
+  const dirOf = (s) => Math.atan2(s.y - C, s.x - C);
+  const sites = [];
+  const addSite = (s, main, home) => sites.push({ x: s.x, y: s.y, main, home, dir: dirOf(s) });
+  addSite(mainA, true, P); addSite(mir(mainA), true, E);
+  addSite(natA, false, -1); addSite(mir(natA), false, -1);
+  addSite(thirdA, false, -1); addSite(mir(thirdA), false, -1);
+  addSite(cornTL, false, -1); addSite(mir(cornTL), false, -1);
+  sites.push({ x: center.x, y: center.y, main: false, home: -1, dir: -Math.PI * 0.75 });
+  for (const s of sites) clearDisc(s.x, s.y, s.main ? 12 : 9);
+
+  carvePair(mainA, natA); carvePair(mainA, thirdA);
+  carvePair(natA, center); carvePair(thirdA, center);
+  carvePair(natA, cornTL); carvePair(thirdA, mir(cornTL));
+
+  // 자원: A쪽을 만들고 점대칭으로 복사
+  const ores = [], vents = [];
+  const used = new Set();
+  const addOre = (x, y, amount) => {
+    if (x < 1 || y < 1 || x > MAP_W - 2 || y > MAP_H - 2) return;
+    const k = y * MAP_W + x; if (used.has(k)) return;
+    used.add(k); used.add(NCELL - 1 - k);
+    ores.push({ x, y, amount }); ores.push({ x: MAP_W - 1 - x, y: MAP_H - 1 - y, amount });
+  };
+  const addArc = (s, dir, n, R, amount) => {
+    for (let k = 0; k < n; k++) {
+      const a = dir + (k - (n - 1) / 2) * 0.21, rr = R + (k % 2) * 1.15;
+      addOre(Math.floor(s.x + Math.cos(a) * rr), Math.floor(s.y + Math.sin(a) * rr), amount);
+    }
+  };
+  const addVent = (s, ang, R) => {
+    const vx = clamp(Math.round(s.x + Math.cos(ang) * R) - 1, 1, MAP_W - 3);
+    const vy = clamp(Math.round(s.y + Math.sin(ang) * R) - 1, 1, MAP_H - 3);
+    vents.push({ x: vx, y: vy }); vents.push({ x: MAP_W - 2 - vx, y: MAP_H - 2 - vy });
+  };
+  const dA = dirOf(mainA);
+  addArc(mainA, dA, 8, 6.6, 1500); addVent(mainA, dA + 1.85, 7.4); addVent(mainA, dA - 1.85, 7.4);
+  const dN = dirOf(natA);
+  addArc(natA, dN, 7, 6.2, 1500); addVent(natA, dN - 1.7, 6.6);
+  const dT = dirOf(thirdA);
+  addArc(thirdA, dT, 7, 6.2, 1500); addVent(thirdA, dT + 1.7, 6.6);
+  const dC = dirOf(cornTL);
+  addArc(cornTL, dC, 8, 6.4, 1800); addVent(cornTL, dC + 1.75, 6.8);
+  addArc(center, -Math.PI * 0.75, 5, 5.6, 2000); addVent(center, Math.PI * 0.75, 6.2);
+
+  for (const o of ores) clearDisc(o.x + 0.5, o.y + 0.5, 1.6);
+  for (const v of vents) clearDisc(v.x + 1, v.y + 1, 2.4);
+
+  // 본진에서 닿지 않는 땅은 절벽으로 메운다
+  const seen = new Uint8Array(NCELL), stack = [mainA.y * MAP_W + mainA.x];
+  seen[stack[0]] = 1;
+  while (stack.length) {
+    const i = stack.pop(), x = i % MAP_W, y = (i / MAP_W) | 0;
+    if (x > 0 && !seen[i - 1] && t[i - 1] === T_GROUND) { seen[i - 1] = 1; stack.push(i - 1); }
+    if (x < MAP_W - 1 && !seen[i + 1] && t[i + 1] === T_GROUND) { seen[i + 1] = 1; stack.push(i + 1); }
+    if (y > 0 && !seen[i - MAP_W] && t[i - MAP_W] === T_GROUND) { seen[i - MAP_W] = 1; stack.push(i - MAP_W); }
+    if (y < MAP_H - 1 && !seen[i + MAP_W] && t[i + MAP_W] === T_GROUND) { seen[i + MAP_W] = 1; stack.push(i + MAP_W); }
+  }
+  for (let i = 0; i < NCELL; i++) if (t[i] === T_GROUND && !seen[i]) t[i] = T_CLIFF;
+
+  return { tiles: t, sites, ores, vents };
+}
+
+/* ---------- 플로우 필드: 목적지에서 모든 칸까지의 이동 비용 ---------- */
+const FF_INF = 65535;
+const ffCache = new Map();
+const _heap = [];
+function hpush(v) {
+  let i = _heap.length; _heap.push(v);
+  while (i > 0) { const p = (i - 1) >> 1; if (_heap[p] <= v) break; _heap[i] = _heap[p]; i = p; }
+  _heap[i] = v;
+}
+function hpop() {
+  const top = _heap[0], last = _heap.pop(), n = _heap.length;
+  if (n > 0) {
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1; if (l >= n) break;
+      const r = l + 1, c = r < n && _heap[r] < _heap[l] ? r : l;
+      if (_heap[c] >= last) break;
+      _heap[i] = _heap[c]; i = c;
+    }
+    _heap[i] = last;
+  }
+  return top;
+}
+function ffCompute(seeds) {
+  const cost = new Uint16Array(NCELL).fill(FF_INF), block = G.block;
+  _heap.length = 0;
+  for (const s of seeds) { cost[s] = 0; hpush(s); }
+  while (_heap.length) {
+    const v = hpop(), c = Math.floor(v / 16384), i = v - c * 16384;
+    if (c > cost[i]) continue;
+    const x = i % MAP_W, y = (i / MAP_W) | 0;
+    const L = x > 0 && !block[i - 1], R = x < MAP_W - 1 && !block[i + 1];
+    const U = y > 0 && !block[i - MAP_W], D = y < MAP_H - 1 && !block[i + MAP_W];
+    const c1 = c + 10, c2 = c + 14;
+    if (L && c1 < cost[i - 1]) { cost[i - 1] = c1; hpush(c1 * 16384 + i - 1); }
+    if (R && c1 < cost[i + 1]) { cost[i + 1] = c1; hpush(c1 * 16384 + i + 1); }
+    if (U && c1 < cost[i - MAP_W]) { cost[i - MAP_W] = c1; hpush(c1 * 16384 + i - MAP_W); }
+    if (D && c1 < cost[i + MAP_W]) { cost[i + MAP_W] = c1; hpush(c1 * 16384 + i + MAP_W); }
+    let j;
+    if (L && U) { j = i - MAP_W - 1; if (!block[j] && c2 < cost[j]) { cost[j] = c2; hpush(c2 * 16384 + j); } }
+    if (R && U) { j = i - MAP_W + 1; if (!block[j] && c2 < cost[j]) { cost[j] = c2; hpush(c2 * 16384 + j); } }
+    if (L && D) { j = i + MAP_W - 1; if (!block[j] && c2 < cost[j]) { cost[j] = c2; hpush(c2 * 16384 + j); } }
+    if (R && D) { j = i + MAP_W + 1; if (!block[j] && c2 < cost[j]) { cost[j] = c2; hpush(c2 * 16384 + j); } }
+  }
+  return cost;
+}
+// 비용이 더 낮은 이웃 칸 (모서리 가로지르기 금지)
+function ffNext(cost, i) {
+  const block = G.block, x = i % MAP_W, y = (i / MAP_W) | 0;
+  let best = -1, bc = cost[i];
+  const L = x > 0 && !block[i - 1], R = x < MAP_W - 1 && !block[i + 1];
+  const U = y > 0 && !block[i - MAP_W], D = y < MAP_H - 1 && !block[i + MAP_W];
+  if (L && cost[i - 1] < bc) { bc = cost[i - 1]; best = i - 1; }
+  if (R && cost[i + 1] < bc) { bc = cost[i + 1]; best = i + 1; }
+  if (U && cost[i - MAP_W] < bc) { bc = cost[i - MAP_W]; best = i - MAP_W; }
+  if (D && cost[i + MAP_W] < bc) { bc = cost[i + MAP_W]; best = i + MAP_W; }
+  if (L && U && cost[i - MAP_W - 1] < bc) { bc = cost[i - MAP_W - 1]; best = i - MAP_W - 1; }
+  if (R && U && cost[i - MAP_W + 1] < bc) { bc = cost[i - MAP_W + 1]; best = i - MAP_W + 1; }
+  if (L && D && cost[i + MAP_W - 1] < bc) { bc = cost[i + MAP_W - 1]; best = i + MAP_W - 1; }
+  if (R && D && cost[i + MAP_W + 1] < bc) { bc = cost[i + MAP_W + 1]; best = i + MAP_W + 1; }
+  return best;
+}
+function ffGet(key, seedFn) {
+  let f = ffCache.get(key);
+  if (f && f.ver === G.mapVersion) { f.used = G.tick; return f; }
+  f = { cost: ffCompute(seedFn()), ver: G.mapVersion, used: G.tick };
+  ffCache.set(key, f);
+  if (ffCache.size > 240) {
+    const arr = [...ffCache.entries()].sort((a, b) => a[1].used - b[1].used);
+    for (let i = 0; i < 100; i++) ffCache.delete(arr[i][0]);
+  }
+  return f;
+}
+function ffForPoint(x, y) {
+  const ci = cellIdx(x, y);
+  return ffGet(ci, () => { const f = nearestFreeCell(ci); return f < 0 ? [] : [f]; });
+}
+function ffForEnt(e) { return ffGet('e' + e.id, () => ringCells(e)); }
+
+// 건물/광맥 둘레의 빈 칸
+function ringCells(e) {
+  const out = [];
+  for (let y = e.ty - 1; y <= e.ty + e.size; y++) for (let x = e.tx - 1; x <= e.tx + e.size; x++) {
+    if (x >= e.tx && x < e.tx + e.size && y >= e.ty && y < e.ty + e.size) continue;
+    if (!inMap(x, y)) continue;
+    const i = y * MAP_W + x;
+    if (!G.block[i]) out.push(i);
+  }
+  return out;
+}
+function nearestFreeCell(ci) {
+  if (!G.block[ci]) return ci;
+  const x = ci % MAP_W, y = (ci / MAP_W) | 0;
+  for (let r = 1; r < 16; r++) {
+    let best = -1, bd = 1e9;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const nx = x + dx, ny = y + dy;
+      if (!inMap(nx, ny)) continue;
+      const ni = ny * MAP_W + nx;
+      if (G.block[ni]) continue;
+      const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = ni; }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+// 지상 유닛이 설 수 있는 지점으로 보정
+function fixPoint(x, y, air) {
+  x = clamp(x, 6, WORLD_W - 6); y = clamp(y, 6, WORLD_H - 6);
+  if (air) return { x, y };
+  const ci = cellIdx(x, y);
+  if (!G.block[ci]) return { x, y };
+  const f = nearestFreeCell(ci);
+  return f < 0 ? { x, y } : { x: cellCX(f), y: cellCY(f) };
+}
+
+/* ---------- 시야선 ---------- */
+function rayClear(x0, y0, x1, y1, ign) {
+  let cx = Math.floor(x0 / TILE), cy = Math.floor(y0 / TILE);
+  const ex = Math.floor(x1 / TILE), ey = Math.floor(y1 / TILE);
+  const dx = x1 - x0, dy = y1 - y0;
+  const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+  const tdx = adx > 1e-9 ? TILE / adx : Infinity, tdy = ady > 1e-9 ? TILE / ady : Infinity;
+  let tmx = adx > 1e-9 ? (dx > 0 ? (cx + 1) * TILE - x0 : x0 - cx * TILE) / adx : Infinity;
+  let tmy = ady > 1e-9 ? (dy > 0 ? (cy + 1) * TILE - y0 : y0 - cy * TILE) / ady : Infinity;
+  let n = Math.abs(ex - cx) + Math.abs(ey - cy);
+  const block = G.block, occ = G.occ;
+  for (;;) {
+    if (cx < 0 || cy < 0 || cx >= MAP_W || cy >= MAP_H) return false;
+    const i = cy * MAP_W + cx;
+    if (block[i] && !(ign && occ[i] === ign)) return false;
+    if (n-- <= 0) break;
+    if (tmx < tmy) { tmx += tdx; cx += sx; } else { tmy += tdy; cy += sy; }
+  }
+  return true;
+}
+// 유닛 폭을 고려한 시야선
+function losClear(u, x1, y1, ign) {
+  if (!rayClear(u.x, u.y, x1, y1, ign)) return false;
+  const dx = x1 - u.x, dy = y1 - u.y, d = hyp(dx, dy);
+  if (d < 1) return true;
+  const r = Math.min(u.r, 13) * 0.85, nx = (-dy / d) * r, ny = (dx / d) * r;
+  return rayClear(u.x + nx, u.y + ny, x1 + nx, y1 + ny, ign) && rayClear(u.x - nx, u.y - ny, x1 - nx, y1 - ny, ign);
+}
+
+/* ---------- 전장의 안개 ---------- */
+const _circ = {};
+function circleOffsets(r) {
+  if (_circ[r]) return _circ[r];
+  const out = [], rr = (r + 0.5) * (r + 0.5);
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= rr) out.push(dx, dy);
+  return (_circ[r] = out);
+}
+function updateFog() {
+  const vis = G.vis, exp = G.exp;
+  vis.fill(0);
+  const stamp = (x, y, r) => {
+    const cx = (x / TILE) | 0, cy = (y / TILE) | 0, o = circleOffsets(r);
+    for (let i = 0; i < o.length; i += 2) {
+      const X = cx + o[i], Y = cy + o[i + 1];
+      if (X < 0 || Y < 0 || X >= MAP_W || Y >= MAP_H) continue;
+      const k = Y * MAP_W + X; vis[k] = 1; exp[k] = 1;
+    }
+  };
+  for (const u of G.units) if (u.team === P && !u.dead) stamp(u.x, u.y, u.def.sight);
+  for (const b of G.blds) if (b.team === P && !b.dead) stamp(b.x, b.y, b.built ? b.def.sight : 3);
+  for (const b of G.blds) {
+    if (b.team === P || b.seen || b.dead) continue;
+    const s = b.size - 1;
+    if (vis[b.ty * MAP_W + b.tx] || vis[b.ty * MAP_W + b.tx + s] || vis[(b.ty + s) * MAP_W + b.tx] || vis[(b.ty + s) * MAP_W + b.tx + s]) b.seen = true;
+  }
+}
+</script>
+<script>
+/* ---- js/sim.js ---- */
+'use strict';
+/* ============ sim.js — 게임 상태와 시뮬레이션 ============ */
+
+const G = {};
+// UI/사운드 쪽에서 덮어쓰는 훅. 시뮬레이션은 화면 없이도 돌아간다.
+const Hooks = { note() {}, sfx() {}, hurt() {}, over() {} };
+
+function mkTeam(id) {
+  return {
+    id, ore: 100, en: 0, supplyUsed: 0, supplyCap: 0, incomeMult: 1,
+    tech: { weapons: 0, armor: 0, servo: 0, optics: 0 }, techQ: {}, have: {},
+    stats: { made: 0, kills: 0, lost: 0, mined: 0, razed: 0, bLost: 0 },
+  };
+}
+
+function initState(opts) {
+  opts = opts || {};
+  const seed = opts.seed || (((Math.random() * 2147483646) | 0) + 1);
+  const m = genMap(seed);
+  for (const k in G) delete G[k];
+  Object.assign(G, {
+    seed, time: 0, tick: 0, nextId: 1, demo: !!opts.demo, level: opts.level || 'normal',
+    tiles: m.tiles, block: new Uint8Array(NCELL), occ: new Array(NCELL).fill(null), ventAt: new Int16Array(NCELL).fill(-1),
+    sites: m.sites, vents: [], units: [], blds: [], ores: [], projs: [], fx: [], decals: [],
+    mapVersion: 1, over: false, winner: -1, fogOn: !opts.demo, dirty: false,
+    vis: new Uint8Array(NCELL), exp: new Uint8Array(NCELL), fogT: 0,
+    teams: [mkTeam(P), mkTeam(E)], ais: [], shake: 0, combat: null,
+  });
+  for (let i = 0; i < NCELL; i++) G.block[i] = m.tiles[i] === T_GROUND ? 0 : 1;
+  m.vents.forEach((v, i) => {
+    G.vents.push({ tx: v.x, ty: v.y, x: (v.x + 1) * TILE, y: (v.y + 1) * TILE, reactor: null });
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) G.ventAt[(v.y + dy) * MAP_W + v.x + dx] = i;
+  });
+  for (const o of m.ores) spawnOre(o.x, o.y, o.amount);
+  ffCache.clear();
+  for (const s of G.sites) {
+    if (!s.main) continue;
+    const core = spawnBuilding('core', s.home, s.x - 2, s.y - 2, true);
+    for (let i = 0; i < 5; i++) {
+      const a = s.dir + (i - 2) * 0.36;
+      spawnUnit('worker', s.home, s.x * TILE + Math.cos(a) * 98, s.y * TILE + Math.sin(a) * 98);
+    }
+    for (const u of G.units) if (u.team === s.home && u.order.type === 'idle') {
+      const n = pickOreFor(core); if (n) startOrder(u, { type: 'gather', node: n, st: 'go', t: 0 });
+    }
+  }
+  rebuildHash(); recomputeTeams();
+  if (G.fogOn) updateFog(); else { G.vis.fill(1); G.exp.fill(1); }
+}
+
+/* ---------- 생성 / 제거 ---------- */
+function spawnUnit(type, team, x, y) {
+  const d = UNITS[type];
+  const u = {
+    id: G.nextId++, kind: 'unit', type, def: d, team, x, y, r: d.r, hp: d.hp, maxHp: d.hp, dead: false, air: !!d.air,
+    ang: team === P ? -0.7 : 2.4, aim: 0, cd: 0, order: { type: 'idle' }, queue: [], tgt: null, tgtLeash: 0,
+    scanT: Math.random() * 0.3, carry: 0, lastNode: null, moving: false,
+    navT: 0, wpx: x, wpy: y, wpFinal: true, stuckT: 0, stuckX: x, stuckY: y,
+    flash: 0, hitT: -9, helpT: -9, bob: Math.random() * TAU, noCol: false, anim: 0,
+  };
+  u.aim = u.ang;
+  G.units.push(u);
+  return u;
+}
+function spawnBuilding(type, team, tx, ty, built) {
+  const d = BUILDINGS[type], s = d.size;
+  const b = {
+    id: G.nextId++, kind: 'bld', type, def: d, team, tx, ty, size: s,
+    x: (tx + s / 2) * TILE, y: (ty + s / 2) * TILE, r: (s * TILE) / 2,
+    hp: built ? d.hp : Math.max(1, d.hp * 0.1), maxHp: d.hp, dead: false, built: !!built, progress: built ? 1 : 0,
+    buildPower: 0, working: false, queue: [], rally: null, aim: -Math.PI / 2, cd: 0, tgt: null, scanT: 0, enT: 0,
+    seen: false, hitT: -9, helpT: -9, anim: Math.random() * 10, flash: 0, vent: null,
+  };
+  for (let y = ty; y < ty + s; y++) for (let x = tx; x < tx + s; x++) { const i = y * MAP_W + x; G.block[i] = 1; G.occ[i] = b; }
+  if (d.onVent) { const v = G.vents[G.ventAt[ty * MAP_W + tx]]; if (v) { v.reactor = b; b.vent = v; } }
+  G.blds.push(b); G.mapVersion++;
+  return b;
+}
+function spawnOre(tx, ty, amount) {
+  const o = {
+    id: G.nextId++, kind: 'ore', team: -1, tx, ty, size: 1, x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, r: 14,
+    amount, max: amount, busy: null, busyUntil: 0, dead: false,
+  };
+  const i = ty * MAP_W + tx; G.block[i] = 1; G.occ[i] = o;
+  G.ores.push(o);
+  return o;
+}
+function freeFootprint(e) {
+  for (let y = e.ty; y < e.ty + e.size; y++) for (let x = e.tx; x < e.tx + e.size; x++) {
+    const i = y * MAP_W + x; if (G.occ[i] === e) { G.occ[i] = null; G.block[i] = 0; }
+  }
+  G.mapVersion++;
+}
+function addDecal(x, y, r) { G.decals.push({ x, y, r, t: G.time }); if (G.decals.length > 140) G.decals.shift(); }
+
+const FX_LIFE = { hit: 0.14, spark: 0.2, pop: 0.35, boom: 0.6, die: 0.6, bdie: 1.1, puff: 0.55, smoke: 1.3, mine: 0.3, weld: 0.16, txt: 0.9, fire: 0.5 };
+function addFx(kind, x, y, s, extra) {
+  if (G.fx.length > 800) return null;
+  const f = { kind, x, y, t: 0, life: FX_LIFE[kind] || 0.4, s: s || 0, seed: (Math.random() * 1e6) | 0 };
+  if (extra) Object.assign(f, extra);
+  G.fx.push(f);
+  return f;
+}
+function updateFx(dt) {
+  const a = G.fx;
+  for (let i = a.length - 1; i >= 0; i--) { const f = a[i]; f.t += dt; if (f.t >= f.life) { a[i] = a[a.length - 1]; a.pop(); } }
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 20);
+  while (G.decals.length && G.time - G.decals[0].t > 50) G.decals.shift();
+}
+
+function killEnt(t, src) {
+  if (t.dead) return;
+  t.dead = true; G.dirty = true;
+  const T = G.teams[t.team];
+  if (t.kind === 'unit') {
+    clearOrderSide(t, t.order); for (const q of t.queue) clearOrderSide(t, q);
+    T.stats.lost++; if (src) G.teams[src.team].stats.kills++;
+    addFx('die', t.x, t.y - (t.air ? AIR_H : 0), t.r); addDecal(t.x, t.y, t.r * 1.4);
+    Hooks.sfx(t.r > 12 ? 'boom' : 'pop', t.x, t.y);
+  } else if (t.kind === 'bld') {
+    freeFootprint(t); if (t.vent) t.vent.reactor = null;
+    for (const it of t.queue) if (it.kind === 'tech') delete T.techQ[it.key];
+    T.stats.bLost++; if (src) G.teams[src.team].stats.razed++;
+    addFx('bdie', t.x, t.y, (t.size * TILE) / 2); addDecal(t.x, t.y, t.size * TILE * 0.55);
+    Hooks.sfx('bigboom', t.x, t.y); G.shake = Math.max(G.shake, 7);
+    Hooks.note(t.team, `${iga(t.def.name)} 파괴되었습니다`, 'bad', t.x, t.y);
+  }
+}
+function killOre(n) { n.dead = true; G.dirty = true; freeFootprint(n); }
+
+function applyDamage(t, dmg, src) {
+  if (t.dead || t.kind === 'ore') return;
+  const T = G.teams[t.team];
+  const armor = t.def.armor + (t.kind === 'unit' ? T.tech.armor : 0);
+  t.hp -= Math.max(1, dmg - armor);
+  t.hitT = G.time;
+  G.combat = { x: t.x, y: t.y, t: G.time };
+  const s = src && !src.dead ? src : null;
+  if (G.time - t.helpT > 0.6) {
+    t.helpT = G.time;
+    if (s) {
+      if (t.kind === 'unit' && !t.def.worker && t.order.type === 'idle' && !t.tgt && canAttack(t, s)) { t.tgt = s; t.tgtLeash = 800; }
+      forUnitsNear(t.x, t.y, 260, (a) => {
+        if (a.team === t.team && !a.dead && !a.def.worker && a.order.type === 'idle' && !a.tgt && canAttack(a, s)) { a.tgt = s; a.tgtLeash = 800; }
+      });
+    }
+    for (const ai of G.ais) if (ai.team === t.team) aiOnDamaged(ai, t, s);
+    Hooks.hurt(t, s);
+  }
+  if (t.hp <= 0) killEnt(t, src);
+}
+
+/* ---------- 유닛 공간 해시 ---------- */
+const UH = 64, UHW = Math.ceil(WORLD_W / UH), UHH = Math.ceil(WORLD_H / UH);
+const uhCells = Array.from({ length: UHW * UHH }, () => []);
+function rebuildHash() {
+  for (let i = 0; i < uhCells.length; i++) uhCells[i].length = 0;
+  for (const u of G.units) if (!u.dead) uhCells[((u.y / UH) | 0) * UHW + ((u.x / UH) | 0)].push(u);
+}
+function forUnitsNear(x, y, r, fn) {
+  const x0 = Math.max(0, ((x - r) / UH) | 0), x1 = Math.min(UHW - 1, ((x + r) / UH) | 0);
+  const y0 = Math.max(0, ((y - r) / UH) | 0), y1 = Math.min(UHH - 1, ((y + r) / UH) | 0);
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const c = uhCells[cy * UHW + cx];
+    for (let i = 0; i < c.length; i++) fn(c[i]);
+  }
+}
+
+/* ---------- 전투 계산 ---------- */
+function unitSpeed(u) { return u.def.speed * (!u.air && G.teams[u.team].tech.servo ? 1.15 : 1); }
+function atkRange(e) {
+  let r = e.def.atk.range;
+  if ((e.type === 'stinger' || e.type === 'turret') && G.teams[e.team].tech.optics) r += TILE;
+  return r;
+}
+function canAttack(a, t) {
+  const k = a.def.atk;
+  return !!k && !t.dead && t.kind !== 'ore' && t.team !== a.team && (t.air ? k.air : k.ground);
+}
+// a 중심에서 t 표면까지의 거리
+function gapTo(a, t) {
+  if (t.kind === 'unit') return hyp(t.x - a.x, t.y - a.y) - t.r;
+  const h = (t.size * TILE) / 2;
+  return rectDist(a.x, a.y, t.x - h, t.y - h, t.x + h, t.y + h);
+}
+function inRange(a, t) { return gapTo(a, t) <= atkRange(a) + (a.kind === 'unit' ? a.r : 0); }
+function nearEnt(u, e, pad) {
+  const h = (e.size * TILE) / 2;
+  return rectDist(u.x, u.y, e.x - h, e.y - h, e.x + h, e.y + h) <= u.r + pad;
+}
+function acquire(a, range) {
+  const k = a.def.atk;
+  let best = null, bs = Infinity;
+  forUnitsNear(a.x, a.y, range + 30, (t) => {
+    if (t.team === a.team || t.dead) return;
+    if (t.air ? !k.air : !k.ground) return;
+    const d = hyp(t.x - a.x, t.y - a.y) - t.r;
+    if (d > range) return;
+    const s = d + (t.def.worker ? 400 : 0);
+    if (s < bs) { bs = s; best = t; }
+  });
+  if (k.ground) for (const b of G.blds) {
+    if (b.team === a.team || b.dead) continue;
+    const d = gapTo(a, b);
+    if (d > range) continue;
+    const s = d + (b.def.atk && b.built ? 0 : 800);
+    if (s < bs) { bs = s; best = b; }
+  }
+  return best;
+}
+function fire(a, t) {
+  const k = a.def.atk;
+  a.cd = k.cd * (0.94 + Math.random() * 0.12); a.flash = 0.09;
+  let dmg = k.dmg * (1 + 0.12 * G.teams[a.team].tech.weapons);
+  if (t.air && k.airMult) dmg *= k.airMult;
+  const ang = Math.atan2(t.y - a.y, t.x - a.x), reach = a.kind === 'unit' ? a.r + 2 : 20;
+  const mx = a.x + Math.cos(ang) * reach, my = a.y + Math.sin(ang) * reach;
+  const h0 = a.air ? AIR_H : 0, h1 = t.air ? AIR_H : 0, d0 = Math.max(1, hyp(t.x - mx, t.y - my));
+  const base = { x: mx, y: my, tx: t.x, ty: t.y, target: t, src: a, team: a.team, ang, h0, h1, d0, trail: 0 };
+  switch (k.kind) {
+    case 'melee':
+      applyDamage(t, dmg, a);
+      addFx('spark', a.x + Math.cos(ang) * (a.r + 4), a.y + Math.sin(ang) * (a.r + 4));
+      Hooks.sfx('melee', a.x, a.y); break;
+    case 'bullet':
+      G.projs.push(Object.assign(base, { kind: 'bullet', speed: 820, dmg }));
+      Hooks.sfx('shot', a.x, a.y); break;
+    case 'missile':
+      G.projs.push(Object.assign(base, { kind: 'missile', speed: 370, dmg }));
+      Hooks.sfx('missile', a.x, a.y); break;
+    case 'cannon':
+      G.projs.push(Object.assign(base, { kind: 'cannon', speed: 640, dmg }));
+      Hooks.sfx('cannon', a.x, a.y); break;
+    case 'shell':
+      G.projs.push(Object.assign(base, { kind: 'shell', speed: 310, dmg, target: null, splash: k.splash, bld: k.bldMult || 1 }));
+      Hooks.sfx('shell', a.x, a.y); break;
+  }
+}
+function updateProjs(dt) {
+  const ps = G.projs;
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i];
+    if (p.target) { if (p.target.dead) p.target = null; else { p.tx = p.target.x; p.ty = p.target.y; } }
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = hyp(dx, dy), step = p.speed * dt;
+    if (d > 0.5) p.ang = Math.atan2(dy, dx);
+    if (p.kind === 'missile') {
+      p.trail -= dt;
+      if (p.trail <= 0) { p.trail = 0.04; const k = clamp(d / p.d0, 0, 1); addFx('puff', p.x, p.y - lerp(p.h1, p.h0, k)); }
+    }
+    if (d <= step + 2) { impact(p); ps[i] = ps[ps.length - 1]; ps.pop(); }
+    else { p.x += (dx / d) * step; p.y += (dy / d) * step; }
+  }
+}
+function impact(p) {
+  if (p.splash) {
+    addFx('boom', p.tx, p.ty, p.splash); addDecal(p.tx, p.ty, p.splash * 0.7);
+    Hooks.sfx('boom', p.tx, p.ty); G.shake = Math.max(G.shake, 2.5);
+    forUnitsNear(p.tx, p.ty, p.splash + 24, (t) => {
+      if (t.team === p.team || t.dead || t.air) return;
+      const d = hyp(t.x - p.tx, t.y - p.ty) - t.r;
+      if (d <= p.splash) applyDamage(t, p.dmg * (d < p.splash * 0.4 ? 1 : 0.55), p.src);
+    });
+    for (const b of G.blds) {
+      if (b.team === p.team || b.dead) continue;
+      const h = (b.size * TILE) / 2;
+      if (rectDist(p.tx, p.ty, b.x - h, b.y - h, b.x + h, b.y + h) <= p.splash * 0.6) applyDamage(b, p.dmg * p.bld, p.src);
+    }
+  } else {
+    if (p.target) applyDamage(p.target, p.dmg, p.src);
+    if (p.kind === 'bullet') addFx('hit', p.tx, p.ty - p.h1);
+    else { addFx('pop', p.tx, p.ty - p.h1, p.kind === 'cannon' ? 16 : 11); Hooks.sfx('pop', p.tx, p.ty); }
+  }
+}
+
+/* ---------- 이동 ---------- */
+// 반환값: 0 = 이동 중, 1 = 도착, -1 = 갈 수 없음
+function stepTo(u, gx, gy, dt, goalEnt, arrive) {
+  const dx = gx - u.x, dy = gy - u.y;
+  if (!goalEnt && dx * dx + dy * dy <= arrive * arrive) return 1;
+  let tx = gx, ty = gy;
+  if (!u.air) {
+    u.navT -= dt;
+    const wd = hyp(u.wpx - u.x, u.wpy - u.y);
+    if (u.navT <= 0 || (wd < 5 && !u.wpFinal)) {
+      u.navT = 0.2 + (u.id % 7) * 0.012;
+      if (computeWaypoint(u, gx, gy, goalEnt) < 0) return -1;
+    }
+    tx = u.wpx; ty = u.wpy;
+  }
+  const mx = tx - u.x, my = ty - u.y, md = hyp(mx, my);
+  if (md > 0.01) {
+    const step = Math.min(md, unitSpeed(u) * dt);
+    u.x += (mx / md) * step; u.y += (my / md) * step;
+    u.ang = turnToward(u.ang, Math.atan2(my, mx), 12 * dt);
+    u.moving = true; u.anim += dt;
+  }
+  return 0;
+}
+function computeWaypoint(u, gx, gy, goalEnt) {
+  const ci = cellIdx(u.x, u.y);
+  if (G.block[ci]) {                       // 막힌 칸 안에 있다(건물이 위에 지어짐): 빈 칸으로 빠져나간다
+    const f = nearestFreeCell(ci);
+    if (f < 0) return -1;
+    u.wpx = cellCX(f); u.wpy = cellCY(f); u.wpFinal = false;
+    return 0;
+  }
+  if (losClear(u, gx, gy, goalEnt)) { u.wpx = gx; u.wpy = gy; u.wpFinal = true; return 0; }
+  const cost = (goalEnt ? ffForEnt(goalEnt) : ffForPoint(gx, gy)).cost;
+  if (cost[ci] === FF_INF) return -1;
+  if (cost[ci] === 0) { u.wpx = gx; u.wpy = gy; u.wpFinal = true; return 0; }
+  let cur = ci, best = -1;
+  for (let k = 0; k < 10; k++) {
+    const n = ffNext(cost, cur);
+    if (n < 0) break;
+    if (k > 0 && !losClear(u, cellCX(n), cellCY(n), null)) break;
+    best = n; cur = n;
+    if (cost[n] === 0) break;
+  }
+  if (best < 0) return -1;
+  u.wpx = cellCX(best); u.wpy = cellCY(best); u.wpFinal = false;
+  return 0;
+}
+function isStuck(u, dt) {
+  u.stuckT += dt;
+  if (u.stuckT < 0.6) return false;
+  const moved = hyp(u.x - u.stuckX, u.y - u.stuckY);
+  u.stuckT = 0; u.stuckX = u.x; u.stuckY = u.y;
+  return moved < unitSpeed(u) * 0.15;
+}
+
+/* ---------- 명령 ---------- */
+function refund(team, ore, en) { const T = G.teams[team]; T.ore += ore; T.en += en; }
+function clearOrderSide(u, o) {
+  if (!o) return;
+  if (o.type === 'build' && !o.placed) { o.placed = true; refund(u.team, o.ore, o.en); }
+  if (o.type === 'gather' && o.node && o.node.busy === u) o.node.busy = null;
+}
+function startOrder(u, o) {
+  u.order = o; u.tgt = null; u.tgtLeash = 0; u.navT = 0; u.wpFinal = true; u.wpx = u.x; u.wpy = u.y;
+  u.stuckT = 0; u.stuckX = u.x; u.stuckY = u.y;
+  u.noCol = o.type === 'gather';
+}
+function setOrder(u, o, queued) {
+  if (u.dead) return;
+  if (queued && u.order.type !== 'idle') { u.queue.push(o); return; }
+  if (!queued) { for (const q of u.queue) clearOrderSide(u, q); u.queue.length = 0; }
+  clearOrderSide(u, u.order);
+  startOrder(u, o);
+}
+function finishOrder(u) {
+  clearOrderSide(u, u.order);
+  startOrder(u, u.queue.shift() || { type: 'idle' });
+}
+
+function formation(units, x, y) {
+  const n = units.length;
+  if (n === 1) return [fixPoint(x, y, units[0].air)];
+  let maxR = 0; for (const u of units) maxR = Math.max(maxR, u.r);
+  const sp = maxR * 2 + 7, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+  const slots = [];
+  for (let i = 0; i < n; i++) slots.push({ x: x + ((i % cols) - (cols - 1) / 2) * sp, y: y + (((i / cols) | 0) - (rows - 1) / 2) * sp, used: false });
+  const order = units.map((u, i) => i).sort((a, b) => hyp(units[a].x - x, units[a].y - y) - hyp(units[b].x - x, units[b].y - y));
+  const out = new Array(n);
+  for (const i of order) {
+    const u = units[i]; let bj = -1, bd = Infinity;
+    for (let j = 0; j < n; j++) { if (slots[j].used) continue; const d = hyp(slots[j].x - u.x, slots[j].y - u.y); if (d < bd) { bd = d; bj = j; } }
+    slots[bj].used = true;
+    out[i] = fixPoint(slots[bj].x, slots[bj].y, u.air);
+  }
+  return out;
+}
+function cmdMove(units, x, y, queued) {
+  const pts = formation(units, x, y);
+  units.forEach((u, i) => setOrder(u, { type: 'move', x: pts[i].x, y: pts[i].y }, queued));
+}
+function cmdAMove(units, x, y, queued) {
+  const pts = formation(units, x, y);
+  units.forEach((u, i) => setOrder(u, { type: 'amove', x: pts[i].x, y: pts[i].y }, queued));
+}
+function cmdAttack(units, t, queued) {
+  for (const u of units) {
+    if (canAttack(u, t)) setOrder(u, { type: 'attack', target: t }, queued);
+    else { const p = fixPoint(t.x, t.y, u.air); setOrder(u, { type: 'move', x: p.x, y: p.y }, queued); }
+  }
+}
+function cmdGather(units, node, queued) {
+  for (const u of units) if (u.def.worker) setOrder(u, { type: 'gather', node, st: 'go', t: 0 }, queued);
+}
+function cmdReturn(u) { setOrder(u, { type: 'gather', node: u.lastNode, st: 'ret', t: 0 }, false); }
+function cmdConstruct(units, b, queued) {
+  for (const u of units) if (u.def.worker) setOrder(u, { type: 'construct', target: b }, queued);
+}
+function cmdStop(units) { for (const u of units) setOrder(u, { type: 'idle' }, false); }
+function cmdHold(units) { for (const u of units) setOrder(u, { type: 'hold' }, false); }
+// 건설 명령. 실패하면 사유 문자열, 성공하면 null
+function cmdBuild(u, btype, tx, ty, queued) {
+  const d = BUILDINGS[btype], T = G.teams[u.team];
+  if (d.req && !T.have[d.req]) return `${iga(BUILDINGS[d.req].name)} 먼저 필요합니다`;
+  if (T.ore < d.ore) return '광석이 부족합니다';
+  if (T.en < d.en) return '에너지가 부족합니다';
+  if (!canPlace(btype, tx, ty, u.team, false)) return '그 위치에는 지을 수 없습니다';
+  T.ore -= d.ore; T.en -= d.en;
+  setOrder(u, { type: 'build', btype, tx, ty, ore: d.ore, en: d.en, placed: false }, queued);
+  return null;
+}
+function canPlace(type, tx, ty, team, ignoreFog) {
+  const d = BUILDINGS[type], s = d.size;
+  if (tx < 0 || ty < 0 || tx + s > MAP_W || ty + s > MAP_H) return false;
+  if (d.onVent) {
+    const vi = G.ventAt[ty * MAP_W + tx]; if (vi < 0) return false;
+    const v = G.vents[vi]; if (v.tx !== tx || v.ty !== ty || v.reactor) return false;
+  }
+  for (let y = ty; y < ty + s; y++) for (let x = tx; x < tx + s; x++) {
+    const i = y * MAP_W + x;
+    if (G.block[i]) return false;
+    if (!d.onVent && G.ventAt[i] >= 0) return false;
+    if (!ignoreFog && team === P && G.fogOn && !G.exp[i]) return false;
+  }
+  return true;
+}
+
+/* ---------- 유닛 행동 ---------- */
+function attackStep(u, t, dt, chase) {
+  if (inRange(u, t)) {
+    u.aim = turnToward(u.aim, Math.atan2(t.y - u.y, t.x - u.x), 14 * dt);
+    if (!u.def.turret) u.ang = u.aim;
+    if (u.cd <= 0) fire(u, t);
+  } else if (chase) {
+    if (stepTo(u, t.x, t.y, dt, t.kind === 'unit' ? null : t, 0) < 0) { u.tgt = null; return false; }
+  }
+  return true;
+}
+// 자동 교전. 목표가 있으면 true
+function engage(u, dt, chase) {
+  if (!u.def.atk) return false;
+  let t = u.tgt;
+  const reach = atkRange(u) + u.r, acq = Math.max(reach + 70, 210);
+  if (t) {
+    if (t.dead || !canAttack(u, t)) t = u.tgt = null;
+    else { const g = gapTo(u, t); if (g > (chase ? (u.tgtLeash || acq * 1.7) : reach)) t = u.tgt = null; }
+  }
+  if (!t) {
+    u.scanT -= dt;
+    if (u.scanT > 0) return false;
+    u.scanT = 0.22 + Math.random() * 0.12;
+    t = u.tgt = acquire(u, chase ? acq : reach); u.tgtLeash = 0;
+    if (!t) return false;
+  }
+  return attackStep(u, t, dt, chase);
+}
+
+function nearestOre(x, y, range) {
+  let best = null, bd = range;
+  for (const o of G.ores) { if (o.dead) continue; const d = hyp(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function countOresNear(x, y, range) {
+  let n = 0; for (const o of G.ores) if (!o.dead && hyp(o.x - x, o.y - y) < range) n++;
+  return n;
+}
+// 코어 주변 광맥 중 일꾼이 가장 적게 붙은 곳
+function pickOreFor(b) {
+  const users = new Map();
+  for (const u of G.units) if (u.team === b.team && !u.dead && u.order.type === 'gather' && u.order.node) users.set(u.order.node, (users.get(u.order.node) || 0) + 1);
+  let best = null, bs = Infinity;
+  for (const o of G.ores) {
+    if (o.dead) continue;
+    const d = hyp(o.x - b.x, o.y - b.y);
+    if (d > 12 * TILE) continue;
+    const s = (users.get(o) || 0) * 1000 + d;
+    if (s < bs) { bs = s; best = o; }
+  }
+  return best || nearestOre(b.x, b.y, 40 * TILE);
+}
+function findFreeOre(u, n) {
+  let best = null, bd = Infinity;
+  for (const o of G.ores) {
+    if (o.dead || o === n) continue;
+    if (o.busy && o.busy !== u && !o.busy.dead && o.busyUntil > G.time) continue;
+    if (hyp(o.x - n.x, o.y - n.y) > 7 * TILE) continue;
+    const d = hyp(o.x - u.x, o.y - u.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+function nearestDropoff(u) {
+  let best = null, bd = Infinity;
+  for (const b of G.blds) {
+    if (b.team !== u.team || b.dead || !b.built || !b.def.dropoff) continue;
+    const d = hyp(b.x - u.x, b.y - u.y);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function doGather(u, o, dt) {
+  if (o.st === 'go') {
+    if (u.carry > 0) { o.st = 'ret'; o.base = null; return; }
+    let n = o.node;
+    if (!n || n.dead) {
+      n = o.node = nearestOre(n ? n.x : u.x, n ? n.y : u.y, 14 * TILE);
+      if (!n) { finishOrder(u); return; }
+    }
+    if (nearEnt(u, n, 7)) {
+      if (n.busy && n.busy !== u && !n.busy.dead && n.busyUntil > G.time) {
+        o.waitT = (o.waitT || 0) - dt;
+        if (o.waitT <= 0) { o.waitT = 0.35; const alt = findFreeOre(u, n); if (alt) o.node = alt; }
+        return;
+      }
+      n.busy = u; n.busyUntil = G.time + MINE_TIME + 0.15; o.st = 'mine'; o.t = MINE_TIME; u.lastNode = n;
+    } else if (stepTo(u, n.x, n.y, dt, n, 0) < 0) finishOrder(u);
+  } else if (o.st === 'mine') {
+    const n = o.node;
+    if (!n || n.dead) { o.st = 'go'; return; }
+    u.ang = turnToward(u.ang, Math.atan2(n.y - u.y, n.x - u.x), 10 * dt);
+    o.t -= dt; u.anim += dt;
+    if (Math.random() < dt * 5) addFx('mine', lerp(u.x, n.x, 0.7) + (Math.random() - 0.5) * 8, lerp(u.y, n.y, 0.7) + (Math.random() - 0.5) * 8);
+    if (o.t <= 0) {
+      const amt = Math.min(CARRY, n.amount);
+      n.amount -= amt; u.carry = amt; if (n.busy === u) n.busy = null;
+      if (n.amount <= 0) killOre(n);
+      o.st = 'ret'; o.base = null;
+    }
+  } else {
+    let b = o.base;
+    if (!b || b.dead) b = o.base = nearestDropoff(u);
+    if (!b) { finishOrder(u); return; }
+    if (nearEnt(u, b, 7)) {
+      const T = G.teams[u.team], amt = u.carry * T.incomeMult;
+      T.ore += amt; T.stats.mined += amt; u.carry = 0; o.st = 'go';
+      if (u.team === P && amt > 0) addFx('txt', u.x, u.y - 10, 0, { text: '+' + Math.round(amt) });
+    } else if (stepTo(u, b.x, b.y, dt, b, 0) < 0) finishOrder(u);
+  }
+}
+function failBuild(u, o, why) {
+  if (!o.placed) { o.placed = true; refund(u.team, o.ore, o.en); }
+  if (why) Hooks.note(u.team, why, 'err');
+  finishOrder(u);
+}
+function doBuild(u, o, dt) {
+  const s = BUILDINGS[o.btype].size * TILE, x0 = o.tx * TILE, y0 = o.ty * TILE;
+  if (rectDist(u.x, u.y, x0, y0, x0 + s, y0 + s) <= u.r + 12) {
+    if (!canPlace(o.btype, o.tx, o.ty, u.team, true)) { failBuild(u, o, '건설 위치가 막혀 있어 취소되었습니다'); return; }
+    const b = spawnBuilding(o.btype, u.team, o.tx, o.ty, false);
+    o.placed = true;
+    Hooks.sfx('place', b.x, b.y);
+    u.order = { type: 'construct', target: b }; u.navT = 0; u.noCol = false;
+    return;
+  }
+  const r = stepTo(u, x0 + s / 2, y0 + s / 2, dt, null, 0);
+  if (r === 0 && u.moving && u.stuckT + dt >= 0.6) o.stuckN = isStuck(u, dt) ? (o.stuckN || 0) + 1 : 0; else if (r === 0) u.stuckT += dt;
+  if (r < 0 || o.stuckN >= 4) failBuild(u, o, '건설 위치에 갈 수 없습니다');
+}
+function doConstruct(u, o, dt) {
+  const b = o.target;
+  if (!b || b.dead || (b.built && b.hp >= b.maxHp)) { afterWork(u); return; }
+  if (nearEnt(u, b, 9)) {
+    u.ang = turnToward(u.ang, Math.atan2(b.y - u.y, b.x - u.x), 10 * dt); u.anim += dt;
+    if (!b.built) b.buildPower++;
+    else b.hp = Math.min(b.maxHp, b.hp + 14 * dt);
+    if (Math.random() < dt * 7) {
+      const a = Math.atan2(b.y - u.y, b.x - u.x);
+      addFx('weld', u.x + Math.cos(a) * (u.r + 5) + (Math.random() - 0.5) * 6, u.y + Math.sin(a) * (u.r + 5) + (Math.random() - 0.5) * 6);
+    }
+  } else if (stepTo(u, b.x, b.y, dt, b, 0) < 0) finishOrder(u);
+}
+// 건설/수리를 마친 작업봇은 하던 채굴로 돌아간다
+function afterWork(u) {
+  if (u.queue.length) { finishOrder(u); return; }
+  const n = u.lastNode && !u.lastNode.dead ? u.lastNode : (u.lastNode ? nearestOre(u.lastNode.x, u.lastNode.y, 12 * TILE) : null);
+  if (n) startOrder(u, { type: 'gather', node: n, st: 'go', t: 0 });
+  else finishOrder(u);
+}
+
+function updateUnit(u, dt) {
+  if (u.cd > 0) u.cd -= dt;
+  if (u.flash > 0) u.flash -= dt;
+  u.moving = false;
+  const o = u.order;
+  switch (o.type) {
+    case 'idle':
+      if (u.def.worker) u.tgt = null; else engage(u, dt, true);
+      break;
+    case 'hold': engage(u, dt, false); break;
+    case 'move': {
+      const r = stepTo(u, o.x, o.y, dt, null, 3);
+      if (r !== 0 || (isStuck(u, dt) && hyp(o.x - u.x, o.y - u.y) < 120)) finishOrder(u);
+      break;
+    }
+    case 'amove': {
+      if (!u.def.worker && engage(u, dt, true)) { u.stuckT = 0; u.stuckX = u.x; u.stuckY = u.y; break; }
+      const r = stepTo(u, o.x, o.y, dt, null, 3);
+      if (r !== 0 || (isStuck(u, dt) && hyp(o.x - u.x, o.y - u.y) < 120)) finishOrder(u);
+      break;
+    }
+    case 'attack': {
+      const t = o.target;
+      if (!t || t.dead || !canAttack(u, t)) { finishOrder(u); break; }
+      u.tgt = t;
+      if (!attackStep(u, t, dt, true)) finishOrder(u);
+      break;
+    }
+    case 'gather': doGather(u, o, dt); break;
+    case 'build': doBuild(u, o, dt); break;
+    case 'construct': doConstruct(u, o, dt); break;
+  }
+  if (!u.def.turret) u.aim = u.ang;
+  else if (!u.tgt) u.aim = turnToward(u.aim, u.ang, 6 * dt);
+}
+
+/* ---------- 충돌 ---------- */
+function massOf(u) { return u.r * (u.moving ? 1 : (u.tgt || u.order.type === 'hold') ? 4 : 1.6); }
+function resolveCollisions(dt) {
+  rebuildHash();
+  const us = G.units;
+  for (let n = 0; n < us.length; n++) {
+    const a = us[n];
+    if (a.dead || a.noCol) continue;
+    const cx = (a.x / UH) | 0, cy = (a.y / UH) | 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const X = cx + ox, Y = cy + oy;
+      if (X < 0 || Y < 0 || X >= UHW || Y >= UHH) continue;
+      const c = uhCells[Y * UHW + X];
+      for (let i = 0; i < c.length; i++) {
+        const b = c[i];
+        if (b.id <= a.id || b.dead || b.noCol || b.air !== a.air) continue;
+        let dx = b.x - a.x, dy = b.y - a.y;
+        const min = a.r + b.r + (a.air ? 5 : 1), d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        let d = Math.sqrt(d2);
+        if (d < 0.01) { const g = (a.id * 2.399) % TAU; dx = Math.cos(g); dy = Math.sin(g); d = 1; }
+        const ov = (min - d) * 0.5, ma = massOf(a), mb = massOf(b), fa = mb / (ma + mb), fb = ma / (ma + mb);
+        const nx = dx / d, ny = dy / d;
+        a.x -= nx * ov * fa; a.y -= ny * ov * fa; b.x += nx * ov * fb; b.y += ny * ov * fb;
+      }
+    }
+  }
+  for (let n = 0; n < us.length; n++) {
+    const u = us[n];
+    if (u.dead) continue;
+    u.x = clamp(u.x, 4, WORLD_W - 4); u.y = clamp(u.y, 4, WORLD_H - 4);
+    if (!u.air) tilePush(u, dt);
+  }
+}
+function tilePush(u, dt) {
+  const r = u.r > 14 ? 14 : u.r;
+  const ci = cellIdx(u.x, u.y);
+  if (G.block[ci]) {
+    const f = nearestFreeCell(ci);
+    if (f >= 0) {
+      const fx = cellCX(f) - u.x, fy = cellCY(f) - u.y, d = hyp(fx, fy), st = Math.min(d, 220 * dt);
+      if (d > 0.01) { u.x += (fx / d) * st; u.y += (fy / d) * st; }
+    }
+    return;
+  }
+  const x0 = ((u.x - r) / TILE) | 0, x1 = ((u.x + r) / TILE) | 0, y0 = ((u.y - r) / TILE) | 0, y1 = ((u.y + r) / TILE) | 0;
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    if (cx < 0 || cy < 0 || cx >= MAP_W || cy >= MAP_H || !G.block[cy * MAP_W + cx]) continue;
+    const px = clamp(u.x, cx * TILE, (cx + 1) * TILE), py = clamp(u.y, cy * TILE, (cy + 1) * TILE);
+    const dx = u.x - px, dy = u.y - py, d2 = dx * dx + dy * dy;
+    if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); u.x += (dx / d) * (r - d); u.y += (dy / d) * (r - d); }
+  }
+}
+
+/* ---------- 건물 ---------- */
+function spawnCell(b, px, py) {
+  let best = -1, bd = Infinity;
+  for (const i of ringCells(b)) {
+    const dx = cellCX(i) - px, dy = cellCY(i) - py, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best < 0 ? nearestFreeCell(cellIdx(b.x, b.y)) : best;
+}
+function produce(b, key) {
+  const d = UNITS[key], r = b.rally;
+  let x = b.x, y = b.y;
+  if (!d.air) {
+    const c = spawnCell(b, r ? r.x : b.x, r ? r.y : b.y + b.size * TILE);
+    if (c >= 0) { x = cellCX(c); y = cellCY(c); }
+  }
+  const u = spawnUnit(key, b.team, x, y);
+  G.teams[b.team].stats.made++;
+  if (r && r.ent && !r.ent.dead && r.ent.kind === 'ore' && d.worker) startOrder(u, { type: 'gather', node: r.ent, st: 'go', t: 0 });
+  else if (r) {
+    const p = fixPoint(r.x + (Math.random() - 0.5) * 70, r.y + (Math.random() - 0.5) * 70, u.air);
+    startOrder(u, { type: 'move', x: p.x, y: p.y });
+  } else if (d.worker) {
+    const n = pickOreFor(b); if (n) startOrder(u, { type: 'gather', node: n, st: 'go', t: 0 });
+  } else {
+    const dx = x - b.x, dy = y - b.y, dd = hyp(dx, dy) || 1, k = d.air ? 90 : 56;
+    const ox = d.air ? Math.cos(u.bob) : dx / dd, oy = d.air ? Math.sin(u.bob) : dy / dd;
+    const p = fixPoint(x + ox * k + (Math.random() - 0.5) * 40, y + oy * k + (Math.random() - 0.5) * 40, u.air);
+    startOrder(u, { type: 'move', x: p.x, y: p.y });
+  }
+  Hooks.sfx('ready', b.x, b.y, b.team);
+  return u;
+}
+// 생산 예약. 실패하면 사유 문자열, 성공하면 null
+function trainUnit(b, key) {
+  const d = UNITS[key], T = G.teams[b.team];
+  if (!b.built || b.dead) return '건물이 아직 완성되지 않았습니다';
+  if (b.queue.length >= QUEUE_MAX) return '생산 대기열이 가득 찼습니다';
+  if (d.req && !T.have[d.req]) return `${iga(BUILDINGS[d.req].name)} 먼저 필요합니다`;
+  if (T.ore < d.ore) return '광석이 부족합니다';
+  if (T.en < d.en) return '에너지가 부족합니다';
+  if (T.supplyUsed + d.supply > T.supplyCap) return T.supplyCap >= MAX_SUPPLY ? '인구 한도에 도달했습니다' : '인구가 부족합니다. 거주 모듈을 더 지으세요';
+  T.ore -= d.ore; T.en -= d.en; T.supplyUsed += d.supply;
+  b.queue.push({ kind: 'unit', key, t: 0, total: d.time, ore: d.ore, en: d.en });
+  return null;
+}
+function startResearch(b, key) {
+  const td = TECHS[key], T = G.teams[b.team], lv = T.tech[key] + 1;
+  if (!b.built || b.dead) return '건물이 아직 완성되지 않았습니다';
+  if (lv > td.max) return '이미 최고 단계입니다';
+  if (T.techQ[key]) return '이미 연구하고 있습니다';
+  if (b.queue.length >= QUEUE_MAX) return '연구 대기열이 가득 찼습니다';
+  const ore = td.cost[lv - 1][0], en = td.cost[lv - 1][1];
+  if (T.ore < ore) return '광석이 부족합니다';
+  if (T.en < en) return '에너지가 부족합니다';
+  T.ore -= ore; T.en -= en; T.techQ[key] = true;
+  b.queue.push({ kind: 'tech', key, level: lv, t: 0, total: td.time[lv - 1], ore, en });
+  return null;
+}
+function cancelItem(b, idx) {
+  const it = b.queue[idx]; if (!it) return;
+  refund(b.team, it.ore, it.en);
+  if (it.kind === 'tech') delete G.teams[b.team].techQ[it.key];
+  b.queue.splice(idx, 1);
+}
+function cancelConstruction(b) {
+  if (b.dead || b.built) return;
+  refund(b.team, Math.floor(b.def.ore * 0.75), Math.floor(b.def.en * 0.75));
+  b.dead = true; G.dirty = true; freeFootprint(b); if (b.vent) b.vent.reactor = null;
+  addFx('pop', b.x, b.y, 18);
+}
+function updateBuilding(b, dt) {
+  const T = G.teams[b.team];
+  b.anim += dt; if (b.flash > 0) b.flash -= dt;
+  if (!b.built) {
+    b.working = b.buildPower > 0;
+    if (b.working) {
+      const rate = ((1 + 0.5 * (b.buildPower - 1)) * dt) / b.def.time;
+      b.progress += rate; b.hp = Math.min(b.maxHp, b.hp + rate * b.maxHp * 0.9);
+    }
+    b.buildPower = 0;
+    if (b.progress >= 1) {
+      b.progress = 1; b.built = true;
+      Hooks.note(b.team, `${b.def.name} 건설 완료`, 'good', b.x, b.y);
+      Hooks.sfx('done', b.x, b.y, b.team);
+    }
+    return;
+  }
+  b.buildPower = 0;
+  if (b.type === 'reactor') {
+    b.enT += dt;
+    if (b.enT >= ENERGY_PERIOD) { b.enT -= ENERGY_PERIOD; T.en += ENERGY_AMOUNT * T.incomeMult; }
+  }
+  if (b.queue.length) {
+    const it = b.queue[0];
+    it.t += dt;
+    if (it.t >= it.total) {
+      b.queue.shift();
+      if (it.kind === 'unit') produce(b, it.key);
+      else {
+        T.tech[it.key] = it.level; delete T.techQ[it.key];
+        Hooks.note(b.team, `${TECHS[it.key].name} ${it.level}단계 연구 완료`, 'good', b.x, b.y);
+        Hooks.sfx('research', b.x, b.y, b.team);
+      }
+    }
+  }
+  if (b.def.atk) {
+    if (b.cd > 0) b.cd -= dt;
+    let t = b.tgt;
+    if (t && (t.dead || !canAttack(b, t) || !inRange(b, t))) t = b.tgt = null;
+    if (!t) {
+      b.scanT -= dt;
+      if (b.scanT <= 0) { b.scanT = 0.25; t = b.tgt = acquire(b, atkRange(b)); }
+    }
+    if (t) {
+      b.aim = turnToward(b.aim, Math.atan2(t.y - b.y, t.x - b.x), 9 * dt);
+      if (b.cd <= 0) fire(b, t);
+    }
+  }
+}
+
+/* ---------- 틱 ---------- */
+function recomputeTeams() {
+  for (const T of G.teams) { T.supplyUsed = 0; T.supplyCap = 0; T.have = {}; }
+  for (const u of G.units) if (!u.dead) G.teams[u.team].supplyUsed += u.def.supply;
+  for (const b of G.blds) {
+    if (b.dead || !b.built) continue;
+    const T = G.teams[b.team];
+    T.supplyCap += b.def.supply || 0;
+    T.have[b.type] = (T.have[b.type] || 0) + 1;
+    for (const it of b.queue) if (it.kind === 'unit') T.supplyUsed += UNITS[it.key].supply;
+  }
+  for (const T of G.teams) T.supplyCap = Math.min(MAX_SUPPLY, T.supplyCap);
+}
+function checkVictory() {
+  if (G.over) return;
+  const alive = [0, 0];
+  for (const b of G.blds) if (!b.dead) alive[b.team]++;
+  if (alive[P] === 0 || alive[E] === 0) { G.over = true; G.winner = alive[P] === 0 ? E : P; Hooks.over(G.winner); }
+}
+function simTick(dt) {
+  G.time += dt; G.tick++;
+  recomputeTeams();
+  const us = G.units;
+  for (let i = 0; i < us.length; i++) if (!us[i].dead) updateUnit(us[i], dt);
+  resolveCollisions(dt);
+  const bs = G.blds;
+  for (let i = 0; i < bs.length; i++) if (!bs[i].dead) updateBuilding(bs[i], dt);
+  updateProjs(dt);
+  updateFx(dt);
+  for (const ai of G.ais) aiUpdate(ai, dt);
+  if (G.fogOn) { G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.15; updateFog(); } }
+  if (G.dirty) {
+    G.units = G.units.filter((e) => !e.dead); G.blds = G.blds.filter((e) => !e.dead); G.ores = G.ores.filter((e) => !e.dead);
+    G.dirty = false;
+  }
+  if (G.tick % 30 === 0) checkVictory();
+}
+</script>
+<script>
+/* ---- js/ai.js ---- */
+'use strict';
+/* ============ ai.js — 컴퓨터 지휘관 ============ */
+
+const AI_CFG = {
+  // army0 + armyRate*분 = 그 시점에 유지하는 최대 병력(인구). 쉬움/보통은 병력을 일부러 덜 뽑는다.
+  easy:   { think: 1.8, workers: 10, income: 0.8,  first: 6,  grow: 3, maxWave: 24, minTime: 400, army0: 2,  armyRate: 1.4, expand: [],         tech: 1e9, foundry: 480, air: 1e9, prod: 3, turrets: 1, qlen: 1 },
+  normal: { think: 1.0, workers: 20, income: 1.0,  first: 10, grow: 5, maxWave: 44, minTime: 270, army0: 5,  armyRate: 3.0, expand: [460],      tech: 380, foundry: 240, air: 520, prod: 5, turrets: 2, qlen: 1 },
+  hard:   { think: 0.6, workers: 30, income: 1.25, first: 12, grow: 8, maxWave: 64, minTime: 230, army0: 99, armyRate: 0,   expand: [300, 620], tech: 260, foundry: 190, air: 400, prod: 8, turrets: 3, qlen: 2 },
+  demo:   { think: 0.7, workers: 18, income: 1.6,  first: 8,  grow: 3, maxWave: 30, minTime: 12,  army0: 99, armyRate: 0,   expand: [240],      tech: 60,  foundry: 0,   air: 30,  prod: 6, turrets: 2, qlen: 1 },
+};
+
+function makeAI(team, level) {
+  const cfg = AI_CFG[level] || AI_CFG.normal;
+  G.teams[team].incomeMult = cfg.income;
+  return { team, cfg, next: 0.5 + team * 0.31, wave: 0, nextWave: cfg.first, attackers: [], threat: null, home: null, stage: null, sinceTitan: 0 };
+}
+function aiOnDamaged(ai, t, src) {
+  if (!ai.home) return;
+  if (t.kind === 'bld' || t.def.worker || hyp(t.x - ai.home.x, t.y - ai.home.y) < 26 * TILE) {
+    ai.threat = { x: src ? src.x : t.x, y: src ? src.y : t.y, t: G.time };
+  }
+}
+
+function aiPend(o, c) {
+  if (o.type === 'build' && !o.placed) {
+    c.pend[o.btype] = (c.pend[o.btype] || 0) + 1;
+    c.pendRects.push({ tx: o.tx, ty: o.ty, s: BUILDINGS[o.btype].size });
+  }
+}
+function aiContext(ai) {
+  const team = ai.team;
+  const c = {
+    ai, team, foe: 1 - team, T: G.teams[team], cfg: ai.cfg,
+    workers: [], army: [], cores: [], prod: [], labs: [], unfinished: [], cnt: {}, pend: {}, pendRects: [], foeAir: 0,
+  };
+  for (const u of G.units) {
+    if (u.dead) continue;
+    if (u.team !== team) { if (u.air) c.foeAir++; continue; }
+    if (u.def.worker) { c.workers.push(u); aiPend(u.order, c); for (const q of u.queue) aiPend(q, c); }
+    else c.army.push(u);
+  }
+  for (const b of G.blds) {
+    if (b.dead || b.team !== team) continue;
+    c.cnt[b.type] = (c.cnt[b.type] || 0) + 1;
+    if (!b.built) { c.unfinished.push(b); continue; }
+    if (b.type === 'core') c.cores.push(b); else if (b.def.trains) c.prod.push(b);
+    if (b.type === 'lab') c.labs.push(b);
+  }
+  c.N = (k) => (c.cnt[k] || 0) + (c.pend[k] || 0);
+  if (!ai.home) {
+    const s = G.sites.find((q) => q.main && q.home === team);
+    ai.home = { x: s.x * TILE, y: s.y * TILE };
+    const cx = WORLD_W / 2, cy = WORLD_H / 2, d = hyp(cx - ai.home.x, cy - ai.home.y) || 1;
+    ai.stage = fixPoint(ai.home.x + ((cx - ai.home.x) / d) * 10 * TILE, ai.home.y + ((cy - ai.home.y) / d) * 10 * TILE, false);
+  }
+  return c;
+}
+
+function aiFreeWorker(workers, x, y) {
+  let best = null, bd = Infinity;
+  for (const w of workers) {
+    const t = w.order.type;
+    if (t !== 'idle' && t !== 'gather') continue;
+    if (w.queue.length) continue;
+    const d = hyp(w.x - x, w.y - y) + (t === 'gather' && w.order.st === 'mine' ? 80 : 0) + (w.carry ? 60 : 0);
+    if (d < bd) { bd = d; best = w; }
+  }
+  return best;
+}
+function aiVent(c) {
+  let best = null, bd = 14 * TILE;
+  for (const v of G.vents) {
+    if (v.reactor) continue;
+    if (c.pendRects.some((p) => p.tx === v.tx && p.ty === v.ty)) continue;
+    if (!canPlace('reactor', v.tx, v.ty, c.team, true)) continue;
+    for (const core of c.cores) { const d = hyp(v.x - core.x, v.y - core.y); if (d < bd) { bd = d; best = v; } }
+  }
+  return best;
+}
+function aiSite(c) {
+  let best = null, bd = Infinity;
+  for (const s of G.sites) {
+    const sx = s.x * TILE, sy = s.y * TILE;
+    let taken = false;
+    for (const b of G.blds) if (!b.dead && hyp(b.x - sx, b.y - sy) < (b.team === c.team ? 7 : 12) * TILE && (b.type === 'core' || b.team !== c.team)) { taken = true; break; }
+    if (taken || c.pendRects.some((p) => p.tx === s.x - 2 && p.ty === s.y - 2)) continue;
+    if (!canPlace('core', s.x - 2, s.y - 2, c.team, true)) continue;
+    if (countOresNear(sx, sy, 11 * TILE) < 3) continue;
+    const d = hyp(sx - c.ai.home.x, sy - c.ai.home.y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function aiSpotOk(c, type, tx, ty) {
+  const s = BUILDINGS[type].size;
+  if (!canPlace(type, tx, ty, c.team, true)) return false;
+  for (let y = ty - 1; y <= ty + s; y++) for (let x = tx - 1; x <= tx + s; x++) {
+    if (!inMap(x, y)) return false;
+    const i = y * MAP_W + x;
+    if (G.occ[i] || G.ventAt[i] >= 0) return false;
+  }
+  for (const p of c.pendRects) if (tx < p.tx + p.s + 1 && tx + s + 1 > p.tx && ty < p.ty + p.s + 1 && ty + s + 1 > p.ty) return false;
+  // 채굴 동선은 비워 둔다
+  const fx = (tx + s / 2) * TILE, fy = (ty + s / 2) * TILE, rad = (s / 2 + 1.7) * TILE;
+  for (const core of c.cores) {
+    if (hyp(core.x - fx, core.y - fy) > 17 * TILE) continue;
+    for (const o of G.ores) if (!o.dead && hyp(o.x - core.x, o.y - core.y) < 11 * TILE && segDist(fx, fy, o.x, o.y, core.x, core.y) < rad) return false;
+    for (const v of G.vents) if (hyp(v.x - core.x, v.y - core.y) < 11 * TILE && segDist(fx, fy, v.x, v.y, core.x, core.y) < rad) return false;
+  }
+  return true;
+}
+function aiFindSpot(c, type) {
+  const s = BUILDINGS[type].size;
+  if (type === 'reactor') { const v = aiVent(c); return v ? { tx: v.tx, ty: v.ty } : null; }
+  if (type === 'core') { const st = aiSite(c); return st ? { tx: st.x - 2, ty: st.y - 2 } : null; }
+  const core = c.cores.length ? c.cores[(Math.random() * c.cores.length) | 0] : null;
+  let ax = (core ? core.x : c.ai.home.x) / TILE, ay = (core ? core.y : c.ai.home.y) / TILE, r0 = 4, r1 = 15;
+  if (type === 'turret') {
+    const dx = MAP_W / 2 - ax, dy = MAP_H / 2 - ay, dd = hyp(dx, dy) || 1;
+    ax += (dx / dd) * 6.5; ay += (dy / dd) * 6.5; r0 = 0; r1 = 6;
+  }
+  for (let r = r0; r <= r1; r++) {
+    const cand = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      cand.push(Math.round(ax + dx - s / 2), Math.round(ay + dy - s / 2));
+    }
+    const n = cand.length / 2, start = (Math.random() * n) | 0;
+    for (let k = 0; k < n; k++) {
+      const j = ((start + k * 7) % n) * 2;        // 고르게 건너뛰며 검사
+      if (aiSpotOk(c, type, cand[j], cand[j + 1])) return { tx: cand[j], ty: cand[j + 1] };
+    }
+  }
+  return null;
+}
+function aiBuild(c, type) {
+  const d = BUILDINGS[type], T = c.T;
+  if (T.ore < d.ore || T.en < d.en) return false;
+  if (d.req && !T.have[d.req]) return false;
+  const spot = aiFindSpot(c, type); if (!spot) return false;
+  const w = aiFreeWorker(c.workers, (spot.tx + d.size / 2) * TILE, (spot.ty + d.size / 2) * TILE); if (!w) return false;
+  if (cmdBuild(w, type, spot.tx, spot.ty, false)) return false;
+  c.pend[type] = (c.pend[type] || 0) + 1;
+  c.pendRects.push({ tx: spot.tx, ty: spot.ty, s: d.size });
+  return true;
+}
+// 다음에 지을 건물
+function aiPlan(c) {
+  const { N, cfg, T } = c, time = G.time, w = c.workers.length;
+  const vent = !!aiVent(c);
+  const totalProd = N('assembly') + N('foundry') + N('skydock');
+  const steps = [
+    ['core', N('core') === 0],
+    ['assembly', N('assembly') === 0 && w >= 7],
+    ['reactor', N('reactor') === 0 && w >= 8 && vent],
+    ['assembly', N('assembly') < 2 && time > 150 && cfg.prod >= 4],
+    ['foundry', N('foundry') === 0 && (c.cnt.reactor || 0) > 0 && time > cfg.foundry],
+    ['reactor', N('reactor') < 2 && time > cfg.foundry - 30 && vent],
+    ['turret', N('turret') < cfg.turrets && time > 200],
+    ['lab', N('lab') === 0 && time > cfg.tech && N('foundry') > 0],
+    ['core', N('core') < 1 + cfg.expand.filter((t) => time > t).length && !!aiSite(c)],
+    ['skydock', N('skydock') === 0 && time > cfg.air && N('foundry') > 0],
+    ['reactor', N('reactor') < N('core') * 2 && time > cfg.tech && vent],
+    ['foundry', N('foundry') === 1 && T.ore > 450 && totalProd < cfg.prod],
+    ['assembly', N('assembly') > 0 && totalProd < cfg.prod && T.ore > 500],
+    ['turret', N('turret') < cfg.turrets + N('core') - 1 && T.ore > 600],
+  ];
+  const out = [];
+  for (const [k, ok] of steps) if (ok && !(BUILDINGS[k].req && !T.have[BUILDINGS[k].req]) && !out.includes(k)) out.push(k);
+  return out;
+}
+function aiPickUnit(c, b) {
+  const air = c.foeAir > 2;
+  if (b.type === 'assembly') return Math.random() < (air ? 0.78 : 0.55) ? 'stinger' : 'brawler';
+  if (b.type === 'foundry') {
+    if (c.T.have.lab && c.ai.sinceTitan >= 3) return 'titan';
+    return Math.random() < (air ? 0.72 : 0.5) ? 'javelin' : 'thunder';
+  }
+  if (b.type === 'skydock') return 'wasp';
+  return null;
+}
+function aiTarget(foe, units) {
+  let cx = 0, cy = 0;
+  for (const u of units) { cx += u.x; cy += u.y; }
+  cx /= units.length; cy /= units.length;
+  let best = null, bd = Infinity;
+  for (const b of G.blds) { if (b.team !== foe || b.dead) continue; const d = hyp(b.x - cx, b.y - cy); if (d < bd) { bd = d; best = b; } }
+  if (best) return best;
+  for (const u of G.units) { if (u.team !== foe || u.dead) continue; const d = hyp(u.x - cx, u.y - cy); if (d < bd) { bd = d; best = u; } }
+  return best;
+}
+
+function aiUpdate(ai, dt) {
+  ai.next -= dt;
+  if (ai.next > 0 || G.over) return;
+  ai.next = ai.cfg.think;
+  const c = aiContext(ai), { T, cfg, workers, cores, prod } = c, time = G.time;
+
+  // 1. 짓다 만 건물에 일꾼 붙이기
+  for (const b of c.unfinished) {
+    if (workers.some((w) => w.order.type === 'construct' && w.order.target === b)) continue;
+    const w = aiFreeWorker(workers, b.x, b.y);
+    if (w) cmdConstruct([w], b, false);
+  }
+  // 2. 쉬는 일꾼은 채굴
+  for (const w of workers) {
+    if (w.order.type !== 'idle') continue;
+    let core = null, bd = Infinity;
+    for (const k of cores) { if (countOresNear(k.x, k.y, 12 * TILE) === 0) continue; const d = hyp(k.x - w.x, k.y - w.y); if (d < bd) { bd = d; core = k; } }
+    const n = core ? pickOreFor(core) : nearestOre(w.x, w.y, 60 * TILE);
+    if (n) cmdGather([w], n, false);
+  }
+  // 3. 일꾼 생산
+  let nodes = 0, queuedW = 0;
+  for (const k of cores) { nodes += countOresNear(k.x, k.y, 12 * TILE); for (const it of k.queue) if (it.key === 'worker') queuedW++; }
+  const wantW = Math.min(cfg.workers, 3 + nodes * 2);
+  for (const k of cores) {
+    if (workers.length + queuedW >= wantW) break;
+    if (k.queue.length === 0 && countOresNear(k.x, k.y, 12 * TILE) > 0 && !trainUnit(k, 'worker')) queuedW++;
+  }
+  // 4. 인구
+  let reserveOre = 0, reserveEn = 0;
+  const habSoon = (c.pend.habitat || 0) + c.unfinished.filter((b) => b.type === 'habitat').length;
+  const capSoon = Math.min(MAX_SUPPLY, T.supplyCap + habSoon * BUILDINGS.habitat.supply);
+  if (capSoon < MAX_SUPPLY && T.supplyUsed >= capSoon - 3 - prod.length && cores.length) {
+    if (!aiBuild(c, 'habitat')) reserveOre = BUILDINGS.habitat.ore;
+  }
+  // 5. 건설 계획
+  for (const want of aiPlan(c)) {
+    const d = BUILDINGS[want];
+    if (T.ore >= d.ore + reserveOre && T.en >= d.en) { if (aiBuild(c, want)) break; }   // 자리가 없으면 다음 계획으로
+    else { reserveOre += d.ore; reserveEn += d.en; break; }
+  }
+  // 6. 연구 (병력보다 먼저 자원을 잡는다)
+  if (time > cfg.tech + 40) for (const lab of c.labs) {
+    if (lab.queue.length) continue;
+    const keys = Object.keys(TECHS).filter((k) => T.tech[k] < TECHS[k].max && !T.techQ[k]).sort((a, b) => T.tech[a] - T.tech[b]);
+    if (!keys.length) continue;
+    const k = keys[0], cost = TECHS[k].cost[T.tech[k]];
+    if (T.ore >= cost[0] + reserveOre && T.en >= cost[1] + reserveEn) startResearch(lab, k);
+    else { reserveEn += cost[1]; reserveOre += Math.min(cost[0], 120); }
+  }
+  // 7. 병력 생산
+  let armySup = 0;
+  for (const u of c.army) armySup += u.def.supply;
+  for (const b of prod) for (const it of b.queue) armySup += UNITS[it.key].supply;
+  const armyMax = cfg.army0 + cfg.armyRate * (time / 60);
+  for (const b of prod) {
+    if (!b.rally && ai.stage) b.rally = { x: ai.stage.x, y: ai.stage.y, ent: null };
+    if (b.queue.length >= cfg.qlen || armySup >= armyMax) continue;
+    let k = aiPickUnit(c, b);
+    if (!k) continue;
+    let d = UNITS[k];
+    if (T.en < d.en + reserveEn && b.type === 'assembly') { k = 'stinger'; d = UNITS[k]; }
+    if (k === 'titan' && (T.en < d.en || T.ore < d.ore)) { reserveEn += d.en; continue; }   // 타이탄 값을 모으는 중
+    if (T.ore - d.ore < reserveOre || T.en - d.en < reserveEn) continue;
+    if (!trainUnit(b, k)) {
+      armySup += d.supply;
+      if (b.type === 'foundry') ai.sinceTitan = k === 'titan' ? 0 : ai.sinceTitan + 1;
+    }
+  }
+  // 8. 군대 운용
+  ai.attackers = ai.attackers.filter((u) => !u.dead);
+  const atk = new Set(ai.attackers);
+  const homeArmy = c.army.filter((u) => !atk.has(u));
+  const threatened = ai.threat && time - ai.threat.t < 4;
+  if (threatened) {
+    const th = ai.threat;
+    const def = homeArmy.filter((u) => !u.tgt && (u.order.type === 'idle' || u.order.type === 'move' || (u.order.type === 'amove' && hyp(u.order.x - th.x, u.order.y - th.y) > 180)));
+    if (def.length) cmdAMove(def, th.x, th.y, false);
+  }
+  let sup = 0; for (const u of homeArmy) sup += u.def.supply;
+  const maxed = T.supplyUsed >= MAX_SUPPLY - 4 && sup >= 12;
+  if (homeArmy.length && ((sup >= ai.nextWave && time >= cfg.minTime) || maxed || cores.length === 0)) {
+    const tgt = aiTarget(c.foe, homeArmy);
+    if (tgt) {
+      cmdAMove(homeArmy, tgt.x, tgt.y, false);
+      for (const u of homeArmy) ai.attackers.push(u);
+      if (sup >= ai.nextWave) { ai.wave++; ai.nextWave = Math.min(cfg.maxWave, cfg.first + cfg.grow * ai.wave); }
+    }
+  } else if (!threatened) {
+    const stray = homeArmy.filter((u) => u.order.type === 'idle' && !u.tgt && hyp(u.x - ai.stage.x, u.y - ai.stage.y) > 9 * TILE);
+    if (stray.length) cmdMove(stray, ai.stage.x, ai.stage.y, false);
+  }
+  const idle = ai.attackers.filter((u) => u.order.type === 'idle' && !u.tgt);
+  if (idle.length) { const tgt = aiTarget(c.foe, idle); if (tgt) cmdAMove(idle, tgt.x, tgt.y, false); }
+}
+
+/* 타이틀 화면용: 양쪽 모두 발전된 기지에서 시작해 곧바로 교전이 벌어지게 한다 */
+function demoSetup() {
+  for (const ai of G.ais) {
+    const T = G.teams[ai.team];
+    T.ore = 900; T.en = 500;
+    for (const type of ['reactor', 'reactor', 'habitat', 'habitat', 'habitat', 'assembly', 'assembly', 'foundry', 'lab', 'skydock', 'turret', 'turret']) {
+      const c = aiContext(ai);
+      const spot = aiFindSpot(c, type);
+      if (spot) spawnBuilding(type, ai.team, spot.tx, spot.ty, true);
+    }
+    const core = G.blds.find((b) => b.team === ai.team && b.type === 'core');
+    for (let i = 0; i < 6; i++) {
+      const p = fixPoint(core.x + (Math.random() - 0.5) * 260, core.y + (Math.random() - 0.5) * 260, false);
+      const u = spawnUnit('worker', ai.team, p.x, p.y);
+      const n = pickOreFor(core); if (n) startOrder(u, { type: 'gather', node: n, st: 'go', t: 0 });
+    }
+    const army = ['stinger', 'stinger', 'stinger', 'stinger', 'brawler', 'brawler', 'brawler', 'javelin', 'javelin', 'thunder', 'wasp', 'wasp'];
+    army.forEach((k) => {
+      const p = fixPoint(ai.stage.x + (Math.random() - 0.5) * 220, ai.stage.y + (Math.random() - 0.5) * 220, !!UNITS[k].air);
+      spawnUnit(k, ai.team, p.x, p.y);
+    });
+  }
+  recomputeTeams();
+}
+</script>
+<script>
+/* ---- js/render.js ---- */
+'use strict';
+/* ============ render.js — 화면 그리기 ============ */
+
+const cv = document.getElementById('view');
+const ctx = cv.getContext('2d');
+let VW = 1, VH = 1, DPR = 1;
+const cam = { x: 0, y: 0, z: 1 };
+
+function resizeView() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  cam.z = clamp(cam.z, minZoom(), MAX_ZOOM);
+}
+function minZoom() { return Math.max(0.55, VW / WORLD_W, VH / WORLD_H); }
+const MAX_ZOOM = 2;
+function defaultZoom() { return clamp(VW / 1380, Math.max(1, minZoom()), 1.4); }
+// HUD에 가려지지 않는 영역의 가운데에 맞춘다
+function focusOn(x, y) { centerOn(x, y + 66 / cam.z); }
+function clampCam() {
+  const vw = VW / cam.z, vh = VH / cam.z, game = UI.screen === 'game';
+  const padT = (game ? 44 : 0) / cam.z, padB = (game ? 170 : 0) / cam.z;
+  cam.x = clamp(cam.x, 0, Math.max(0, WORLD_W - vw));
+  cam.y = clamp(cam.y, -padT, Math.max(-padT, WORLD_H - vh + padB));
+}
+function centerOn(x, y) { cam.x = x - VW / cam.z / 2; cam.y = y - VH / cam.z / 2; clampCam(); }
+const toWorldX = (sx) => cam.x + sx / cam.z;
+const toWorldY = (sy) => cam.y + sy / cam.z;
+
+/* ---------- 그리기 도우미 ---------- */
+const OUT = '#12161b';
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
+function rrect(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y);
+  g.lineTo(x + w - r, y); g.arcTo(x + w, y, x + w, y + r, r);
+  g.lineTo(x + w, y + h - r); g.arcTo(x + w, y + h, x + w - r, y + h, r);
+  g.lineTo(x + r, y + h); g.arcTo(x, y + h, x, y + h - r, r);
+  g.lineTo(x, y + r); g.arcTo(x, y, x + r, y, r);
+  g.closePath();
+}
+function poly(g, p) { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }
+function ngon(g, cx, cy, r, n, rot) { const p = []; for (let i = 0; i < n; i++) { const a = rot + (i * TAU) / n; p.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } poly(g, p); }
+function circ(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); }
+function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); }
+function fs(g, fill, stroke, lw) {
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1.2; g.stroke(); }
+}
+function lin(g, x0, y0, x1, y1, c0, c1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); return gr; }
+function rad(g, x0, y0, r0, x1, y1, r1, c0, c1) { const gr = g.createRadialGradient(x0, y0, r0, x1, y1, r1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); return gr; }
+function hazard(g, x, y, w, h) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.fillStyle = '#f2c230'; g.fillRect(x, y, w, h);
+  g.fillStyle = '#1a1c20';
+  for (let k = -h; k < w + h; k += 8) { g.beginPath(); g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); g.lineTo(x + k + h + 4, y); g.lineTo(x + k + 4, y + h); g.closePath(); g.fill(); }
+  g.restore();
+}
+function gear(g, cx, cy, r, teeth) {
+  g.beginPath();
+  for (let i = 0; i < teeth * 2; i++) {
+    const a0 = (i * TAU) / (teeth * 2), a1 = ((i + 1) * TAU) / (teeth * 2), rr = i % 2 ? r : r * 0.76;
+    g.lineTo(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr); g.lineTo(cx + Math.cos(a1) * rr, cy + Math.sin(a1) * rr);
+  }
+  g.closePath();
+}
+
+/* ---------- 유닛 그림 (로컬 좌표, +x 방향이 정면) ---------- */
+const DRAW_U = {
+  worker(g, t) {
+    rrect(g, -9, -9.5, 17, 5, 2); fs(g, '#2a2f37', OUT);
+    rrect(g, -9, 4.5, 17, 5, 2); fs(g, '#2a2f37', OUT);
+    rrect(g, -7.5, -6.5, 13.5, 13, 3); fs(g, '#e2b84a', OUT, 1.3);
+    rrect(g, -5.5, -4, 6.5, 8, 2); fs(g, t.color, OUT, 0.8);
+    rrect(g, 1.8, -3.2, 2.6, 6.4, 1); fs(g, '#14202c');
+    poly(g, [5.5, -5.4, 11.5, -3.8, 11.5, -1.7, 6, -2]); fs(g, '#9aa3ae', OUT, 1);
+    poly(g, [5.5, 5.4, 11.5, 3.8, 11.5, 1.7, 6, 2]); fs(g, '#9aa3ae', OUT, 1);
+    circ(g, -3.8, 0, 1.4); fs(g, t.light);
+  },
+  stinger(g, t) {
+    ell(g, -1, -6.2, 4.6, 2.7); fs(g, '#343b45', OUT);
+    ell(g, -1, 6.2, 4.6, 2.7); fs(g, '#343b45', OUT);
+    rrect(g, 2, 3.6, 11.5, 2.8, 1.2); fs(g, '#3a414b', OUT, 1);
+    ell(g, 0, 0, 5.6, 7); fs(g, '#d3dae2', OUT, 1.3);
+    poly(g, [-3.2, -4.6, 3, -3.2, 3, 3.2, -3.2, 4.6]); fs(g, t.color, OUT, 0.7);
+    circ(g, 0.2, -6, 2.5); fs(g, t.dark, OUT, 0.9);
+    circ(g, 2, 0, 2.5); fs(g, '#1a2029', OUT, 0.8);
+    g.fillStyle = t.light; g.fillRect(3, -1.3, 1.5, 2.6);
+  },
+  brawler(g, t) {
+    g.fillStyle = '#23272e'; g.fillRect(-13, -3.5, 4, 7);
+    poly(g, [10, 0, 5.5, -9.5, -6, -9.5, -11, 0, -6, 9.5, 5.5, 9.5]); fs(g, '#5b6470', OUT, 1.5);
+    poly(g, [6.5, 0, 3.5, -6, -4, -6, -7.5, 0, -4, 6, 3.5, 6]); fs(g, '#808a97', OUT, 0.8);
+    rrect(g, 3, -13.5, 11, 8, 3); fs(g, t.color, OUT, 1.4);
+    rrect(g, 3, 5.5, 11, 8, 3); fs(g, t.color, OUT, 1.4);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(10.5, -12, 1.6, 5); g.fillRect(10.5, 7, 1.6, 5);
+    circ(g, -1, 0, 3.6); fs(g, t.light, OUT, 1);
+  },
+  javelin(g, t, top) {
+    if (!top) {
+      for (const x of [-8, 0, 8]) for (const y of [-8.6, 8.6]) { circ(g, x, y, 3.1); fs(g, '#20242a', OUT, 1); }
+      rrect(g, -12.5, -7.2, 25, 14.4, 3); fs(g, '#aab4c0', OUT, 1.4);
+      g.fillStyle = t.color; g.fillRect(-11.6, -6.4, 3.4, 12.8);
+      rrect(g, 5.5, -5.2, 6, 10.4, 2); fs(g, t.dark, OUT, 0.9);
+      rrect(g, 8, -4, 2.6, 8, 1); fs(g, '#a9e4ff');
+    } else {
+      rrect(g, -7.5, -6.5, 13.5, 13, 2.5); fs(g, '#69727e', OUT, 1.3);
+      g.fillStyle = t.color; g.fillRect(-7, -1.2, 10, 2.4);
+      for (const y of [-3.6, 3.6]) { circ(g, 4.6, y, 2.2); fs(g, '#15181d', OUT, 0.8); circ(g, -1.2, y, 1.7); fs(g, '#3a414b'); }
+    }
+  },
+  thunder(g, t, top) {
+    if (!top) {
+      for (const y of [-11.5, 5.5]) {
+        rrect(g, -13.5, y, 27, 6, 2); fs(g, '#262a31', OUT, 1.1);
+        g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1;
+        for (let x = -11; x < 13; x += 3.5) { g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x, y + 5); g.stroke(); }
+      }
+      rrect(g, -11.5, -7.5, 23, 15, 2.5); fs(g, '#97a1ad', OUT, 1.4);
+      g.fillStyle = t.color; g.fillRect(-10.6, -6.6, 5, 13.2);
+      g.fillStyle = 'rgba(18,22,27,0.35)'; g.fillRect(6, -6, 3.5, 12);
+    } else {
+      rrect(g, 3, -1.9, 18, 3.8, 1); fs(g, '#4a525d', OUT, 1.1);
+      rrect(g, 19, -3, 3.4, 6, 1); fs(g, '#2a2f37', OUT, 1);
+      circ(g, -1, 0, 6.6); fs(g, '#79838f', OUT, 1.4);
+      circ(g, -1, 0, 2.7); fs(g, t.light, OUT, 0.8);
+    }
+  },
+  wasp(g, t) {
+    poly(g, [3, -2.5, -6, -12.5, -10.5, -12.5, -5.5, -2.5]); fs(g, t.color, OUT, 1.2);
+    poly(g, [3, 2.5, -6, 12.5, -10.5, 12.5, -5.5, 2.5]); fs(g, t.color, OUT, 1.2);
+    g.fillStyle = '#20242a'; g.fillRect(-12.5, -4.6, 4.5, 3.2); g.fillRect(-12.5, 1.4, 4.5, 3.2);
+    poly(g, [13.5, 0, 4, -3.7, -9, -3.2, -11, 0, -9, 3.2, 4, 3.7]); fs(g, '#d7dde5', OUT, 1.3);
+    ell(g, 5.2, 0, 3.6, 1.9); fs(g, '#16324a', OUT, 0.7);
+    g.fillStyle = t.dark; g.fillRect(-8, -0.8, 7, 1.6);
+  },
+  titan(g, t) {
+    rrect(g, -10, -19, 15, 8.5, 3); fs(g, '#3a414b', OUT, 1.4);
+    rrect(g, -10, 10.5, 15, 8.5, 3); fs(g, '#3a414b', OUT, 1.4);
+    rrect(g, 3, -15.4, 18, 4.8, 1.5); fs(g, '#434a55', OUT, 1.2);
+    rrect(g, 3, 10.6, 18, 4.8, 1.5); fs(g, '#434a55', OUT, 1.2);
+    g.fillStyle = '#1a1d22'; g.fillRect(19.5, -15.4, 2.4, 4.8); g.fillRect(19.5, 10.6, 2.4, 4.8);
+    rrect(g, -11.5, -11.5, 22, 23, 5.5); fs(g, '#8d98a5', OUT, 1.6);
+    rrect(g, -7.5, -15.5, 13, 7, 2); fs(g, t.color, OUT, 1.3);
+    rrect(g, -7.5, 8.5, 13, 7, 2); fs(g, t.color, OUT, 1.3);
+    g.strokeStyle = 'rgba(18,22,27,0.4)'; g.lineWidth = 1;
+    for (const y of [-5, 0, 5]) { g.beginPath(); g.moveTo(-10.5, y); g.lineTo(-3.5, y); g.stroke(); }
+    rrect(g, 0.5, -4.8, 9, 9.6, 3); fs(g, '#272d35', OUT, 1.2);
+    g.fillStyle = t.light; g.fillRect(6.6, -3.2, 2, 6.4);
+  },
+};
+
+/* ---------- 건물 그림 (좌상단 원점, S = 한 변 픽셀) ---------- */
+function bBase(g, S) {
+  rrect(g, 3, 3, S - 6, S - 6, 9); fs(g, '#353b44', OUT, 2);
+  rrect(g, 6.5, 6.5, S - 13, S - 13, 6); g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1.5; g.stroke();
+}
+const DRAW_B = {
+  core(g, t, S) {
+    bBase(g, S);
+    for (const [x, y] of [[23, 23], [105, 23], [23, 105], [105, 105]]) {
+      circ(g, x, y, 13); fs(g, '#4b535e', OUT, 1.5); circ(g, x, y, 8); fs(g, '#2b3139'); circ(g, x, y, 3); fs(g, t.light);
+    }
+    ngon(g, 64, 64, 49, 8, TAU / 16); fs(g, rad(g, 52, 50, 6, 64, 64, 54, '#c8d0d9', '#6c7682'), OUT, 2);
+    g.strokeStyle = 'rgba(18,22,27,0.5)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8 + TAU / 16;
+      g.beginPath(); g.moveTo(64 + Math.cos(a) * 37, 64 + Math.sin(a) * 37); g.lineTo(64 + Math.cos(a) * 49, 64 + Math.sin(a) * 49); g.stroke();
+    }
+    circ(g, 64, 64, 32); g.strokeStyle = t.color; g.lineWidth = 7; g.stroke();
+    g.strokeStyle = OUT; g.lineWidth = 1.2; circ(g, 64, 64, 35.6); g.stroke(); circ(g, 64, 64, 28.4); g.stroke();
+    circ(g, 64, 64, 22); fs(g, rad(g, 56, 55, 2, 64, 64, 24, '#f4f7fa', '#8591a0'), OUT, 1.5);
+    rrect(g, 50, 107, 28, 14, 3); fs(g, '#20242a', OUT, 1.5); hazard(g, 52.5, 109, 23, 4);
+  },
+  habitat(g, t, S) {
+    bBase(g, S);
+    for (const y of [9, 35]) {
+      rrect(g, 8, y, 48, 20, 10); fs(g, lin(g, 0, y, 0, y + 20, '#e6ebf0', '#97a2ae'), OUT, 1.5);
+      g.save(); rrect(g, 8, y, 48, 20, 10); g.clip(); g.fillStyle = t.color; g.fillRect(15, y, 7.5, 20); g.restore();
+      for (const x of [28, 36.5, 45]) { rrect(g, x, y + 7, 5, 6, 1.5); fs(g, '#ffe6a0', 'rgba(18,22,27,0.6)', 0.8); }
+    }
+  },
+  reactor(g, t, S) {
+    bBase(g, S);
+    for (let i = 0; i < 6; i++) {
+      g.save(); g.translate(32, 32); g.rotate((i * TAU) / 6 + 0.26);
+      rrect(g, 17, -4.5, 11, 9, 2); fs(g, '#7a8490', OUT, 1.2); g.restore();
+    }
+    circ(g, 32, 32, 21.5); fs(g, rad(g, 27, 26, 3, 32, 32, 23, '#6b7480', '#3d444e'), OUT, 2);
+    circ(g, 32, 32, 15.5); g.strokeStyle = t.color; g.lineWidth = 4; g.stroke();
+    circ(g, 32, 32, 10.5); fs(g, '#1d1410', OUT, 1.2);
+  },
+  assembly(g, t, S) {
+    bBase(g, S);
+    rrect(g, 9, 9, 78, 62, 6); fs(g, lin(g, 0, 9, 0, 71, '#9ca7b3', '#68727e'), OUT, 2);
+    g.strokeStyle = 'rgba(18,22,27,0.3)'; g.lineWidth = 1.2;
+    for (let x = 18; x < 84; x += 9) { g.beginPath(); g.moveTo(x, 11); g.lineTo(x, 69); g.stroke(); }
+    g.fillStyle = t.color; g.fillRect(10, 30, 76, 11);
+    g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.moveTo(10, 30); g.lineTo(86, 30); g.moveTo(10, 41); g.lineTo(86, 41); g.stroke();
+    rrect(g, 58, 14, 21, 12, 2); fs(g, '#4a525d', OUT, 1.2);
+    rrect(g, 28, 67, 40, 21, 3); fs(g, '#20242a', OUT, 1.8); hazard(g, 30.5, 69.5, 35, 5);
+    circ(g, 17, 80, 3.2); fs(g, '#2b3139', OUT, 1);
+  },
+  foundry(g, t, S) {
+    bBase(g, S);
+    rrect(g, 9, 16, 78, 71, 5); fs(g, lin(g, 0, 16, 0, 87, '#808a96', '#525b66'), OUT, 2);
+    rrect(g, 58, 10, 24, 8, 3.5); fs(g, '#b06f3d', OUT, 1.2);
+    for (const [x, y, r] of [[26, 26, 12], [53, 23, 9]]) { circ(g, x, y, r); fs(g, '#3b424b', OUT, 2); circ(g, x, y, r - 4.5); fs(g, '#121418'); }
+    gear(g, 62, 56, 16, 8); fs(g, t.color, OUT, 1.5); circ(g, 62, 56, 6); fs(g, '#272c33', OUT, 1.2);
+    rrect(g, 14, 61, 27, 23, 3); fs(g, '#20242a', OUT, 1.6); hazard(g, 16.5, 63.5, 22, 5);
+  },
+  skydock(g, t, S) {
+    bBase(g, S);
+    ngon(g, 48, 48, 41, 8, TAU / 16); fs(g, '#3f4650', OUT, 2);
+    g.setLineDash([9, 6]); circ(g, 48, 48, 28); g.strokeStyle = t.color; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
+    circ(g, 48, 48, 17); fs(g, '#2a2f37', OUT, 1.2);
+    poly(g, [48, 37, 58, 55, 48, 50.5, 38, 55]); fs(g, t.light, OUT, 0.8);
+    for (const [x, y] of [[13, 13], [83, 13], [13, 83], [83, 83]]) { rrect(g, x - 6.5, y - 6.5, 13, 13, 3); fs(g, '#8d97a4', OUT, 1.5); }
+  },
+  lab(g, t, S) {
+    bBase(g, S);
+    circ(g, 43, 53, 34); fs(g, '#59626d', OUT, 2);
+    circ(g, 43, 53, 27); fs(g, rad(g, 34, 43, 3, 43, 53, 29, '#c4fff2', '#247079'), OUT, 2);
+    g.beginPath(); g.arc(43, 53, 20.5, Math.PI * 1.05, Math.PI * 1.55); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2.6; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt';
+    rrect(g, 66, 10, 22, 25, 4); fs(g, t.color, OUT, 1.6); rrect(g, 70, 14.5, 14, 6, 2); fs(g, '#14202c');
+    circ(g, 77, 77, 10); fs(g, '#cdd4dc', OUT, 1.5);
+  },
+  turret(g, t, S) {
+    bBase(g, S);
+    ngon(g, 32, 32, 24.5, 6, 0); fs(g, '#646d79', OUT, 2);
+    circ(g, 32, 32, 15); fs(g, '#3a414b', OUT, 1.5);
+  },
+};
+function drawTurretTop(g, t) {
+  rrect(g, 5, -7.6, 20, 4.6, 1.5); fs(g, '#3a414b', OUT, 1.2);
+  rrect(g, 5, 3, 20, 4.6, 1.5); fs(g, '#3a414b', OUT, 1.2);
+  rrect(g, -11, -10, 20, 20, 6); fs(g, t.color, OUT, 1.6);
+  circ(g, -2, 0, 4.6); fs(g, t.light, OUT, 1);
+}
+
+/* ---------- 스프라이트 캐시 ---------- */
+const SS = 3;
+const ART_R = { worker: 9, stinger: 9, brawler: 12, javelin: 12, thunder: 13, wasp: 11, titan: 18 };   // 그림을 그린 기준 반지름
+const SPR = { u: {}, b: {}, ore: {}, top: {}, glow: {}, icon: {}, blob: {} };
+function unitSprite(type, team) {
+  const key = type + team;
+  if (SPR.u[key]) return SPR.u[key];
+  const d = UNITS[type], k = d.r / ART_R[type], ext = Math.ceil(d.r + 12 * k), size = ext * 2;
+  const make = (top) => {
+    const c = mk(size * SS, size * SS), g = c.getContext('2d');
+    g.scale(SS, SS); g.translate(ext, ext); g.scale(k, k); g.lineJoin = 'round';
+    DRAW_U[type](g, TEAMS[team], top);
+    return c;
+  };
+  return (SPR.u[key] = { body: make(false), top: d.turret ? make(true) : null, ext, k });
+}
+function bldSprite(type, team) {
+  const key = type + team;
+  if (SPR.b[key]) return SPR.b[key];
+  const S = BUILDINGS[type].size * TILE, c = mk(S * 2, S * 2), g = c.getContext('2d');
+  g.scale(2, 2); g.lineJoin = 'round';
+  DRAW_B[type](g, TEAMS[team], S);
+  return (SPR.b[key] = c);
+}
+function turretTop(team) {
+  if (SPR.top[team]) return SPR.top[team];
+  const c = mk(64 * SS, 64 * SS), g = c.getContext('2d');
+  g.scale(SS, SS); g.translate(32, 32); g.lineJoin = 'round';
+  drawTurretTop(g, TEAMS[team]);
+  return (SPR.top[team] = c);
+}
+function oreSprite(variant, level) {
+  const key = variant * 3 + level;
+  if (SPR.ore[key]) return SPR.ore[key];
+  const c = mk(44 * SS, 44 * SS), g = c.getContext('2d');
+  g.scale(SS, SS); g.translate(22, 22); g.lineJoin = 'round';
+  const n = level === 0 ? 5 : level === 1 ? 4 : 2;
+  g.fillStyle = 'rgba(0,0,0,0.28)'; ell(g, 2, 5, 15, 9); g.fill();
+  for (let i = 0; i < n; i++) {
+    const a = hash2(variant, i, 11) * TAU, dist = i === 0 ? 0 : 5 + hash2(variant, i, 12) * 5.5;
+    const x = Math.cos(a) * dist, y = Math.sin(a) * dist * 0.8, r = (i === 0 ? 9 : 5 + hash2(variant, i, 13) * 3) * (level === 2 ? 0.8 : 1);
+    const pts = [], m = 6;
+    for (let k = 0; k < m; k++) { const b = (k * TAU) / m + hash2(variant, i * 7 + k, 14) * 0.5, rr = r * (0.75 + hash2(variant, i * 7 + k, 15) * 0.35); pts.push(x + Math.cos(b) * rr, y + Math.sin(b) * rr); }
+    poly(g, pts); fs(g, lin(g, x - r, y - r, x + r, y + r, '#7cf0c4', '#1c7a66'), '#0c2e28', 1.2);
+    poly(g, [pts[0], pts[1], pts[2], pts[3], x, y]); fs(g, 'rgba(255,255,255,0.28)');
+    poly(g, [pts[6], pts[7], pts[8], pts[9], x, y]); fs(g, 'rgba(0,0,0,0.18)');
+    circ(g, x + r * 0.25, y + r * 0.2, 1.1); fs(g, '#f0975a');
+  }
+  return (SPR.ore[key] = c);
+}
+function glowSprite(name, c0, c1) {
+  if (SPR.glow[name]) return SPR.glow[name];
+  const c = mk(64, 64), g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, c0); gr.addColorStop(0.35, c1); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return (SPR.glow[name] = c);
+}
+const GLOW = {
+  get warm() { return glowSprite('warm', 'rgba(255,240,190,1)', 'rgba(255,150,50,0.55)'); },
+  get cool() { return glowSprite('cool', 'rgba(230,250,255,1)', 'rgba(80,180,255,0.5)'); },
+  get red() { return glowSprite('red', 'rgba(255,235,220,1)', 'rgba(255,90,50,0.5)'); },
+  get green() { return glowSprite('green', 'rgba(220,255,240,1)', 'rgba(80,220,170,0.5)'); },
+};
+function glow(g, spr, x, y, r, a) { g.globalAlpha = a; g.drawImage(spr, x - r, y - r, r * 2, r * 2); }
+// 가장자리가 풀어지는 단색 얼룩 (지형 질감, 그을음)
+function blobSprite(rgb) {
+  if (SPR.blob[rgb]) return SPR.blob[rgb];
+  const c = mk(96, 96), g = c.getContext('2d'), gr = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.45, `rgba(${rgb},0.62)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 96, 96);
+  return (SPR.blob[rgb] = c);
+}
+function blob(g, rgb, x, y, r, a) { g.globalAlpha = a; g.drawImage(blobSprite(rgb), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
+
+/* ---------- 버튼 아이콘 (data URL) ---------- */
+const GLYPH = {
+  attack(g) { g.lineWidth = 4; circ(g, 32, 32, 15); g.stroke(); g.beginPath(); g.moveTo(32, 8); g.lineTo(32, 22); g.moveTo(32, 42); g.lineTo(32, 56); g.moveTo(8, 32); g.lineTo(22, 32); g.moveTo(42, 32); g.lineTo(56, 32); g.stroke(); circ(g, 32, 32, 3.5); g.fill(); },
+  stop(g) { rrect(g, 17, 17, 30, 30, 4); g.fill(); },
+  hold(g) { g.beginPath(); g.moveTo(32, 10); g.lineTo(51, 17); g.lineTo(51, 32); g.quadraticCurveTo(50, 47, 32, 55); g.quadraticCurveTo(14, 47, 13, 32); g.lineTo(13, 17); g.closePath(); g.lineWidth = 4; g.stroke(); g.beginPath(); g.moveTo(32, 20); g.lineTo(32, 45); g.stroke(); },
+  build(g) { g.lineWidth = 4; g.strokeRect(13, 28, 24, 23); g.beginPath(); g.moveTo(13, 28); g.lineTo(25, 15); g.lineTo(37, 28); g.stroke(); g.beginPath(); g.moveTo(47, 12); g.lineTo(47, 30); g.moveTo(38, 21); g.lineTo(56, 21); g.stroke(); },
+  back(g) { g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(38, 16); g.lineTo(22, 32); g.lineTo(38, 48); g.stroke(); },
+  cancel(g) { g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(19, 19); g.lineTo(45, 45); g.moveTo(45, 19); g.lineTo(19, 45); g.stroke(); },
+  rally(g) { g.lineWidth = 4; g.beginPath(); g.moveTo(21, 54); g.lineTo(21, 11); g.stroke(); g.beginPath(); g.moveTo(21, 12); g.lineTo(48, 21); g.lineTo(21, 31); g.closePath(); g.fill(); },
+  weapons(g) { g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(14, 50); g.lineTo(40, 24); g.stroke(); poly(g, [50, 14, 46, 32, 32, 18]); g.fill(); g.beginPath(); g.moveTo(12, 40); g.lineTo(24, 52); g.stroke(); },
+  armor(g) { g.beginPath(); g.moveTo(32, 9); g.lineTo(52, 16); g.lineTo(52, 32); g.quadraticCurveTo(51, 48, 32, 56); g.quadraticCurveTo(13, 48, 12, 32); g.lineTo(12, 16); g.closePath(); g.fill(); g.strokeStyle = '#151c21'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(22, 34); g.lineTo(32, 24); g.lineTo(42, 34); g.moveTo(22, 44); g.lineTo(32, 34); g.lineTo(42, 44); g.stroke(); },
+  servo(g) { gear(g, 32, 32, 21, 8); g.fill(); g.fillStyle = '#151c21'; circ(g, 32, 32, 7); g.fill(); },
+  optics(g) { g.lineWidth = 4; circ(g, 28, 28, 14); g.stroke(); g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(39, 39); g.lineTo(52, 52); g.stroke(); circ(g, 28, 28, 4); g.fill(); },
+};
+function iconURL(key) {
+  if (SPR.icon[key]) return SPR.icon[key];
+  const c = mk(128, 128), g = c.getContext('2d');
+  g.scale(2, 2);
+  if (UNITS[key]) {
+    const s = unitSprite(key, P), k = 56 / (UNITS[key].r * 2 + 8);
+    g.translate(32, 33); g.rotate(-0.6); g.scale(k, k);
+    g.drawImage(s.body, -s.ext, -s.ext, s.ext * 2, s.ext * 2);
+    if (s.top) g.drawImage(s.top, -s.ext, -s.ext, s.ext * 2, s.ext * 2);
+  } else if (BUILDINGS[key]) {
+    g.drawImage(bldSprite(key, P), 5, 5, 54, 54);
+    if (key === 'turret') { g.translate(32, 32); g.rotate(-0.7); g.scale(0.84, 0.84); g.drawImage(turretTop(P), -32, -32, 64, 64); }
+  } else if (key === 'ore') {
+    g.drawImage(oreSprite(1, 0), 4, 4, 56, 56);
+  } else if (GLYPH[key]) {
+    g.fillStyle = g.strokeStyle = '#ffb37a'; GLYPH[key](g);
+  }
+  return (SPR.icon[key] = c.toDataURL());
+}
+
+/* ---------- 지형 청크 ---------- */
+const CHUNK = 16, CHUNK_PX = CHUNK * TILE;
+const chunks = new Map();
+function blobPath(g, type, grow, rd, dx, dy, x0, y0, x1, y1) {
+  const T = G.tiles;
+  const is = (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? false : T[y * MAP_W + x] === type);
+  g.beginPath();
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (!is(x, y)) continue;
+    const L = is(x - 1, y), R = is(x + 1, y), U = is(x, y - 1), D = is(x, y + 1);
+    const ax = x * TILE - (L ? 1 : grow) + dx, ay = y * TILE - (U ? 1 : grow) + dy;
+    const bx = (x + 1) * TILE + (R ? 1 : grow) + dx, by = (y + 1) * TILE + (D ? 1 : grow) + dy;
+    const rTL = !L && !U ? rd : 0, rTR = !R && !U ? rd : 0, rBR = !R && !D ? rd : 0, rBL = !L && !D ? rd : 0;
+    g.moveTo(ax + rTL, ay);
+    g.lineTo(bx - rTR, ay); if (rTR) g.arcTo(bx, ay, bx, ay + rTR, rTR);
+    g.lineTo(bx, by - rBR); if (rBR) g.arcTo(bx, by, bx - rBR, by, rBR);
+    g.lineTo(ax + rBL, by); if (rBL) g.arcTo(ax, by, ax, by - rBL, rBL);
+    g.lineTo(ax, ay + rTL); if (rTL) g.arcTo(ax, ay, ax + rTL, ay, rTL);
+    g.closePath();
+  }
+}
+function renderChunk(cx, cy) {
+  const c = mk(CHUNK_PX, CHUNK_PX), g = c.getContext('2d');
+  const ox = cx * CHUNK_PX, oy = cy * CHUNK_PX;
+  g.translate(-ox, -oy);
+  const x0 = cx * CHUNK - 3, y0 = cy * CHUNK - 3, x1 = (cx + 1) * CHUNK + 3, y1 = (cy + 1) * CHUNK + 3;
+  const tile = (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? T_CLIFF : G.tiles[y * MAP_W + x]);
+
+  // 바닥
+  g.fillStyle = '#615b52'; g.fillRect(ox, oy, CHUNK_PX, CHUNK_PX);
+  for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) {
+    const h = hash2(x, y, 1);
+    if (h < 0.5) blob(g, h < 0.25 ? '146,134,116' : '36,32,28', (x + hash2(x, y, 2)) * TILE, (y + hash2(x, y, 3)) * TILE, 46 + hash2(x, y, 4) * 90, 0.2 + hash2(x, y, 5) * 0.16);
+  }
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (tile(x, y) !== T_GROUND) continue;
+    for (let k = 0; k < 4; k++) {
+      const px = (x + hash2(x, y, 20 + k)) * TILE, py = (y + hash2(x, y, 30 + k)) * TILE;
+      g.fillStyle = hash2(x, y, 40 + k) < 0.5 ? 'rgba(255,244,225,0.09)' : 'rgba(0,0,0,0.13)';
+      g.fillRect(px, py, 1.5 + hash2(x, y, 50 + k) * 2, 1.5);
+    }
+    const h = hash2(x, y, 5), px = (x + 0.2 + hash2(x, y, 6) * 0.6) * TILE, py = (y + 0.2 + hash2(x, y, 7) * 0.6) * TILE;
+    if (h < 0.035) {                         // 크레이터
+      const r = 5 + hash2(x, y, 8) * 7;
+      circ(g, px, py, r); g.fillStyle = 'rgba(0,0,0,0.13)'; g.fill();
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(px, py, r, Math.PI * 0.1, Math.PI * 0.95); g.strokeStyle = 'rgba(255,240,215,0.16)'; g.stroke();
+      g.beginPath(); g.arc(px, py, r, Math.PI * 1.1, Math.PI * 1.95); g.strokeStyle = 'rgba(0,0,0,0.3)'; g.stroke();
+    } else if (h < 0.1) {                    // 자갈
+      for (let k = 0; k < 3; k++) {
+        const qx = px + (hash2(x, y, 60 + k) - 0.5) * 16, qy = py + (hash2(x, y, 70 + k) - 0.5) * 12, r = 1.4 + hash2(x, y, 80 + k) * 2.2;
+        ell(g, qx + 1, qy + 1.2, r, r * 0.8); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fill();
+        ell(g, qx, qy, r, r * 0.8); g.fillStyle = '#766f65'; g.fill();
+      }
+    } else if (h < 0.13) {                   // 균열
+      g.beginPath(); g.moveTo(px, py);
+      let qx = px, qy = py, a = hash2(x, y, 9) * TAU;
+      for (let k = 0; k < 4; k++) { a += (hash2(x, y, 90 + k) - 0.5) * 1.4; qx += Math.cos(a) * 7; qy += Math.sin(a) * 7; g.lineTo(qx, qy); }
+      g.strokeStyle = 'rgba(0,0,0,0.24)'; g.lineWidth = 1.1; g.stroke();
+    }
+  }
+
+  // 분출구
+  for (const v of G.vents) {
+    if (v.x < ox - 48 || v.y < oy - 48 || v.x > ox + CHUNK_PX + 48 || v.y > oy + CHUNK_PX + 48) continue;
+    circ(g, v.x, v.y, 29); g.fillStyle = rad(g, v.x, v.y, 4, v.x, v.y, 29, 'rgba(20,14,10,0.85)', 'rgba(20,14,10,0)'); g.fill();
+    for (let k = 0; k < 7; k++) {
+      const a = (k * TAU) / 7 + hash2(v.tx, v.ty, k) * 0.6, len = 15 + hash2(v.tx, v.ty, k + 10) * 12;
+      g.beginPath(); g.moveTo(v.x + Math.cos(a) * 5, v.y + Math.sin(a) * 5);
+      g.lineTo(v.x + Math.cos(a + 0.2) * len * 0.6, v.y + Math.sin(a + 0.2) * len * 0.6); g.lineTo(v.x + Math.cos(a) * len, v.y + Math.sin(a) * len);
+      g.strokeStyle = '#1a120c'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = 'rgba(255,150,60,0.75)'; g.lineWidth = 1.1; g.stroke();
+    }
+    circ(g, v.x, v.y, 8); g.fillStyle = rad(g, v.x, v.y, 1, v.x, v.y, 8, '#ffd27a', '#b84a12'); g.fill();
+    for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6 + 0.4, r = 2.5 + hash2(v.tx, v.ty, k + 20) * 2.5;
+      ell(g, v.x + Math.cos(a) * 24, v.y + Math.sin(a) * 24, r, r * 0.8); g.fillStyle = '#3a342e'; g.fill();
+    }
+  }
+
+  // 호수
+  blobPath(g, T_LAKE, 4, 13, 0, 0, x0, y0, x1, y1); g.fillStyle = '#403c36'; g.fill();
+  blobPath(g, T_LAKE, 0, 10, 0, 0, x0, y0, x1, y1); g.fillStyle = '#0c252b'; g.fill();
+  g.save(); g.clip();
+  blobPath(g, T_LAKE, 0, 10, 0, 4, x0, y0, x1, y1); g.fillStyle = '#16454d'; g.fill();
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (tile(x, y) !== T_LAKE) continue;
+    if (hash2(x, y, 100) < 0.5) {
+      const px = (x + hash2(x, y, 101)) * TILE, py = (y + hash2(x, y, 102)) * TILE, w = 8 + hash2(x, y, 103) * 16;
+      g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + w / 2, py - 2.5, px + w, py);
+      g.strokeStyle = 'rgba(140,225,225,0.16)'; g.lineWidth = 1.3; g.stroke();
+    }
+    if (hash2(x, y, 104) < 0.35) blob(g, hash2(x, y, 105) < 0.5 ? '52,140,146' : '6,24,30', (x + 0.5) * TILE, (y + 0.5) * TILE, 30 + hash2(x, y, 106) * 26, 0.3);
+  }
+  g.restore();
+
+  // 절벽
+  blobPath(g, T_CLIFF, 0, 10, 8, 11, x0, y0, x1, y1); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fill();
+  blobPath(g, T_CLIFF, 0, 10, 0, 0, x0, y0, x1, y1); g.fillStyle = '#151618'; g.fill();
+  blobPath(g, T_CLIFF, 0, 10, 0, -7, x0, y0, x1, y1); g.fillStyle = '#8d877b'; g.fill();
+  blobPath(g, T_CLIFF, 0, 10, 1.8, -5.2, x0, y0, x1, y1); g.fillStyle = '#34363b'; g.fill();
+  g.save(); g.clip();
+  for (let y = y0 - 1; y < y1 + 1; y++) for (let x = x0 - 1; x < x1 + 1; x++) {
+    if (tile(x, y) !== T_CLIFF) continue;
+    const h = hash2(x, y, 110);
+    blob(g, h < 0.5 ? '92,96,104' : '12,13,15', (x + hash2(x, y, 111)) * TILE, (y + hash2(x, y, 112)) * TILE, 28 + hash2(x, y, 113) * 40, 0.3);
+    if (h > 0.72) {
+      const px = (x + 0.15) * TILE, py = (y + hash2(x, y, 114)) * TILE;
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px + 9, py - 3); g.lineTo(px + 20, py + 1);
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); g.moveTo(px, py + 1.4); g.lineTo(px + 9, py - 1.6); g.lineTo(px + 20, py + 2.4);
+      g.strokeStyle = 'rgba(255,240,220,0.07)'; g.stroke();
+    }
+  }
+  g.restore();
+  return c;
+}
+function getChunk(cx, cy) {
+  const k = cy * 64 + cx;
+  let c = chunks.get(k);
+  if (!c) { c = renderChunk(cx, cy); chunks.set(k, c); }
+  return c;
+}
+
+/* ---------- 안개 / 미니맵 텍스처 ---------- */
+const fogCv = mk(MAP_W, MAP_H), fogCtx = fogCv.getContext('2d');
+const fogImg = fogCtx.createImageData(MAP_W, MAP_H);
+const fogA = new Float32Array(NCELL);
+for (let i = 0; i < NCELL; i++) { fogImg.data[i * 4] = 6; fogImg.data[i * 4 + 1] = 8; fogImg.data[i * 4 + 2] = 10; }
+function updateFogTex(dt, snap) {
+  const d = fogImg.data, vis = G.vis, exp = G.exp, k = snap ? 1 : Math.min(1, dt * 7);
+  for (let i = 0; i < NCELL; i++) {
+    const t = vis[i] ? 0 : exp[i] ? 0.5 : 1;
+    const a = (fogA[i] += (t - fogA[i]) * k);
+    d[i * 4 + 3] = a * 255;
+  }
+  fogCtx.putImageData(fogImg, 0, 0);
+}
+const miniCv = document.getElementById('mini');
+const miniCtx = miniCv.getContext('2d');
+const miniTerrain = mk(MAP_W, MAP_H);
+function resetView() {
+  chunks.clear();
+  const g = miniTerrain.getContext('2d'), im = g.createImageData(MAP_W, MAP_H);
+  for (let i = 0; i < NCELL; i++) {
+    const t = G.tiles[i], n = hash2(i % MAP_W, (i / MAP_W) | 0, 200) * 10 - 5;
+    const c = t === T_CLIFF ? [44, 41, 38] : t === T_LAKE ? [22, 66, 74] : [96 + n, 91 + n, 83 + n];
+    im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  if (G.fogOn) updateFogTex(0, true);
+}
+
+/* ---------- 가시성 ---------- */
+function isVisible(e) {
+  if (!G.fogOn || e.team === P) return true;
+  if (e.kind === 'bld') return e.seen;
+  if (e.kind === 'ore') return G.exp[cellIdx(e.x, e.y)] === 1;
+  return G.vis[cellIdx(e.x, e.y)] === 1;
+}
+const cellVisible = (x, y) => !G.fogOn || (x >= 0 && y >= 0 && x < WORLD_W && y < WORLD_H && G.vis[cellIdx(x, y)] === 1);
+
+/* ---------- 개체 그리기 ---------- */
+function hpColor(k) { return k > 0.6 ? '#5ad67c' : k > 0.3 ? '#f2c94c' : '#f25c4c'; }
+function drawBar(g, x, y, w, k, h) {
+  g.fillStyle = 'rgba(8,10,12,0.85)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+  g.fillStyle = hpColor(k); g.fillRect(x - w / 2, y, w * clamp(k, 0, 1), h);
+}
+function drawUnit(g, u, t) {
+  const s = unitSprite(u.type, u.team), e = s.ext;
+  const y = u.y - (u.air ? AIR_H + Math.sin(t * 2.2 + u.bob) * 2 : 0);
+  g.save(); g.translate(u.x, y); g.rotate(u.ang);
+  g.drawImage(s.body, -e, -e, e * 2, e * 2);
+  if (u.carry > 0) { g.fillStyle = '#5fe0b0'; g.strokeStyle = '#0c2e28'; g.lineWidth = 1; ngon(g, -8.5 * s.k, 0, 4.6, 5, 0.3); g.fill(); g.stroke(); }
+  if (s.top) { g.rotate(u.aim - u.ang); g.drawImage(s.top, -e, -e, e * 2, e * 2); }
+  g.restore();
+}
+function drawUnitGlow(g, u, t) {
+  const y = u.y - (u.air ? AIR_H + Math.sin(t * 2.2 + u.bob) * 2 : 0);
+  const kk = u.r / ART_R[u.type];
+  if (u.air) {
+    const c = Math.cos(u.ang), s = Math.sin(u.ang);
+    for (const o of [-3 * kk, 3 * kk]) glow(g, u.team === P ? GLOW.cool : GLOW.red, u.x - c * 13 * kk - s * o, y - s * 13 * kk + c * o, 7 + Math.sin(t * 30 + u.bob) * 1, 0.8);
+  }
+  if (u.flash > 0 && u.def.atk.kind !== 'melee') {
+    const a = u.aim, len = u.r + (u.type === 'thunder' ? 13 : 5);
+    if (u.type === 'titan') {
+      const c = Math.cos(a), s = Math.sin(a);
+      for (const o of [-13 * kk, 13 * kk]) glow(g, GLOW.warm, u.x + c * 23 * kk - s * o, y + s * 23 * kk + c * o, 12, u.flash / 0.09);
+    } else glow(g, GLOW.warm, u.x + Math.cos(a) * len, y + Math.sin(a) * len, u.type === 'thunder' ? 17 : 9, u.flash / 0.09);
+  }
+}
+function drawBuilding(g, b, t) {
+  const S = b.size * TILE, x = b.tx * TILE, y = b.ty * TILE, spr = bldSprite(b.type, b.team);
+  g.fillStyle = 'rgba(0,0,0,0.3)'; rrect(g, x + 8, y + 10, S - 5, S - 5, 10); g.fill();
+  if (!b.built) {
+    rrect(g, x + 3, y + 3, S - 6, S - 6, 9); fs(g, '#2b3037', OUT, 2);
+    g.save(); rrect(g, x + 3, y + 3, S - 6, S - 6, 9); g.clip();
+    g.strokeStyle = 'rgba(242,194,48,0.22)'; g.lineWidth = 3;
+    for (let k = -S; k < S; k += 14) { g.beginPath(); g.moveTo(x + k, y + S); g.lineTo(x + k + S, y); g.stroke(); }
+    const p = b.progress, top = y + S * (1 - p);
+    g.globalAlpha = 0.16; g.drawImage(spr, x, y, S, S); g.globalAlpha = 1;
+    g.beginPath(); g.rect(x, top, S, S * p); g.clip();
+    g.drawImage(spr, x, y, S, S);
+    g.restore();
+    if (b.working) { g.fillStyle = 'rgba(160,230,255,0.75)'; g.fillRect(x + 4, y + S * (1 - b.progress) - 1, S - 8, 2); }
+    return;
+  }
+  g.drawImage(spr, x, y, S, S);
+  const busy = b.queue.length > 0;
+  switch (b.type) {
+    case 'core': {
+      const a = t * 1.3 + b.anim;
+      g.strokeStyle = 'rgba(18,22,27,0.75)'; g.lineWidth = 2.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x + Math.cos(a) * 19, b.y + Math.sin(a) * 19); g.stroke(); g.lineCap = 'butt';
+      circ(g, b.x, b.y, 4.5); fs(g, TEAMS[b.team].color, OUT, 1.2);
+      break;
+    }
+    case 'lab': {
+      const a = t * 0.9 + b.anim, dx = x + 77, dy = y + 77;
+      g.strokeStyle = OUT; g.lineWidth = 2.4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(dx - Math.cos(a) * 8, dy - Math.sin(a) * 8); g.lineTo(dx + Math.cos(a) * 8, dy + Math.sin(a) * 8); g.stroke(); g.lineCap = 'butt';
+      circ(g, dx, dy, 2.6); fs(g, TEAMS[b.team].color, OUT, 1);
+      break;
+    }
+    case 'turret': {
+      g.save(); g.translate(b.x, b.y); g.rotate(b.aim); g.drawImage(turretTop(b.team), -32, -32, 64, 64); g.restore();
+      break;
+    }
+    case 'assembly': {
+      circ(g, x + 17, y + 80, 2.2); g.fillStyle = busy && Math.sin(t * 8) > 0 ? '#ffd24a' : '#5d6570'; g.fill();
+      break;
+    }
+    case 'foundry': {
+      if (busy && Math.random() < 0.09) addFx('smoke', x + 26 + (Math.random() - 0.5) * 6, y + 24);
+      break;
+    }
+  }
+}
+function drawBuildingGlow(g, b, t) {
+  if (!b.built) return;
+  const x = b.tx * TILE, y = b.ty * TILE, tm = b.team === P ? GLOW.cool : GLOW.red;
+  switch (b.type) {
+    case 'core':
+      [[23, 23], [105, 23], [23, 105], [105, 105]].forEach(([px, py], i) => glow(g, tm, x + px, y + py, 9, 0.35 + 0.35 * Math.max(0, Math.sin(t * 3 + i * 1.6))));
+      break;
+    case 'reactor': glow(g, GLOW.warm, b.x, b.y, 17 + Math.sin(t * 4 + b.anim) * 2.5, 0.85); break;
+    case 'skydock':
+      [[13, 13], [83, 13], [13, 83], [83, 83]].forEach(([px, py], i) => glow(g, tm, x + px, y + py, 8, Math.sin(t * 4 + i * 1.57) > 0.3 ? 0.9 : 0.15));
+      break;
+    case 'lab': glow(g, GLOW.green, x + 43, y + 53, 30, 0.18 + 0.1 * Math.sin(t * 2 + b.anim)); break;
+    case 'habitat': glow(g, GLOW.warm, b.x + 6, b.y, 26, 0.12); break;
+    case 'turret':
+      if (b.flash > 0) glow(g, GLOW.warm, b.x + Math.cos(b.aim) * 28, b.y + Math.sin(b.aim) * 28, 10, b.flash / 0.09);
+      break;
+  }
+  const k = b.hp / b.maxHp;
+  if (k < 0.55 && Math.random() < (0.6 - k) * 0.35) {
+    const px = b.x + (hash2(b.id, 1, 300) - 0.5) * b.size * TILE * 0.6, py = b.y + (hash2(b.id, 2, 300) - 0.5) * b.size * TILE * 0.6;
+    addFx(Math.random() < 0.5 ? 'fire' : 'smoke', px + (Math.random() - 0.5) * 8, py);
+  }
+}
+function drawProj(g, p) {
+  const k = clamp(hyp(p.tx - p.x, p.ty - p.y) / p.d0, 0, 1);
+  const h = lerp(p.h1, p.h0, k) + (p.kind === 'shell' ? Math.sin(Math.PI * (1 - k)) * 46 : 0);
+  const x = p.x, y = p.y - h, c = Math.cos(p.ang), s = Math.sin(p.ang);
+  const warm = p.team === P ? GLOW.cool : GLOW.warm;
+  if (p.kind === 'bullet') {
+    g.globalAlpha = 1; g.strokeStyle = p.team === P ? '#d6f0ff' : '#ffe2b0'; g.lineWidth = 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - c * 10, y - s * 10); g.lineTo(x, y); g.stroke(); g.lineCap = 'butt';
+  } else if (p.kind === 'cannon') {
+    g.globalAlpha = 1; g.strokeStyle = '#fff3c8'; g.lineWidth = 3.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - c * 14, y - s * 14); g.lineTo(x, y); g.stroke(); g.lineCap = 'butt';
+    glow(g, warm, x, y, 10, 0.9);
+  } else if (p.kind === 'missile') {
+    glow(g, GLOW.warm, x - c * 6, y - s * 6, 7, 0.95);
+  } else {
+    glow(g, GLOW.warm, x, y, 7 + Math.sin(Math.PI * (1 - k)) * 5, 0.9);
+  }
+  g.globalAlpha = 1;
+}
+function drawProjSolid(g, p) {
+  if (p.kind !== 'missile' && p.kind !== 'shell') return;
+  const k = clamp(hyp(p.tx - p.x, p.ty - p.y) / p.d0, 0, 1);
+  const arc = p.kind === 'shell' ? Math.sin(Math.PI * (1 - k)) * 46 : 0;
+  const y = p.y - lerp(p.h1, p.h0, k) - arc;
+  if (p.kind === 'shell') { g.fillStyle = 'rgba(0,0,0,0.3)'; ell(g, p.x, p.y, 4, 2.6); g.fill(); circ(g, p.x, y, 2.6 + arc * 0.03); fs(g, '#2a2d33', '#0c0e11', 1); return; }
+  g.save(); g.translate(p.x, y); g.rotate(p.ang); rrect(g, -5, -1.6, 9, 3.2, 1.4); fs(g, '#e6ebf0', OUT, 0.8); g.restore();
+}
+
+/* ---------- 이펙트 ---------- */
+function drawFxSolid(g, f) {
+  const k = f.t / f.life;
+  switch (f.kind) {
+    case 'puff': circ(g, f.x, f.y - k * 5, 2 + k * 5); g.fillStyle = `rgba(190,195,200,${0.4 * (1 - k)})`; g.fill(); break;
+    case 'smoke': circ(g, f.x + Math.sin(f.seed + k * 3) * 4, f.y - k * 26, 4 + k * 12); g.fillStyle = `rgba(48,48,52,${0.42 * (1 - k)})`; g.fill(); break;
+    case 'die': case 'bdie': {
+      const n = f.kind === 'die' ? 6 : 12, sp = f.s * (f.kind === 'die' ? 2.6 : 1.9);
+      g.fillStyle = `rgba(26,28,32,${1 - k * k})`;
+      for (let i = 0; i < n; i++) {
+        const a = hash2(f.seed, i, 400) * TAU, d = (0.35 + hash2(f.seed, i, 401) * 0.65) * sp * (1 - (1 - k) * (1 - k));
+        const px = f.x + Math.cos(a) * d, py = f.y + Math.sin(a) * d - Math.sin(k * Math.PI) * 10, sz = 1.6 + hash2(f.seed, i, 402) * 2.6;
+        g.fillRect(px - sz / 2, py - sz / 2, sz, sz);
+      }
+      if (k > 0.25) { circ(g, f.x, f.y - k * 14, f.s * (0.5 + k * 0.7)); g.fillStyle = `rgba(40,40,44,${0.45 * (1 - k)})`; g.fill(); }
+      break;
+    }
+    case 'txt':
+      g.font = '600 12px "IBM Plex Sans KR", sans-serif'; g.textAlign = 'center';
+      g.fillStyle = `rgba(8,10,12,${0.7 * (1 - k)})`; g.fillText(f.text, f.x + 1, f.y - k * 18 + 1);
+      g.fillStyle = `rgba(110,235,185,${1 - k})`; g.fillText(f.text, f.x, f.y - k * 18);
+      break;
+  }
+}
+function drawFxGlow(g, f) {
+  const k = f.t / f.life;
+  switch (f.kind) {
+    case 'hit': glow(g, GLOW.warm, f.x, f.y, 5 + k * 4, 1 - k); break;
+    case 'spark': glow(g, GLOW.warm, f.x, f.y, 7 + k * 5, 1 - k); break;
+    case 'weld': glow(g, GLOW.cool, f.x, f.y, 6 + k * 4, 1 - k); break;
+    case 'mine': glow(g, GLOW.green, f.x, f.y - k * 4, 4 + k * 3, 0.9 * (1 - k)); break;
+    case 'fire': glow(g, GLOW.warm, f.x, f.y - k * 12, 9 * (1 - k * 0.5), 0.8 * (1 - k)); break;
+    case 'pop': {
+      const s = f.s || 12;
+      glow(g, GLOW.warm, f.x, f.y, s * (0.7 + k * 1.2), 1 - k);
+      g.globalAlpha = (1 - k) * 0.7; circ(g, f.x, f.y, s * (0.4 + k * 1.3)); g.strokeStyle = '#ffd9a0'; g.lineWidth = 1.5; g.stroke();
+      break;
+    }
+    case 'boom': case 'die': case 'bdie': {
+      const s = f.kind === 'boom' ? f.s : f.kind === 'die' ? f.s * 1.5 : f.s * 1.25;
+      if (f.kind === 'bdie') {
+        for (let i = 0; i < 5; i++) {
+          const kk = clamp((k - i * 0.1) / 0.5, 0, 1); if (kk <= 0 || kk >= 1) continue;
+          const px = f.x + (hash2(f.seed, i, 410) - 0.5) * f.s * 1.5, py = f.y + (hash2(f.seed, i, 411) - 0.5) * f.s * 1.5;
+          glow(g, GLOW.warm, px, py, f.s * (0.5 + kk * 0.9), 1 - kk);
+        }
+      }
+      const kf = Math.min(1, k * 2.2);
+      glow(g, GLOW.warm, f.x, f.y, s * (0.6 + kf * 1.3), (1 - kf) * 1);
+      glow(g, GLOW.warm, f.x, f.y, s * (0.5 + k * 0.9), (1 - k) * 0.8);
+      g.globalAlpha = (1 - k) * 0.6; circ(g, f.x, f.y, s * (0.5 + k * 1.2)); g.strokeStyle = '#ffe0b0'; g.lineWidth = 2; g.stroke();
+      break;
+    }
+  }
+}
+
+/* ---------- 메인 렌더 ---------- */
+function render(dt) {
+  const g = ctx, z = cam.z, t = performance.now() / 1000;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = '#06080a'; g.fillRect(0, 0, VW, VH);
+  const shx = G.shake > 0 ? (Math.random() - 0.5) * G.shake : 0, shy = G.shake > 0 ? (Math.random() - 0.5) * G.shake : 0;
+  const k = DPR * z;
+  g.setTransform(k, 0, 0, k, Math.round((-cam.x * z + shx) * DPR), Math.round((-cam.y * z + shy) * DPR));
+  const vx0 = cam.x - 40, vy0 = cam.y - 60, vx1 = cam.x + VW / z + 40, vy1 = cam.y + VH / z + 40;
+  const inView = (e, m) => e.x > vx0 - m && e.x < vx1 + m && e.y > vy0 - m && e.y < vy1 + m;
+
+  // 지형
+  g.imageSmoothingEnabled = true;
+  const c0x = Math.max(0, Math.floor(cam.x / CHUNK_PX)), c1x = Math.min(MAP_W / CHUNK - 1, Math.floor((cam.x + VW / z) / CHUNK_PX));
+  const c0y = Math.max(0, Math.floor(cam.y / CHUNK_PX)), c1y = Math.min(MAP_H / CHUNK - 1, Math.floor((cam.y + VH / z) / CHUNK_PX));
+  for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) g.drawImage(getChunk(cx, cy), cx * CHUNK_PX, cy * CHUNK_PX, CHUNK_PX + 0.6, CHUNK_PX + 0.6);
+
+  // 그을음
+  for (const d of G.decals) {
+    if (!inView(d, 80)) continue;
+    blob(g, '16,13,11', d.x, d.y, d.r * 1.7, Math.min(1, (50 - (G.time - d.t)) / 12) * 0.5);
+  }
+  g.globalAlpha = 1;
+
+  // 분출구 숨결
+  g.globalCompositeOperation = 'lighter';
+  for (const v of G.vents) if (!v.reactor && inView(v, 60)) glow(g, GLOW.warm, v.x, v.y, 20 + Math.sin(t * 2.4 + v.tx) * 4, 0.5);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+
+  // 광맥
+  for (const o of G.ores) {
+    if (!inView(o, 40) || !isVisible(o)) continue;
+    const lvl = o.amount > o.max * 0.6 ? 0 : o.amount > o.max * 0.25 ? 1 : 2;
+    g.drawImage(oreSprite(o.id % 5, lvl), o.x - 22, o.y - 22, 44, 44);
+  }
+
+  const sel = UI.selSet;
+  // 예약된 건설 청사진
+  if (!G.demo) for (const u of G.units) {
+    if (u.team !== P || !u.def.worker) continue;
+    const draw = (o) => {
+      if (o.type !== 'build' || o.placed) return;
+      const S = BUILDINGS[o.btype].size * TILE;
+      g.globalAlpha = 0.32; g.drawImage(bldSprite(o.btype, P), o.tx * TILE, o.ty * TILE, S, S); g.globalAlpha = 1;
+      g.setLineDash([6, 5]); g.strokeStyle = 'rgba(120,200,255,0.8)'; g.lineWidth = 1.5; g.strokeRect(o.tx * TILE + 2, o.ty * TILE + 2, S - 4, S - 4); g.setLineDash([]);
+    };
+    draw(u.order); for (const q of u.queue) draw(q);
+  }
+
+  // 선택 표시 (바닥)
+  for (const e of UI.sel) {
+    if (e.dead || !inView(e, 120)) continue;
+    const col = e.team === P ? '#7dffb4' : e.team === E ? '#ff7a66' : '#ffe27a';
+    g.strokeStyle = col; g.lineWidth = 1.6;
+    if (e.kind === 'unit') {
+      if (e.air) { g.globalAlpha = 0.5; ell(g, e.x, e.y, e.r * 0.8, e.r * 0.55); g.stroke(); g.globalAlpha = 1; ell(g, e.x, e.y - AIR_H, e.r + 5, (e.r + 5) * 0.86); g.stroke(); }
+      else { ell(g, e.x, e.y + 1, e.r + 4.5, (e.r + 4.5) * 0.86); g.stroke(); }
+    } else {
+      const S = e.size * TILE, x = e.x - S / 2, y = e.y - S / 2, L = Math.min(14, S / 3);
+      g.lineWidth = 2; g.beginPath();
+      g.moveTo(x, y + L); g.lineTo(x, y); g.lineTo(x + L, y); g.moveTo(x + S - L, y); g.lineTo(x + S, y); g.lineTo(x + S, y + L);
+      g.moveTo(x + S, y + S - L); g.lineTo(x + S, y + S); g.lineTo(x + S - L, y + S); g.moveTo(x + L, y + S); g.lineTo(x, y + S); g.lineTo(x, y + S - L);
+      g.stroke();
+      if (e.kind === 'bld' && e.def.atk && e.team === P) { g.globalAlpha = 0.25; g.setLineDash([8, 8]); circ(g, e.x, e.y, atkRange(e)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    }
+  }
+
+  // 건물
+  const blds = [];
+  for (const b of G.blds) if (!b.dead && inView(b, 110) && isVisible(b)) blds.push(b);
+  for (const b of blds) drawBuilding(g, b, t);
+
+  // 지상 유닛
+  const ground = [], air = [];
+  for (const u of G.units) if (!u.dead && inView(u, 50) && isVisible(u)) (u.air ? air : ground).push(u);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  for (const u of ground) { ell(g, u.x + 2, u.y + 3.5, u.r * 0.95, u.r * 0.72); g.fill(); }
+  for (const u of air) { ell(g, u.x + 2, u.y + 4, u.r * 0.85, u.r * 0.5); g.fill(); }
+  for (const u of ground) drawUnit(g, u, t);
+
+  // 실체가 있는 탄과 연기
+  for (const p of G.projs) if (inView(p, 60) && cellVisible(p.x, p.y)) drawProjSolid(g, p);
+  for (const f of G.fx) if (inView(f, 80) && cellVisible(f.x, f.y)) drawFxSolid(g, f);
+
+  // 빛
+  g.globalCompositeOperation = 'lighter';
+  for (const b of blds) drawBuildingGlow(g, b, t);
+  for (const u of ground) drawUnitGlow(g, u, t);
+  for (const p of G.projs) if (inView(p, 60) && cellVisible(p.x, p.y)) drawProj(g, p);
+  for (const f of G.fx) if (inView(f, 80) && cellVisible(f.x, f.y)) drawFxGlow(g, f);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+
+  // 공중 유닛
+  for (const u of air) drawUnit(g, u, t);
+  g.globalCompositeOperation = 'lighter';
+  for (const u of air) drawUnitGlow(g, u, t);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+
+  // 체력 막대
+  for (const u of ground.concat(air)) {
+    if (u.hp >= u.maxHp && !sel.has(u)) continue;
+    drawBar(g, u.x, u.y - u.r - 8 - (u.air ? AIR_H : 0), Math.max(18, u.r * 2.1), u.hp / u.maxHp, 3);
+  }
+  for (const b of blds) {
+    const S = b.size * TILE;
+    if (!b.built) { drawBar(g, b.x, b.y - S / 2 - 9, S * 0.7, b.hp / b.maxHp, 3); g.fillStyle = 'rgba(8,10,12,0.85)'; g.fillRect(b.x - S * 0.35 - 1, b.y - S / 2 - 4, S * 0.7 + 2, 4); g.fillStyle = '#7fd4ff'; g.fillRect(b.x - S * 0.35, b.y - S / 2 - 3, S * 0.7 * b.progress, 2); }
+    else if (b.hp < b.maxHp || sel.has(b)) drawBar(g, b.x, b.y - S / 2 - 8, S * 0.7, b.hp / b.maxHp, 4);
+    if (b.built && b.queue.length && b.team === P && !G.demo) {
+      const it = b.queue[0];
+      g.fillStyle = 'rgba(8,10,12,0.85)'; g.fillRect(b.x - S * 0.35 - 1, b.y + S / 2 + 3, S * 0.7 + 2, 5);
+      g.fillStyle = '#ffb37a'; g.fillRect(b.x - S * 0.35, b.y + S / 2 + 4, S * 0.7 * (it.t / it.total), 3);
+    }
+  }
+
+  // 안개
+  if (G.fogOn) {
+    updateFogTex(dt, false);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(fogCv, 0, 0, WORLD_W, WORLD_H);
+  }
+
+  // 집결지
+  for (const e of UI.sel) {
+    if (e.kind !== 'bld' || e.team !== P || !e.rally) continue;
+    const r = e.rally;
+    g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,179,122,0.75)'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(r.x, r.y); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#ffb37a'; g.lineWidth = 2; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x, r.y - 16); g.stroke();
+    poly(g, [r.x, r.y - 16, r.x + 10, r.y - 12, r.x, r.y - 8]); g.fillStyle = '#ffb37a'; g.fill();
+  }
+
+  // 명령 표식
+  for (const m of UI.marks) {
+    const q = m.t / 0.45, col = m.kind === 'atk' ? '255,110,90' : m.kind === 'work' ? '255,215,100' : '125,255,180';
+    g.strokeStyle = `rgba(${col},${1 - q})`; g.lineWidth = 2;
+    ell(g, m.x, m.y, 5 + (1 - q) * 16, (5 + (1 - q) * 16) * 0.8); g.stroke();
+  }
+
+  // 건설 배치 미리보기
+  const md = UI.mode;
+  if (md && md.type === 'place' && UI.mouse.inside) {
+    const pl = placeAt(UI.mouse.wx, UI.mouse.wy, md.btype), d = BUILDINGS[md.btype], S = d.size * TILE, x = pl.tx * TILE, y = pl.ty * TILE;
+    g.globalAlpha = 0.6; g.drawImage(bldSprite(md.btype, P), x, y, S, S); g.globalAlpha = 1;
+    for (let cy = 0; cy < d.size; cy++) for (let cx = 0; cx < d.size; cx++) {
+      const X = pl.tx + cx, Y = pl.ty + cy, i = Y * MAP_W + X;
+      const ok = inMap(X, Y) && !G.block[i] && G.exp[i] && (d.onVent ? pl.ok : G.ventAt[i] < 0);
+      g.fillStyle = ok ? 'rgba(90,230,150,0.3)' : 'rgba(255,80,60,0.42)';
+      g.fillRect(X * TILE + 1, Y * TILE + 1, TILE - 2, TILE - 2);
+    }
+    g.strokeStyle = pl.ok ? '#7dffb4' : '#ff6a55'; g.lineWidth = 2; g.strokeRect(x, y, S, S);
+    if (d.atk) { g.globalAlpha = 0.35; g.setLineDash([8, 8]); circ(g, x + S / 2, y + S / 2, d.atk.range); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    if (d.onVent && !pl.ok) for (const v of G.vents) if (!v.reactor && inView(v, 40)) { g.strokeStyle = 'rgba(255,210,74,0.9)'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(v.tx * TILE, v.ty * TILE, 64, 64); g.setLineDash([]); }
+  }
+
+  // 드래그 선택 상자 (화면 좌표)
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const dr = UI.drag;
+  if (dr && dr.moved) {
+    const x = Math.min(dr.x0, dr.x1), y = Math.min(dr.y0, dr.y1), w = Math.abs(dr.x1 - dr.x0), h = Math.abs(dr.y1 - dr.y0);
+    g.fillStyle = 'rgba(125,255,180,0.08)'; g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(125,255,180,0.9)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w, h);
+  }
+}
+
+/* ---------- 미니맵 ---------- */
+let miniSize = 0;
+function renderMini() {
+  const css = miniCv.clientWidth || 200;
+  if (miniSize !== css) { miniSize = css; miniCv.width = miniCv.height = Math.round(css * DPR); }
+  const g = miniCtx, S = miniCv.width, k = S / WORLD_W;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(miniTerrain, 0, 0, S, S);
+  for (const o of G.ores) if (isVisible(o)) { g.fillStyle = '#58d6a6'; g.fillRect(o.x * k - 1.2 * DPR, o.y * k - 1.2 * DPR, 2.4 * DPR, 2.4 * DPR); }
+  for (const v of G.vents) if (!G.fogOn || G.exp[cellIdx(v.x, v.y)]) { g.fillStyle = '#ffb347'; g.fillRect(v.x * k - 1.5 * DPR, v.y * k - 1.5 * DPR, 3 * DPR, 3 * DPR); }
+  if (G.fogOn) g.drawImage(fogCv, 0, 0, S, S);
+  for (const b of G.blds) {
+    if (b.dead || !isVisible(b)) continue;
+    const w = Math.max(3 * DPR, b.size * TILE * k);
+    g.fillStyle = b.team === P ? '#5fc0ff' : '#ff5b3c'; g.fillRect(b.x * k - w / 2, b.y * k - w / 2, w, w);
+  }
+  for (const u of G.units) {
+    if (u.dead || !isVisible(u)) continue;
+    const w = (u.r > 12 ? 3 : 2.2) * DPR;
+    g.fillStyle = UI.selSet.has(u) ? '#ffffff' : u.team === P ? '#8fd4ff' : '#ff8a70'; g.fillRect(u.x * k - w / 2, u.y * k - w / 2, w, w);
+  }
+  for (const p of UI.pings) {
+    const q = (p.t % 0.9) / 0.9;
+    g.strokeStyle = `rgba(${p.kind === 'bad' ? '255,90,60' : '255,210,74'},${1 - q})`; g.lineWidth = 2 * DPR;
+    circ(g, p.x * k, p.y * k, (3 + q * 13) * DPR); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = Math.max(1, DPR);
+  g.strokeRect(cam.x * k + 0.5, cam.y * k + 0.5, (VW / cam.z) * k, (VH / cam.z) * k);
+}
+</script>
+<script>
+/* ---- js/audio.js ---- */
+'use strict';
+/* ============ audio.js — Web Audio로 합성하는 효과음 (외부 파일 없음) ============ */
+
+const SND = { ctx: null, on: true, master: null, noise: null, last: {} };
+
+function sndInit() {
+  if (SND.ctx) { if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {}); return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = (SND.ctx = new AC());
+    SND.master = c.createGain(); SND.master.gain.value = 0.5;
+    const comp = c.createDynamicsCompressor();
+    SND.master.connect(comp); comp.connect(c.destination);
+    const n = c.sampleRate, buf = c.createBuffer(1, n, n), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    SND.noise = buf;
+  } catch (e) { SND.ctx = null; }
+}
+function tone(type, f0, f1, dur, vol, delay) {
+  const c = SND.ctx, t = c.currentTime + (delay || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(SND.master); o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur, vol, type, f0, f1, delay) {
+  const c = SND.ctx, t = c.currentTime + (delay || 0);
+  const s = c.createBufferSource(); s.buffer = SND.noise; s.loop = true;
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(SND.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.03);
+}
+// [최소 간격(초), 재생 함수(v = 음량 배율)]
+const SFX = {
+  shot:    [0.05, (v) => { noise(0.06, 0.16 * v, 'bandpass', 2200, 900); tone('square', 820, 260, 0.05, 0.05 * v); }],
+  melee:   [0.07, (v) => { noise(0.05, 0.12 * v, 'highpass', 1800, 1800); tone('square', 210, 95, 0.07, 0.07 * v); }],
+  missile: [0.09, (v) => { noise(0.28, 0.1 * v, 'bandpass', 500, 2400); }],
+  cannon:  [0.08, (v) => { noise(0.14, 0.22 * v, 'lowpass', 1400, 300); tone('sine', 170, 55, 0.16, 0.22 * v); }],
+  shell:   [0.1,  (v) => { noise(0.2, 0.2 * v, 'lowpass', 900, 200); tone('sine', 120, 45, 0.22, 0.28 * v); }],
+  pop:     [0.06, (v) => { noise(0.18, 0.2 * v, 'lowpass', 1500, 250); }],
+  boom:    [0.08, (v) => { noise(0.45, 0.34 * v, 'lowpass', 1000, 90); tone('sine', 95, 34, 0.4, 0.3 * v); }],
+  bigboom: [0.15, (v) => { noise(0.9, 0.42 * v, 'lowpass', 900, 60); tone('sine', 80, 26, 0.8, 0.4 * v); noise(0.3, 0.2 * v, 'bandpass', 1800, 400, 0.12); }],
+  place:   [0.1,  (v) => { tone('sine', 300, 190, 0.11, 0.14 * v); noise(0.07, 0.08 * v, 'lowpass', 700, 300); }],
+  ready:   [0.2,  (v) => { tone('triangle', 740, 740, 0.07, 0.09 * v); tone('triangle', 990, 990, 0.09, 0.08 * v, 0.07); }],
+  done:    [0.3,  (v) => { tone('triangle', 520, 520, 0.09, 0.1 * v); tone('triangle', 780, 780, 0.09, 0.1 * v, 0.09); tone('triangle', 1040, 1040, 0.14, 0.09 * v, 0.18); }],
+  research:[0.3,  (v) => { [520, 660, 780, 1040].forEach((f, i) => tone('sine', f, f, 0.12, 0.09 * v, i * 0.08)); }],
+  select:  [0.04, (v) => { tone('sine', 660, 880, 0.05, 0.05 * v); }],
+  order:   [0.06, (v) => { tone('triangle', 500, 640, 0.07, 0.06 * v); }],
+  click:   [0.03, (v) => { tone('square', 440, 440, 0.03, 0.03 * v); }],
+  error:   [0.15, (v) => { tone('square', 170, 150, 0.13, 0.06 * v); }],
+  alert:   [1.0,  (v) => { [0, 0.16, 0.32].forEach((d) => tone('square', 880, 880, 0.09, 0.07 * v, d)); }],
+  win:     [1.0,  (v) => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.12 * v, i * 0.13)); }],
+  lose:    [1.0,  (v) => { [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.97, 0.4, 0.07 * v, i * 0.2)); }],
+};
+function play(name, vol) {
+  if (!SND.ctx || !SND.on || vol <= 0.02) return;
+  const d = SFX[name]; if (!d) return;
+  const now = SND.ctx.currentTime;
+  if (now - (SND.last[name] || -9) < d[0]) return;
+  SND.last[name] = now;
+  try { d[1](vol); } catch (e) { /* 오디오 실패는 무시 */ }
+}
+// 월드 좌표에서 나는 소리: 화면 밖이면 거리에 따라 줄어든다
+function sfx(name, x, y, team) {
+  if (UI.screen !== 'game' || !SND.ctx || !SND.on) return;
+  if (team !== undefined) { if (team === P) play(name, 1); return; }
+  if (G.fogOn && !G.vis[cellIdx(clamp(x, 0, WORLD_W - 1), clamp(y, 0, WORLD_H - 1))]) return;
+  const dx = Math.max(cam.x - x, 0, x - (cam.x + VW / cam.z)), dy = Math.max(cam.y - y, 0, y - (cam.y + VH / cam.z));
+  play(name, 1 - hyp(dx, dy) / 520);
+}
+function uiSfx(name) { if (UI.screen === 'game') play(name, 1); }
+</script>
+<script>
+/* ---- js/ui.js ---- */
+'use strict';
+/* ============ ui.js — 입력과 HUD ============ */
+
+const UI = {
+  screen: 'title', sel: [], selSet: new Set(), mode: null, page: 'main', drag: null, pan: null, miniDrag: false,
+  mouse: { x: 0, y: 0, wx: 0, wy: 0, inside: false, armed: false }, keys: {}, groups: {}, marks: [], pings: [],
+  cmds: new Array(12).fill(null), cmdSig: '', infoSig: '', infoRefs: null, tipSlot: -1,
+  speed: 1, paused: false, level: 'normal', lastClick: { t: 0, type: '' }, lastGroup: { n: '', t: 0 },
+  alertAt: null, alertT: {}, idleIdx: 0, guideOff: false, hudT: 0, lastNote: { text: '', t: 0 },
+};
+const $ = (id) => document.getElementById(id);
+const HOTKEYS = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyZ', 'KeyX', 'KeyC', 'KeyV'];
+const HOTLBL = 'QWERASDFZXCV';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- 선택 ---------- */
+function setSel(list) {
+  UI.sel = list; UI.selSet = new Set(list); UI.page = 'main'; UI.mode = null;
+}
+function pruneSel() {
+  if (UI.sel.some((e) => e.dead)) { UI.sel = UI.sel.filter((e) => !e.dead); UI.selSet = new Set(UI.sel); }
+}
+const ownUnits = () => UI.sel.filter((e) => e.kind === 'unit' && e.team === P && !e.dead);
+function pickAt(wx, wy) {
+  for (const u of G.units) if (!u.dead && u.air && isVisible(u) && hyp(wx - u.x, wy - (u.y - AIR_H)) <= u.r + 5) return u;
+  let best = null, bd = Infinity;
+  for (const u of G.units) {
+    if (u.dead || u.air || !isVisible(u)) continue;
+    const d = hyp(wx - u.x, wy - u.y);
+    if (d <= u.r + 5 && d < bd) { bd = d; best = u; }
+  }
+  if (best) return best;
+  if (wx < 0 || wy < 0 || wx >= WORLD_W || wy >= WORLD_H) return null;
+  const o = G.occ[cellIdx(wx, wy)];
+  return o && !o.dead && isVisible(o) ? o : null;
+}
+
+/* ---------- 알림 ---------- */
+function note(team, text, kind, x, y) {
+  if (team !== P || UI.screen !== 'game') return;
+  const now = performance.now();
+  if (UI.lastNote.text === text && now - UI.lastNote.t < 1500) return;
+  UI.lastNote = { text, t: now };
+  const box = $('msgs'), el = document.createElement('div');
+  el.className = 'msg ' + (kind || ''); el.textContent = text;
+  box.appendChild(el);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 3600);
+  setTimeout(() => el.remove(), 4100);
+  if (x !== undefined) { UI.alertAt = { x, y }; if (kind === 'bad') ping(x, y, 'bad'); }
+  if (kind === 'err') uiSfx('error');
+}
+function ping(x, y, kind) { UI.pings.push({ x, y, t: 0, kind, life: 4.5 }); if (UI.pings.length > 8) UI.pings.shift(); }
+function mark(x, y, kind) { UI.marks.push({ x, y, t: 0, kind }); }
+Hooks.note = note;
+Hooks.sfx = sfx;
+Hooks.hurt = (t) => {
+  if (t.team !== P || UI.screen !== 'game') return;
+  const key = t.kind === 'bld' ? 'b' : 'u', now = performance.now();
+  if (now - (UI.alertT[key] || 0) < 9000) return;
+  UI.alertT[key] = now;
+  const on = t.x > cam.x && t.x < cam.x + VW / cam.z && t.y > cam.y && t.y < cam.y + VH / cam.z;
+  ping(t.x, t.y, 'bad'); UI.alertAt = { x: t.x, y: t.y };
+  if (!on) { note(P, t.kind === 'bld' ? '기지가 공격받고 있습니다' : '아군 유닛이 공격받고 있습니다', 'bad'); uiSfx('alert'); }
+};
+
+/* ---------- 플레이어 명령 ---------- */
+function placeAt(wx, wy, btype) {
+  const d = BUILDINGS[btype], s = d.size;
+  let tx = Math.round(wx / TILE - s / 2), ty = Math.round(wy / TILE - s / 2);
+  if (d.onVent) {
+    let best = null, bd = 3.2 * TILE;
+    for (const v of G.vents) { const dd = hyp(v.x - wx, v.y - wy); if (dd < bd) { bd = dd; best = v; } }
+    if (best) { tx = best.tx; ty = best.ty; }
+  }
+  return { tx, ty, ok: canPlace(btype, tx, ty, P, false) };
+}
+function issueBuild(btype, wx, wy, shift) {
+  const ws = UI.sel.filter((e) => e.kind === 'unit' && e.def.worker && e.team === P && !e.dead);
+  if (!ws.length) { UI.mode = null; return; }
+  const pl = placeAt(wx, wy, btype), s = BUILDINGS[btype].size;
+  const cx = (pl.tx + s / 2) * TILE, cy = (pl.ty + s / 2) * TILE;
+  const busy = (u) => (u.order.type === 'build' || u.order.type === 'construct' ? 3000 : 0);
+  ws.sort((a, b) => hyp(a.x - cx, a.y - cy) + (shift ? 0 : busy(a)) - hyp(b.x - cx, b.y - cy) - (shift ? 0 : busy(b)));
+  const err = cmdBuild(ws[0], btype, pl.tx, pl.ty, shift);
+  if (err) { note(P, err, 'err'); return; }
+  uiSfx('place'); mark(cx, cy, 'work');
+  if (!shift) { UI.mode = null; UI.page = 'main'; }
+}
+function smartCommand(wx, wy, queued, hit) {
+  const units = ownUnits();
+  if (units.length) {
+    const workers = units.filter((u) => u.def.worker), rest = units.filter((u) => !u.def.worker);
+    if (hit && hit.team === E) { cmdAttack(units, hit, queued); mark(hit.x, hit.y, 'atk'); }
+    else if (hit && hit.kind === 'ore' && workers.length) {
+      cmdGather(workers, hit, queued); if (rest.length) cmdMove(rest, wx, wy, queued); mark(hit.x, hit.y, 'work');
+    } else if (hit && hit.kind === 'bld' && hit.team === P && (!hit.built || hit.hp < hit.maxHp) && workers.length) {
+      cmdConstruct(workers, hit, queued); if (rest.length) cmdMove(rest, wx, wy, queued); mark(hit.x, hit.y, 'work');
+    } else if (hit && hit.kind === 'bld' && hit.team === P && hit.def.dropoff && hit.built && workers.some((u) => u.carry > 0)) {
+      for (const u of workers) if (u.carry > 0) cmdReturn(u);
+      const others = units.filter((u) => !(u.def.worker && u.carry > 0));
+      if (others.length) cmdMove(others, wx, wy, queued);
+      mark(hit.x, hit.y, 'work');
+    } else { cmdMove(units, wx, wy, queued); mark(wx, wy, 'move'); }
+    uiSfx('order');
+    return;
+  }
+  const blds = UI.sel.filter((e) => e.kind === 'bld' && e.team === P && e.def.trains);
+  if (blds.length) {
+    for (const b of blds) b.rally = { x: clamp(wx, 8, WORLD_W - 8), y: clamp(wy, 8, WORLD_H - 8), ent: hit && hit.kind === 'ore' ? hit : null };
+    mark(wx, wy, 'work'); uiSfx('order');
+  }
+}
+function execMode(wx, wy, shift, hit) {
+  const m = UI.mode;
+  if (!m) return;
+  if (m.type === 'place') { issueBuild(m.btype, wx, wy, shift); return; }
+  if (m.type === 'amove') {
+    const units = ownUnits();
+    if (units.length) {
+      if (hit && hit.team === E) { cmdAttack(units, hit, shift); mark(hit.x, hit.y, 'atk'); }
+      else { cmdAMove(units, wx, wy, shift); mark(wx, wy, 'atk'); }
+      uiSfx('order');
+    }
+    if (!shift) UI.mode = null;
+    return;
+  }
+  if (m.type === 'rally') {
+    for (const b of UI.sel) if (b.kind === 'bld' && b.team === P && b.def.trains) b.rally = { x: clamp(wx, 8, WORLD_W - 8), y: clamp(wy, 8, WORLD_H - 8), ent: hit && hit.kind === 'ore' ? hit : null };
+    mark(wx, wy, 'work'); uiSfx('order'); UI.mode = null;
+  }
+}
+
+/* ---------- 명령 카드 ---------- */
+function unitStats(d) {
+  const a = d.atk;
+  let s = `체력 ${d.hp} · 방어 ${d.armor}`;
+  if (a) s += ` · 공격 ${a.dmg}${a.airMult ? ' (공중 ×' + a.airMult + ')' : ''}${a.bldMult ? ' (건물 ×' + a.bldMult + ')' : ''} · 사거리 ${a.kind === 'melee' ? '근접' : (a.range / TILE).toFixed(1)}`;
+  return s;
+}
+function getCommands() {
+  const c = new Array(12).fill(null), sel = UI.sel, T = G.teams[P];
+  if (!sel.length || sel[0].team !== P) return c;
+  const units = ownUnits();
+  if (units.length) {
+    const hasWorker = units.some((u) => u.def.worker);
+    if (UI.page === 'build' && hasWorker) {
+      BUILD_MENU.forEach((k, i) => {
+        const d = BUILDINGS[k], locked = !!(d.req && !T.have[d.req]);
+        c[i] = {
+          id: 'b_' + k, name: d.name, icon: k, desc: d.desc, cost: { ore: d.ore, en: d.en, time: d.time },
+          locked, lockWhy: locked ? `${iga(BUILDINGS[d.req].name)} 먼저 필요합니다` : '',
+          poor: T.ore < d.ore || T.en < d.en, active: UI.mode && UI.mode.type === 'place' && UI.mode.btype === k,
+          run() { UI.mode = { type: 'place', btype: k }; },
+        };
+      });
+      c[11] = { id: 'back', name: '뒤로', icon: 'back', desc: '명령 목록으로 돌아갑니다.', run() { UI.page = 'main'; UI.mode = null; } };
+      return c;
+    }
+    if (hasWorker) c[0] = { id: 'build', name: '건설', icon: 'build', desc: '지을 건물을 고릅니다. 오른쪽 클릭으로 광맥을 찍으면 채굴, 짓다 만 건물이나 부서진 건물을 찍으면 건설·수리를 돕습니다.', run() { UI.page = 'build'; } };
+    c[4] = { id: 'amove', name: '공격 이동', icon: 'attack', desc: '찍은 곳까지 가면서 만나는 적을 모두 공격합니다.', active: UI.mode && UI.mode.type === 'amove', run() { UI.mode = { type: 'amove' }; } };
+    c[5] = { id: 'stop', name: '정지', icon: 'stop', desc: '하던 일을 멈춥니다.', run() { cmdStop(units); } };
+    c[6] = { id: 'hold', name: '위치 사수', icon: 'hold', desc: '제자리에서 사거리 안의 적만 공격합니다.', run() { cmdHold(units); } };
+    return c;
+  }
+  const b = sel[0];
+  if (b.kind !== 'bld') return c;
+  if (!b.built) {
+    c[9] = { id: 'cancelb', name: '건설 취소', icon: 'cancel', desc: '건설을 취소하고 비용의 75%를 돌려받습니다.', run() { cancelConstruction(b); } };
+    return c;
+  }
+  const group = sel.filter((e) => e.kind === 'bld' && e.type === b.type && e.built && !e.dead);
+  if (b.def.trains) {
+    b.def.trains.forEach((k, i) => {
+      const d = UNITS[k], locked = !!(d.req && !T.have[d.req]);
+      c[i] = {
+        id: 't_' + k, name: d.name, icon: k, desc: d.desc, stats: unitStats(d), cost: { ore: d.ore, en: d.en, sup: d.supply, time: d.time },
+        locked, lockWhy: locked ? `${iga(BUILDINGS[d.req].name)} 먼저 필요합니다` : '',
+        poor: T.ore < d.ore || T.en < d.en || T.supplyUsed + d.supply > T.supplyCap,
+        run() {
+          const g = group.filter((x) => !x.dead).sort((x, y) => x.queue.length - y.queue.length)[0];
+          const err = g ? trainUnit(g, k) : '건물이 없습니다';
+          if (err) note(P, err, 'err'); else uiSfx('click');
+        },
+      };
+    });
+    c[8] = { id: 'rally', name: '집결지', icon: 'rally', desc: '새로 나온 유닛이 모일 곳을 정합니다. 건물을 고른 채 오른쪽 클릭해도 됩니다.', active: UI.mode && UI.mode.type === 'rally', run() { UI.mode = { type: 'rally' }; } };
+  }
+  if (b.def.research) {
+    b.def.research.forEach((k, i) => {
+      const td = TECHS[k], lv = T.tech[k], maxed = lv >= td.max, busy = !!T.techQ[k];
+      const cost = maxed ? null : td.cost[lv];
+      c[i] = {
+        id: 'r_' + k, name: td.name + (td.max > 1 ? ` ${Math.min(lv + 1, td.max)}단계` : ''), icon: k, desc: td.desc, badge: `${lv}/${td.max}`,
+        cost: cost ? { ore: cost[0], en: cost[1], time: td.time[lv] } : null,
+        locked: maxed || busy, lockWhy: maxed ? '연구를 모두 마쳤습니다' : '연구하고 있습니다',
+        poor: !!cost && (T.ore < cost[0] || T.en < cost[1]),
+        run() { const err = startResearch(b, k); if (err) note(P, err, 'err'); else uiSfx('click'); },
+      };
+    });
+  }
+  if (b.def.trains || b.def.research) {
+    c[9] = { id: 'cancelq', name: '마지막 예약 취소', icon: 'cancel', desc: '대기열 맨 뒤의 항목을 취소하고 비용을 돌려받습니다.', poor: !group.some((x) => x.queue.length), run() {
+      const g = group.filter((x) => x.queue.length).sort((x, y) => y.queue.length - x.queue.length)[0];
+      if (g) { cancelItem(g, g.queue.length - 1); uiSfx('click'); }
+    } };
+  }
+  return c;
+}
+function runCmd(c) {
+  if (!c) return;
+  if (c.locked) { note(P, c.lockWhy, 'err'); return; }
+  c.run();
+  refreshCmds();
+}
+function refreshCmds() {
+  const cmds = (UI.cmds = getCommands()), box = $('cmds');
+  const sig = cmds.map((c) => (c ? c.id + (c.badge || '') + c.name : '-')).join('|');
+  if (sig !== UI.cmdSig) {
+    UI.cmdSig = sig;
+    box.innerHTML = cmds.map((c, i) => (c
+      ? `<button class="cmd" data-slot="${i}" tabindex="-1" aria-label="${esc(c.name)}"><img src="${iconURL(c.icon)}" alt=""><kbd>${HOTLBL[i]}</kbd>${c.badge ? `<em>${c.badge}</em>` : ''}</button>`
+      : '<span class="cmd empty"></span>')).join('');
+    if (UI.tipSlot >= 0) showTip(UI.tipSlot);
+  }
+  const els = box.children;
+  for (let i = 0; i < 12; i++) {
+    const c = cmds[i], el = els[i];
+    if (!c || !el) continue;
+    el.classList.toggle('poor', !!c.poor); el.classList.toggle('locked', !!c.locked); el.classList.toggle('on', !!c.active);
+  }
+}
+function showTip(slot) {
+  const c = UI.cmds[slot], tip = $('tip');
+  UI.tipSlot = slot;
+  if (!c) { tip.hidden = true; return; }
+  let h = `<h4>${esc(c.name)} <kbd>${HOTLBL[slot]}</kbd></h4>`;
+  if (c.cost) {
+    h += '<p class="cost">';
+    if (c.cost.ore) h += `<span class="c-ore">광석 ${c.cost.ore}</span>`;
+    if (c.cost.en) h += `<span class="c-en">에너지 ${c.cost.en}</span>`;
+    if (c.cost.sup) h += `<span class="c-sup">인구 ${c.cost.sup}</span>`;
+    if (c.cost.time) h += `<span class="c-time">${c.cost.time}초</span>`;
+    h += '</p>';
+  }
+  if (c.desc) h += `<p>${esc(c.desc)}</p>`;
+  if (c.stats) h += `<p class="stats">${esc(c.stats)}</p>`;
+  if (c.locked) h += `<p class="warn">${esc(c.lockWhy)}</p>`;
+  tip.innerHTML = h; tip.hidden = false;
+}
+function hideTip() { UI.tipSlot = -1; $('tip').hidden = true; }
+
+/* ---------- 정보 패널 ---------- */
+const ORDER_TEXT = { idle: '대기 중', move: '이동 중', amove: '공격 이동 중', attack: '공격 중', hold: '위치 사수 중', build: '건설 위치로 이동 중' };
+function stateText(e) {
+  if (e.kind === 'ore') return `남은 광석 ${Math.ceil(e.amount)}`;
+  if (e.kind === 'bld') {
+    if (!e.built) return e.working ? `건설 중 ${Math.floor(e.progress * 100)}%` : `건설 멈춤 ${Math.floor(e.progress * 100)}% (작업봇 필요)`;
+    if (e.queue.length) { const it = e.queue[0]; return `${it.kind === 'unit' ? UNITS[it.key].name + ' 생산' : TECHS[it.key].name + ' 연구'} 중 ${Math.floor((it.t / it.total) * 100)}%`; }
+    if (e.type === 'reactor') return `에너지 생산 중 (분당 ${Math.round((60 / ENERGY_PERIOD) * ENERGY_AMOUNT)})`;
+    return e.def.supply ? `인구 +${e.def.supply}` : '가동 중';
+  }
+  const o = e.order;
+  if (o.type === 'gather') return o.st === 'mine' ? '채굴 중' : o.st === 'ret' ? '광석 운반 중' : '광맥으로 이동 중';
+  if (o.type === 'construct') return o.target && o.target.built ? '수리 중' : '건설 중';
+  if (o.type === 'idle' && e.tgt) return '교전 중';
+  return ORDER_TEXT[o.type] || '';
+}
+function statLine(e) {
+  if (e.kind === 'ore') return '작업봇을 고른 뒤 오른쪽 클릭하면 캡니다';
+  const a = e.def.atk, T = G.teams[e.team];
+  let s = `방어 ${e.def.armor + (e.kind === 'unit' ? T.tech.armor : 0)}`;
+  if (a) s = `공격 ${Math.round(a.dmg * (1 + 0.12 * T.tech.weapons))} · ` + s + ` · 사거리 ${a.kind === 'melee' ? '근접' : (atkRange(e) / TILE).toFixed(1)}`;
+  return s;
+}
+function refreshInfo() {
+  const box = $('info'), sel = UI.sel;
+  let sig;
+  if (!sel.length) sig = 'none';
+  else if (sel.length === 1) { const e = sel[0]; sig = 's' + e.id + (e.built ? 1 : 0) + (e.queue ? e.queue.map((q) => q.key).join(',') : ''); }
+  else sig = 'm' + sel.slice(0, 27).map((e) => e.id).join(',') + ':' + sel.length;
+  if (sig !== UI.infoSig) {
+    UI.infoSig = sig;
+    if (!sel.length) {
+      box.innerHTML = '<p class="hint">유닛이나 건물을 선택하세요.<br>왼쪽 버튼으로 끌면 여러 유닛을 한꺼번에 고릅니다.</p>';
+      UI.infoRefs = null;
+    } else if (sel.length === 1) {
+      const e = sel[0], name = e.kind === 'ore' ? '쿠프라 광맥' : e.def.name;
+      const side = e.team === P ? TEAMS[P].name : e.team === E ? TEAMS[E].name : '중립 자원';
+      let q = '';
+      if (e.kind === 'bld' && e.team === P && e.queue.length) {
+        q = '<div class="queue">' + e.queue.map((it, i) => `<button class="qi" data-q="${i}" tabindex="-1" aria-label="${esc((it.kind === 'unit' ? UNITS[it.key].name : TECHS[it.key].name) + ' 취소')}"><img src="${iconURL(it.key)}" alt="">${i === 0 ? '<i class="prog"></i>' : ''}</button>`).join('') + '</div>';
+      }
+      box.innerHTML = `<div class="single"><div class="portrait ${e.team === E ? 'foe' : ''}"><img src="${iconURL(e.kind === 'ore' ? 'ore' : e.type)}" alt=""></div>`
+        + `<div class="meta"><h3>${esc(name)}<small>${esc(side)}</small></h3><div class="hp"><i></i></div><span class="hpn"></span>`
+        + `<p class="stat"></p><p class="state"></p></div></div>${q}`;
+      UI.infoRefs = { hp: box.querySelector('.hp i'), hpn: box.querySelector('.hpn'), stat: box.querySelector('.stat'), state: box.querySelector('.state'), prog: box.querySelector('.prog') };
+    } else {
+      const shown = sel.slice(0, 27);
+      box.innerHTML = '<div class="multi">' + shown.map((e, i) => `<button class="mini" data-i="${i}" tabindex="-1" aria-label="${esc(e.def.name)}"><img src="${iconURL(e.type)}" alt=""><i></i></button>`).join('')
+        + (sel.length > 27 ? `<span class="more">+${sel.length - 27}</span>` : '') + '</div>';
+      UI.infoRefs = { minis: [...box.querySelectorAll('.mini i')] };
+    }
+  }
+  const r = UI.infoRefs;
+  if (!r) return;
+  if (sel.length === 1) {
+    const e = sel[0];
+    if (e.kind === 'ore') { r.hp.style.width = (e.amount / e.max) * 100 + '%'; r.hp.style.background = '#58d6a6'; r.hpn.textContent = ''; }
+    else { const k = e.hp / e.maxHp; r.hp.style.width = clamp(k, 0, 1) * 100 + '%'; r.hp.style.background = hpColor(k); r.hpn.textContent = `${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`; }
+    r.stat.textContent = statLine(e); r.state.textContent = stateText(e);
+    if (r.prog && e.queue && e.queue.length) r.prog.style.width = (e.queue[0].t / e.queue[0].total) * 100 + '%';
+  } else if (r.minis) {
+    r.minis.forEach((el, i) => { const e = sel[i]; if (!e) return; const k = e.hp / e.maxHp; el.style.width = clamp(k, 0, 1) * 100 + '%'; el.style.background = hpColor(k); });
+  }
+}
+
+/* ---------- 첫 임무 안내 ---------- */
+const GUIDE = [
+  ['코어를 고르고 Q를 눌러 작업봇 생산', () => G.teams[P].stats.made >= 1],
+  ['작업봇을 고르고 Q(건설)로 거주 모듈 짓기', () => G.teams[P].have.habitat > 0],
+  ['조립소를 지어 스팅어 생산', () => G.units.some((u) => u.team === P && !u.def.worker)],
+  ['지열 분출구 위에 반응로 짓기', () => G.teams[P].have.reactor > 0],
+  ['병력을 모아 A + 클릭으로 적 기지 공격', () => G.teams[P].stats.razed >= 1],
+];
+function refreshGuide() {
+  const box = $('guide');
+  if (UI.guideOff) { box.hidden = true; return; }
+  const done = GUIDE.map((s) => !!s[1]());
+  if (done.every(Boolean)) { UI.guideOff = true; box.hidden = true; return; }
+  box.hidden = false;
+  const next = done.indexOf(false);
+  const html = GUIDE.map((s, i) => `<li class="${done[i] ? 'done' : i === next ? 'next' : ''}">${s[0]}</li>`).join('');
+  const ol = box.querySelector('ol');
+  if (ol.dataset.sig !== done.join()) { ol.dataset.sig = done.join(); ol.innerHTML = html; }
+}
+
+/* ---------- 매 프레임 UI 갱신 ---------- */
+function updateUI(dt) {
+  for (let i = UI.marks.length - 1; i >= 0; i--) { UI.marks[i].t += dt; if (UI.marks[i].t >= 0.45) UI.marks.splice(i, 1); }
+  for (let i = UI.pings.length - 1; i >= 0; i--) { UI.pings[i].t += dt; if (UI.pings[i].t >= UI.pings[i].life) UI.pings.splice(i, 1); }
+  if (UI.screen !== 'game') return;
+  pruneSel();
+  const T = G.teams[P];
+  setText('r-ore', Math.floor(T.ore)); setText('r-en', Math.floor(T.en));
+  setText('r-sup', `${T.supplyUsed}/${T.supplyCap}`);
+  $('r-sup').parentNode.classList.toggle('capped', T.supplyUsed >= T.supplyCap && T.supplyCap < MAX_SUPPLY);
+  setText('r-time', fmtTime(G.time));
+  UI.hudT -= dt;
+  if (UI.hudT <= 0) {
+    UI.hudT = 0.12;
+    refreshCmds(); refreshInfo(); refreshGuide(); renderMini();
+    let idle = 0;
+    for (const u of G.units) if (u.team === P && u.def.worker && u.order.type === 'idle') idle++;
+    setText('idle-n', idle); $('btn-idle').classList.toggle('has', idle > 0);
+  }
+  const m = UI.mode;
+  cv.style.cursor = m ? (m.type === 'place' ? 'cell' : 'crosshair') : 'default';
+}
+const _txt = {};
+function setText(id, v) { v = String(v); if (_txt[id] !== v) { _txt[id] = v; $(id).textContent = v; } }
+
+/* ---------- 카메라 ---------- */
+function updateCamera(dt) {
+  if (UI.screen !== 'game' || UI.paused || G.over) return;
+  const sp = (1050 / cam.z) * dt, k = UI.keys, m = UI.mouse;
+  let dx = 0, dy = 0;
+  if (k.ArrowLeft) dx -= 1; if (k.ArrowRight) dx += 1; if (k.ArrowUp) dy -= 1; if (k.ArrowDown) dy += 1;
+  if (m.inside && m.armed && !UI.drag && !UI.pan && !UI.miniDrag) {
+    if (m.x <= 5) dx -= 1; else if (m.x >= VW - 6) dx += 1;
+    if (m.y <= 5) dy -= 1; else if (m.y >= VH - 6) dy += 1;
+  }
+  if (dx || dy) { cam.x += clamp(dx, -1, 1) * sp; cam.y += clamp(dy, -1, 1) * sp; clampCam(); }
+  m.wx = toWorldX(m.x); m.wy = toWorldY(m.y);
+}
+function zoomAt(sx, sy, f) {
+  const wx = toWorldX(sx), wy = toWorldY(sy);
+  cam.z = clamp(cam.z * f, minZoom(), MAX_ZOOM);
+  cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam();
+}
+function jumpToAlert() {
+  if (UI.alertAt) { focusOn(UI.alertAt.x, UI.alertAt.y); return; }
+  const core = G.blds.find((b) => b.team === P && b.type === 'core') || G.blds.find((b) => b.team === P);
+  if (core) focusOn(core.x, core.y);
+}
+function selectIdleWorker() {
+  const idle = G.units.filter((u) => u.team === P && u.def.worker && u.order.type === 'idle' && !u.dead);
+  if (!idle.length) { note(P, '쉬고 있는 작업봇이 없습니다', ''); return; }
+  const u = idle[UI.idleIdx++ % idle.length];
+  setSel([u]); focusOn(u.x, u.y); uiSfx('select');
+}
+
+/* ---------- 마우스 ---------- */
+function finishDrag(e) {
+  const d = UI.drag; UI.drag = null;
+  if (!d) return;
+  const shift = e.shiftKey;
+  if (!d.moved) {
+    const wx = toWorldX(d.x1), wy = toWorldY(d.y1), hit = pickAt(wx, wy), now = performance.now();
+    if (!hit) { if (!shift) setSel([]); return; }
+    const own = hit.team === P;
+    if (own && hit.kind === 'unit' && (e.ctrlKey || (now - UI.lastClick.t < 320 && UI.lastClick.type === hit.type))) {
+      const x0 = cam.x, y0 = cam.y, x1 = cam.x + VW / cam.z, y1 = cam.y + VH / cam.z;
+      setSel(G.units.filter((u) => u.team === P && u.type === hit.type && !u.dead && u.x > x0 && u.x < x1 && u.y > y0 && u.y < y1));
+    } else if (shift && own && hit.kind === 'unit' && UI.sel.length && UI.sel[0].team === P && UI.sel[0].kind === 'unit') {
+      const list = UI.selSet.has(hit) ? UI.sel.filter((x) => x !== hit) : UI.sel.concat([hit]);
+      setSel(list);
+    } else setSel([hit]);
+    UI.lastClick = { t: now, type: hit.type || '' };
+    if (own) uiSfx('select');
+    return;
+  }
+  const x0 = toWorldX(Math.min(d.x0, d.x1)), x1 = toWorldX(Math.max(d.x0, d.x1));
+  const y0 = toWorldY(Math.min(d.y0, d.y1)), y1 = toWorldY(Math.max(d.y0, d.y1));
+  let list = G.units.filter((u) => {
+    if (u.team !== P || u.dead) return false;
+    const uy = u.y - (u.air ? AIR_H : 0);
+    return u.x >= x0 - u.r * 0.5 && u.x <= x1 + u.r * 0.5 && uy >= y0 - u.r * 0.5 && uy <= y1 + u.r * 0.5;
+  });
+  // 전투 유닛과 작업봇이 섞이면 전투 유닛만 고른다
+  if (list.some((u) => !u.def.worker) && list.some((u) => u.def.worker)) list = list.filter((u) => !u.def.worker);
+  if (!list.length) {
+    const bl = G.blds.filter((b) => b.team === P && !b.dead && b.x >= x0 && b.x <= x1 && b.y >= y0 && b.y <= y1);
+    if (bl.length) list = bl.filter((b) => b.type === bl[0].type);
+  }
+  if (shift && UI.sel.length && UI.sel[0].team === P && list.length && list[0].kind === UI.sel[0].kind) {
+    const s = new Set(UI.sel); for (const u of list) s.add(u); list = [...s];
+  }
+  if (list.length || !shift) setSel(list);
+  if (list.length) uiSfx('select');
+}
+function bindInput() {
+  cv.addEventListener('mousedown', (e) => {
+    if (UI.screen !== 'game' || UI.paused || G.over) return;
+    const wx = toWorldX(e.clientX), wy = toWorldY(e.clientY);
+    if (e.button === 0) {
+      if (UI.mode) { execMode(wx, wy, e.shiftKey, pickAt(wx, wy)); return; }
+      UI.drag = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false };
+    } else if (e.button === 2) {
+      if (UI.mode) { UI.mode = null; return; }
+      smartCommand(wx, wy, e.shiftKey, pickAt(wx, wy));
+    } else if (e.button === 1) { UI.pan = { x: e.clientX, y: e.clientY }; e.preventDefault(); }
+  });
+  window.addEventListener('mousemove', (e) => {
+    const m = UI.mouse; m.x = e.clientX; m.y = e.clientY; m.inside = true;
+    // 포인터가 화면 안쪽에 한 번 들어온 뒤에만 가장자리 스크롤을 켠다 (브라우저가 만든 (0,0) 가짜 이동 방지)
+    if (m.x > 24 && m.y > 24 && m.x < VW - 24 && m.y < VH - 24) m.armed = true;
+    m.wx = toWorldX(m.x); m.wy = toWorldY(m.y);
+    const d = UI.drag;
+    if (d) { d.x1 = e.clientX; d.y1 = e.clientY; if (Math.abs(d.x1 - d.x0) + Math.abs(d.y1 - d.y0) > 6) d.moved = true; }
+    if (UI.pan) { cam.x -= (e.clientX - UI.pan.x) / cam.z; cam.y -= (e.clientY - UI.pan.y) / cam.z; UI.pan.x = e.clientX; UI.pan.y = e.clientY; clampCam(); }
+    if (UI.miniDrag) miniMove(e);
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) { if (UI.drag) finishDrag(e); UI.miniDrag = false; }
+    if (e.button === 1) UI.pan = null;
+  });
+  document.addEventListener('mouseleave', () => { UI.mouse.inside = false; });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('wheel', (e) => {
+    if (UI.screen !== 'game' || UI.paused) return;
+    e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.1 : 1 / 1.1);
+  }, { passive: false });
+  window.addEventListener('blur', () => { UI.keys = {}; UI.mouse.inside = false; UI.drag = null; UI.pan = null; });
+
+  // 미니맵
+  const miniWorld = (e) => { const r = miniCv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * WORLD_W, ((e.clientY - r.top) / r.height) * WORLD_H]; };
+  window.miniMove = (e) => { const [wx, wy] = miniWorld(e); centerOn(clamp(wx, 0, WORLD_W), clamp(wy, 0, WORLD_H)); };
+  miniCv.addEventListener('mousedown', (e) => {
+    if (UI.paused || G.over) return;
+    e.preventDefault();
+    const [wx, wy] = miniWorld(e);
+    if (e.button === 0) {
+      if (UI.mode && UI.mode.type !== 'place') execMode(wx, wy, e.shiftKey, null);
+      else { UI.miniDrag = true; centerOn(wx, wy); }
+    } else if (e.button === 2) smartCommand(wx, wy, e.shiftKey, null);
+  });
+
+  // 명령 카드, 정보 패널
+  const cmds = $('cmds');
+  cmds.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const b = e.target.closest('.cmd'); if (!b || e.button !== 0 || !b.dataset.slot) return;
+    runCmd(UI.cmds[+b.dataset.slot]);
+  });
+  cmds.addEventListener('mouseover', (e) => { const b = e.target.closest('.cmd'); if (b && b.dataset.slot) showTip(+b.dataset.slot); });
+  cmds.addEventListener('mouseleave', hideTip);
+  $('info').addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    if (e.button !== 0) return;
+    const q = e.target.closest('.qi'), m = e.target.closest('.mini');
+    if (q && UI.sel.length === 1) { cancelItem(UI.sel[0], +q.dataset.q); uiSfx('click'); }
+    else if (m) {
+      const ent = UI.sel[+m.dataset.i]; if (!ent) return;
+      setSel(e.shiftKey ? UI.sel.filter((x) => x !== ent) : [ent]);
+    }
+  });
+  $('deck').addEventListener('mousedown', (e) => e.preventDefault());
+
+  // 키보드
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (UI.screen !== 'game') return;
+    if (code.startsWith('Arrow')) { UI.keys[code] = true; e.preventDefault(); return; }
+    if (G.over) return;
+    if (code === 'Escape') {
+      e.preventDefault();
+      if (UI.paused) setPaused(false);
+      else if (UI.mode) UI.mode = null;
+      else if (UI.page !== 'main') UI.page = 'main';
+      else setPaused(true);
+      return;
+    }
+    if (code === 'KeyP' || code === 'Pause' || code === 'F10') { e.preventDefault(); if (!e.repeat) setPaused(!UI.paused); return; }
+    if (UI.paused) return;
+    if (/^Digit[1-9]$/.test(code) && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      const n = code[5];
+      if (e.ctrlKey) {
+        const own = UI.sel.filter((x) => x.team === P);
+        if (own.length) { UI.groups[n] = own.slice(); note(P, `${n}번 부대 지정 (${own.length})`, ''); }
+      } else {
+        const g = (UI.groups[n] || []).filter((x) => !x.dead);
+        UI.groups[n] = g;
+        if (g.length) {
+          const now = performance.now();
+          if (UI.lastGroup.n === n && now - UI.lastGroup.t < 350) { let x = 0, y = 0; for (const u of g) { x += u.x; y += u.y; } focusOn(x / g.length, y / g.length); }
+          UI.lastGroup = { n, t: now };
+          setSel(g.slice()); uiSfx('select');
+        }
+      }
+      return;
+    }
+    if (code === 'Tab') { e.preventDefault(); if (!e.repeat) selectIdleWorker(); return; }
+    if (code === 'Space') { e.preventDefault(); if (!e.repeat) jumpToAlert(); return; }
+    if (code === 'KeyM') { toggleSound(); return; }
+    if (code === 'Equal' || code === 'NumpadAdd') { zoomAt(VW / 2, VH / 2, 1.15); return; }
+    if (code === 'Minus' || code === 'NumpadSubtract') { zoomAt(VW / 2, VH / 2, 1 / 1.15); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const slot = HOTKEYS.indexOf(code);
+    if (slot >= 0 && UI.cmds[slot]) { e.preventDefault(); runCmd(UI.cmds[slot]); }
+  });
+  window.addEventListener('keyup', (e) => { UI.keys[e.code] = false; });
+
+  // 상단 버튼
+  const press = (id, fn) => $(id).addEventListener('mousedown', (e) => { e.preventDefault(); if (e.button === 0) fn(); });
+  press('btn-idle', selectIdleWorker);
+  press('btn-speed', () => { UI.speed = UI.speed === 1 ? 1.5 : UI.speed === 1.5 ? 2 : 1; setText('speed-n', '×' + UI.speed); });
+  press('btn-sound', toggleSound);
+  press('btn-menu', () => setPaused(true));
+  press('guide-close', () => { UI.guideOff = true; $('guide').hidden = true; });
+}
+function toggleSound() {
+  SND.on = !SND.on;
+  setText('sound-n', SND.on ? '켬' : '끔');
+}
+</script>
+<script>
+/* ---- js/main.js ---- */
+'use strict';
+/* ============ main.js — 화면 전환과 게임 루프 ============ */
+
+const DT = 1 / 60;
+let lastTs = 0, acc = 0;
+const Demo = { t: 0, x: 0, y: 0, endT: 0 };
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function startDemo() {
+  initState({ demo: true });
+  G.ais = [makeAI(P, 'demo'), makeAI(E, 'demo')];
+  demoSetup();
+  resetView();
+  UI.sel = []; UI.selSet = new Set(); UI.mode = null; UI.marks = []; UI.pings = [];
+  UI.screen = 'title';
+  cam.z = defaultZoom();
+  const core = G.blds.find((b) => b.team === P && b.type === 'core');
+  Demo.x = core.x + 220; Demo.y = core.y - 160; Demo.t = 7; Demo.endT = 0;
+  cam.x = Demo.x - VW * 0.62; cam.y = Demo.y - VH / 2; clampCam();
+}
+function startGame(level) {
+  sndInit();
+  UI.level = level;
+  initState({ level });
+  G.ais = [makeAI(E, level)];
+  UI.screen = 'game'; UI.paused = false; UI.speed = 1; UI.groups = {}; UI.marks = []; UI.pings = [];
+  UI.alertAt = null; UI.alertT = {}; UI.guideOff = false; UI.cmdSig = ''; UI.infoSig = ''; UI.hudT = 0;
+  setSel([]);
+  resetView();
+  $('title').hidden = true; $('pause').hidden = true; $('end').hidden = true; $('hud').hidden = false;
+  $('msgs').innerHTML = ''; $('guide').querySelector('ol').dataset.sig = '';
+  setText('speed-n', '×1'); setText('sound-n', SND.on ? '켬' : '끔');
+  cam.z = defaultZoom();
+  const core = G.blds.find((b) => b.team === P && b.type === 'core');
+  focusOn(core.x, core.y);
+  note(P, '작전 개시. 적의 건물을 모두 파괴하면 승리합니다', 'good');
+}
+function toTitle() {
+  $('hud').hidden = true; $('pause').hidden = true; $('end').hidden = true; $('title').hidden = false;
+  startDemo();
+  const b = $('start'); if (b) b.focus({ preventScroll: true });
+}
+function setPaused(on) {
+  if (UI.screen !== 'game' || G.over) return;
+  UI.paused = on; UI.keys = {}; UI.drag = null;
+  $('pause').hidden = !on;
+  if (on) $('resume').focus({ preventScroll: true });
+}
+Hooks.over = (winner) => {
+  if (G.demo) return;
+  const win = winner === P, s = G.teams[P].stats;
+  $('end').className = 'screen dim ' + (win ? 'win' : 'lose');
+  G.fogOn = false;                       // 끝나면 전장을 모두 보여 준다
+  $('end-title').textContent = win ? '승리' : '패배';
+  $('end-sub').textContent = win ? '버밀리온 군단의 기지를 모두 무너뜨렸습니다.' : '코발트 연합의 기지가 모두 파괴되었습니다.';
+  const rows = [['교전 시간', fmtTime(G.time)], ['생산한 유닛', s.made], ['격파한 적 유닛', s.kills], ['파괴한 적 건물', s.razed], ['잃은 유닛', s.lost], ['캔 광석', Math.round(s.mined)]];
+  $('end-stats').innerHTML = rows.map((r) => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+  $('end').hidden = false; $('pause').hidden = true; hideTip();
+  UI.mode = null; UI.drag = null; UI.pan = null; UI.keys = {};
+  play(win ? 'win' : 'lose', 1);
+  $('again').focus({ preventScroll: true });
+};
+
+/* 타이틀 화면: 교전이 벌어지는 곳을 천천히 따라간다 */
+function demoCamera(dt) {
+  Demo.t -= dt;
+  if (Demo.t <= 0) {
+    Demo.t = 8;
+    let p = null;
+    if (G.combat && G.time - G.combat.t < 4) p = G.combat;
+    else if (G.blds.length) p = G.blds[(Math.random() * G.blds.length) | 0];
+    if (p) { Demo.x = p.x; Demo.y = p.y; }
+  }
+  if (REDUCED) return;
+  const tx = Demo.x - (VW / cam.z) * 0.62, ty = Demo.y - VH / cam.z / 2, k = Math.min(1, dt * 0.7);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  clampCam();
+}
+
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const el = Math.min(0.1, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+  const game = UI.screen === 'game';
+  if (!G.over && !(game && UI.paused)) {
+    acc += el * (game ? UI.speed : 1);
+    let n = 0;
+    while (acc >= DT && n < 10 && !G.over) { simTick(DT); acc -= DT; n++; }
+    if (n === 10) acc = 0;
+  } else if (G.over) {
+    updateFx(el);
+    if (G.demo) { Demo.endT += el; if (Demo.endT > 4) startDemo(); }
+  }
+  if (game) updateCamera(el); else demoCamera(el);
+  render(el);
+  updateUI(el);
+}
+
+function boot() {
+  resizeView();
+  window.addEventListener('resize', () => { resizeView(); clampCam(); });
+  bindInput();
+  $('pause-keys').innerHTML = $('keys').innerHTML;
+  $('start').addEventListener('click', () => {
+    const r = document.querySelector('input[name="level"]:checked');
+    startGame(r ? r.value : 'normal');
+  });
+  $('resume').addEventListener('click', () => setPaused(false));
+  $('restart').addEventListener('click', () => startGame(UI.level));
+  $('quit').addEventListener('click', toTitle);
+  $('again').addEventListener('click', () => startGame(UI.level));
+  $('end-quit').addEventListener('click', toTitle);
+  startDemo();
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>

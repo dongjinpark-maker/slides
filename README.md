@@ -11,4 +11,12 @@
 | [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 가르고, 공개키 암호의 키 강도와 영향을 그림으로 보여 주는 임원용 WebGL 발표 (10장, v6 · 2026-12-06 갱신) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
 | [crypto-hard-problems](crypto-hard-problems/) | 암호가 기대는 어려운 문제 — RSA·ECDSA·ML-KEM/ML-DSA가 기대는 가정을 WebGL 장면으로 설명. 자막과 함께 이어지는 약 8분짜리 설명 재생(무대판)과 자세한 문서판 | https://dongjinpark-maker.github.io/slides/crypto-hard-problems/ |
 
+## 게임
+
+발표 자료는 아니지만 같은 방식으로 올려 둔 것입니다.
+
+| 폴더 | 내용 | 플레이 |
+|---|---|---|
+| [copper-moon](copper-moon/) | 코퍼 문 — 브라우저에서 하는 오리지널 실시간 전략 게임. 광석을 캐고 기지를 지어 컴퓨터가 지휘하는 적 기지를 파괴하는 1 대 1 기지전 (유닛 7종, 건물 8종, 난이도 3단계, 마우스와 키보드) | https://dongjinpark-maker.github.io/slides/copper-moon/ |
+
 내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다.
