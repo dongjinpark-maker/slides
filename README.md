@@ -8,7 +8,7 @@
 | [intelligence-explosion-webgl](intelligence-explosion-webgl/) | 같은 내용의 WebGL판 — 실시간 그래픽, 전환, 소리 (19장면) | https://dongjinpark-maker.github.io/slides/intelligence-explosion-webgl/ |
 | [silicon-siege](silicon-siege/) | 실리콘 공성전 — 모바일 SoC 보안 개발자용, 게임 인트로 형식의 WebGL 발표 (15장면) | https://dongjinpark-maker.github.io/slides/silicon-siege/ |
 | [criticality](criticality/) | 임계 — 지능 폭발과 보안. 입자 13만 개가 끊김 없이 이어지는 WebGL 발표, 데이터를 소리로도 들려줌 (17장면) | https://dongjinpark-maker.github.io/slides/criticality/ |
-| [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 가르고, 공개키 암호의 키 강도와 영향을 그림으로 보여 주는 임원용 WebGL 발표 (10장, v6 · 2026-12-06 갱신) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
+| [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 가르고, 공개키 암호의 키 강도와 영향을 그림으로 보여 주는 임원용 WebGL 발표 (11장과 부록 2장, v14 · 2026-12-12 갱신) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
 | [crypto-hard-problems](crypto-hard-problems/) | 암호가 기대는 어려운 문제 — RSA·ECDSA·ML-KEM/ML-DSA가 기대는 가정을 WebGL 장면으로 설명. 자막과 함께 이어지는 약 8분짜리 설명 재생(무대판)과 자세한 문서판 | https://dongjinpark-maker.github.io/slides/crypto-hard-problems/ |
 
 ## 게임

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 암호 위험 브리핑</title>
-<meta name="claude:search" content="AI 연구소의 암호 관련 발견과 그 뒤의 양자내성암호 전환 조치를 사실, 가정, 판단으로 갈라 정리한 한국어 발표 자료다. 방향키나 클릭으로 10장과 부록 2장을 넘기고, 출처 버튼으로 출처 목록을 연다. 어두운 남색 배경에 격자 무늬가 움직이는 슬라이드 덱이다. 암호 위험 브리핑, 타원곡선 P-256 신뢰 중단 일정, PQC 전환 발표 자료라고도 부를 수 있다.">
+<meta name="claude:search" content="AI 연구소의 암호 관련 발견과 그 뒤의 양자내성암호 전환 조치를 사실, 가정, 판단으로 갈라 정리한 한국어 발표 자료다. 방향키나 클릭으로 11장과 부록 2장을 넘기고, 출처 버튼으로 출처 목록을 연다. 어두운 남색 배경에 격자 무늬가 움직이는 슬라이드 덱이다. 암호 위험 브리핑, 타원곡선 P-256 신뢰 중단 일정, PQC 전환 발표 자료라고도 부를 수 있다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
@@ -82,10 +82,18 @@ sup { font-size: 0.5em; vertical-align: super; line-height: 0; }
 .dense h2 { font-size: clamp(20px, 5vmin, 62px); }
 .dense .wc { padding: 1.3vmin 2.2vmin; gap: 0.9vmin; }
 .dense .wc h3 { font-size: clamp(18px, 3.7vmin, 46px); }
-.dense .wc ul { gap: 0.8vmin; }
-.dense .wc li { font-size: clamp(12px, 2.3vmin, 26px); line-height: 1.3; }
+.dense .wc ul { gap: 0.6vmin; }
+.dense .wc li { font-size: clamp(12px, 2.15vmin, 25px); line-height: 1.3; }
 .dense .wc .if { font-size: clamp(12px, 2.22vmin, 25px); line-height: 1.3; padding-top: 0.9vmin; }
-.dense .note { font-size: clamp(11px, 2.12vmin, 23px); }
+.dense .note { font-size: clamp(11px, 2.0vmin, 22px); max-width: none; line-height: 1.42; }
+.longq { gap: 1.7vmin; }
+.longq .quote { font-size: clamp(17px, 4.4vmin, 52px); }
+.longq .card .v { font-size: clamp(13px, 2.8vmin, 32px); }
+.tight { gap: 1.4vmin; }
+.tight .tc { padding: 1.3vmin 2vmin; }
+.tight .tc h3 { font-size: clamp(18px, 3.9vmin, 48px); margin-bottom: 0.7vmin; }
+.tight .tc ul { gap: 0.7vmin; }
+.tight .tc li { font-size: clamp(12px, 2.3vmin, 27px); line-height: 1.3; }
 .thesis { font-family: var(--display); font-weight: 900; font-size: clamp(18px, 3.7vmin, 44px); line-height: 1.3; margin: 0; }
 
 /* 2 강도 막대 */
@@ -262,10 +270,10 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 <main id="deck">
 
 <section class="slide on first" data-hot=".16" data-rip=".9" data-sc="10" data-bright=".4">
-  <p class="k a">11월 29일~12월 10일 보도 · 12월 11일 기준<span class="ver">v13 · 2026-12-11 갱신</span></p>
-  <h2 class="a" style="--i:1"><span class="warm">256비트급 타원곡선</span>: 주요 root program 네 곳이 모두 P-256 CA 키의 신뢰 중단 날짜를 정했다</h2>
+  <p class="k a">11월 29일~12월 11일 보도 · 12월 12일 기준<span class="ver">v14 · 2026-12-12 갱신</span></p>
+  <h2 class="a" style="--i:1"><span class="warm">256비트급 타원곡선</span>: root program 네 곳에 이어 CA와 CDN이 P-256 교체를 앞당겼다</h2>
   <div class="lanewrap a" style="--i:2"><div class="lanes">
-    <div></div><div class="d">~12-01</div><div class="d">12-02</div><div class="d">12-03</div><div class="d">12-04</div><div class="d">12-05</div><div class="d">12-06</div><div class="d">12-07~10</div>
+    <div></div><div class="d">~12-01</div><div class="d">12-02</div><div class="d">12-03</div><div class="d">12-04</div><div class="d">12-05</div><div class="d">12-06</div><div class="d">12-07~11</div>
     <div class="ln warm">소문·추론</div>
     <div><span class="ev r">RSA-2048 공격설<small>인수분해 결과·논문 없음</small></span></div>
     <div><span class="ev r">256비트 곡선 약화 추정<small>NSA 권고문에 대한 개인 해석</small></span></div>
@@ -277,7 +285,7 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
     <div></div>
     <div><span class="ev g">미 정부 공동 성명<small>현재 사용 중인 일부 암호에 영향. 알고리즘 미공개</small></span></div>
     <div><span class="ev g">NCSC CTO · BSI<small>격자 논문과는 별개. 즉각적 위협은 아님</small></span></div><div></div>
-    <div><span class="ev g">Anthropic · OpenAI 성명<small>독립적으로 발견. PQC 표준은 영향 없음. 대상 미공개</small></span></div><div></div><div></div>
+    <div><span class="ev g">Anthropic · OpenAI 성명<small>독립적으로 발견. PQC 표준은 영향 없음. 대상 미공개</small></span></div><div></div><div><span class="ev g">암호 연구자 161명 성명<small>모델 접근 제한의 완화 요구</small></span></div>
     <div class="ln warm">조치</div>
     <div></div><div></div>
     <div><span class="ev x">NIST 성명<small>전환 가속. deprecation 일정 개정 예고</small></span></div>
@@ -286,8 +294,8 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
     <div><span class="ev x">Ethereum Foundation 경고<small>pairing-friendly 곡선 BN254. 근거 미공개</small></span></div>
     <div><span class="ev x">Mozilla · Apple 일정 공지<small>Firefox 03-15 · Apple 01-15 발급 금지, 03-15 차단</small></span></div>
   </div></div>
-  <p class="thesis a" style="--i:3">영향받는 알고리즘은 <span class="cool">공식 발표되지 않았다.</span> 다만 Chrome·Edge·Windows에 이어 <span class="warm">Firefox와 Apple</span>도 P-256 CA 키의 신뢰 중단 일정을 내놨고, Ethereum Foundation은 <span class="warm">BN254</span>를 안전하지 않은 곡선으로 취급하라고 경고했다. 실제 공격 사례는 보고되지 않았다.</p>
-  <p class="src">출처 <a href="#src">1–5 · 7 · 12 · 13 · 15 · 23–25 · 29–31 · 33 · 35 · 36 · 39 · 40</a> · 방향키 또는 클릭으로 넘김</p>
+  <p class="thesis a" style="--i:3">영향받는 알고리즘은 <span class="cool">공식 발표되지 않았다.</span> 다만 Chrome·Edge·Windows에 이어 <span class="warm">Firefox와 Apple</span>도 P-256 CA 키의 신뢰 중단 일정을 내놨고, Ethereum Foundation은 <span class="warm">BN254</span>를 안전하지 않은 곡선으로 취급하라고 경고했다. Sectigo는 12-14부터 <span class="warm" style="white-space:nowrap">P-384 발급 CA</span>로 바꾸고, Cloudflare는 관리 인증서 1억여 장을 2027-01-15까지 다시 발급한다. 실제 공격 사례는 보고되지 않았다.</p>
+  <p class="src">출처 <a href="#src">1–5 · 7 · 12 · 13 · 15 · 23–25 · 29–31 · 33 · 35 · 36 · 39 · 40 · 48 · 51 · 52</a> · 방향키 또는 클릭으로 넘김</p>
 </section>
 
 <section class="slide" data-hot="0" data-rip=".12" data-sc="14" data-bright=".38">
@@ -346,25 +354,41 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
   <p class="src">출처 <a href="#src">36 Ethereum Foundation · 37 IRTF CFRG 초안</a></p>
 </section>
 
-<section class="slide" data-hot=".25" data-rip=".25" data-sc="12" data-bright=".4">
-  <p class="k a">12월 11일 현재 상황</p>
+<section class="slide longq" data-hot=".2" data-rip=".5" data-sc="11" data-bright=".5">
+  <p class="k a">12-11 암호 연구자 161명 공개 성명 · Anthropic과 OpenAI에 연구용 모델 접근을 요구</p>
+  <div class="two">
+    <p class="quote a" style="--i:1">“We call on Anthropic and OpenAI to <span class="warm">change course</span> by providing the cryptography community with access to state-of-the-art models under <span class="warm">narrow safeguards against misuse.</span>”<small>두 회사는 12-05에 발견 내용의 접근을 제한하고 모델의 보호 장치를 강화한다고 밝혔다. Anthropic은 12-08 사용 정책으로 널리 쓰이는 암호를 깨는 새 방법의 개발을 금지했다.</small></p>
+    <div class="stack">
+      <div class="card a" style="--i:2"><div class="l">서명자</div><div class="v">161명 (12-12 기준, 접수 계속). 학계 111 · 산업계 34 · 학생·박사후 16. Boneh, Hellman, Rijmen, Daemen, Schneier 등. 개인 자격</div></div>
+      <div class="card a" style="--i:3"><div class="l">논거</div><div class="v en">“Because adversaries can use other models to look for the same vulnerabilities, restrictions that impede defenders can give attackers an advantage.”</div></div>
+      <div class="card w a" style="--i:4"><div class="l">성명에 없는 것</div><div class="v">영향받는 알고리즘, 발견에 대한 독자 평가. 두 회사의 발표를 전제로 한다</div></div>
+      <div class="card a" style="--i:5"><div class="l">두 회사의 응답</div><div class="v">12-12 현재 없음</div></div>
+    </div>
+  </div>
+  <p class="note a" style="--i:6">MiniMax(상하이)도 11-20 내부 모델의 암호 분석 결과를 발표했다. 대상은 학술 설계와 과거 공모 후보이고, 배포된 표준에는 영향이 없다고 밝혔다.</p>
+  <p class="src">출처 <a href="#src">29 Anthropic·OpenAI · 48 성명 · 49 Anthropic 사용 정책 · 50 The Register · 55 MiniMax</a></p>
+</section>
+
+<section class="slide tight" data-hot=".25" data-rip=".25" data-sc="12" data-bright=".4">
+  <p class="k a">12월 12일 현재 상황</p>
   <div class="tri">
     <div class="tc c a" style="--i:1"><h3 class="cool">확인된 것</h3><ul>
       <li>Anthropic과 OpenAI가 현용 암호 일부의 약점을 각각 발견해 미 정부에 통보했다<small>약점은 기반 수학에 있다고 밝혔다. NIST PQC 표준은 영향 없음. 즉각적 위협은 아니라는 평가</small></li>
-      <li>NIST가 deprecation 일정을 앞당기겠다고 예고했다<small>12-11 현재 미발표</small></li>
+      <li>NIST가 deprecation 일정을 앞당기겠다고 예고했다<small>12-12 현재 미발표</small></li>
       <li>Windows는 2027-02-23, Chrome·Edge·Firefox·Apple은 03-15에 P-256 신뢰를 중단한다<small>Windows는 root 인증서, 나머지는 CA 키. Apple은 01-15부터 P-256 CA 키로 가입자 인증서 서명 금지. GTS는 P-256 중간 CA를 2027-03-15까지 폐기</small></li>
+      <li>CA와 CDN이 root program 시한보다 먼저 교체를 시작했다<small>Sectigo는 12-14부터, Cloudflare는 2027-01-15까지. Certbot 5.11.0은 갱신 때 P-384로 전환</small></li>
       <li>Ethereum Foundation이 BN254를 고전 공격에도 안전하지 않은 곡선으로 취급하라고 경고했다<small>근거와 공격 복잡도는 미공개. Buterin은 근거가 전언이라고 설명 (보도 재인용)</small></li></ul></div>
     <div class="tc w a" style="--i:2"><h3 class="warm">알 수 없는 것</h3><ul>
-      <li>영향받는 알고리즘<small>공식 발표 없음. 정황상 타원곡선이고, 조치는 256비트 곡선에 집중됐다 (8장)</small></li>
+      <li>영향받는 알고리즘<small>공식 발표 없음. 정황상 타원곡선이고, 조치는 256비트 곡선에 집중됐다 (9장)</small></li>
       <li>P-256에 실행 가능한 공격이 있는가<small>공식 발표와 공격 사례는 없다. 다만 root program 네 곳의 조치가 한 방향이고, Mozilla는 CA 지침에 “insecure”라고 적었다</small></li>
       <li>보안 강도가 몇 비트 줄었는가<small>공식 수치 없음. 소문의 수치를 비용으로 환산한 추정은 부록</small></li>
-      <li>고전 공격인가, 양자 공격인가<small>공식 언급 없음</small></li>
+      <li>고전 공격인가, 양자 공격인가<small>정부와 두 회사의 언급은 없다. Cloudflare는 “can be exploited without a quantum computer”라고 적었다 (12-11, 대상 미공개)</small></li>
       <li>P-384의 security margin</li>
       <li>BN254 경고가 같은 발견에 근거한 것인가</li></ul></div>
     <div class="tc n a" style="--i:3"><h3>근거가 없는 것</h3><ul>
       <li>RSA-2048이 깨졌다는 소문<small>인수분해 결과도 논문도 없다. Chrome은 P-256 외의 키 종류·길이는 현재 대상이 아니라고 했다</small></li></ul></div>
   </div>
-  <p class="src">출처 <a href="#src">1–4 · 12 · 13 · 15 · 23–25 · 27–32 · 35 · 36 · 39–41</a></p>
+  <p class="src">출처 <a href="#src">1–4 · 12 · 13 · 15 · 23–25 · 27–32 · 35 · 36 · 39–41 · 51 · 52 · 54</a></p>
 </section>
 
 <section class="slide" data-hot=".06" data-rip=".8" data-sc="13" data-fill=".73" data-bright=".5">
@@ -372,25 +396,26 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
   <div class="mv">
     <div class="m a" style="--i:1"><div class="l">NIST · 12-03 성명</div><div class="q">“will soon release a revised and <span class="warm">more aggressive deprecation timeline</span>”</div><div class="t dim">시점과 대상 알고리즘은 미정.</div></div>
     <div class="m a" style="--i:2"><div class="l">Windows · P-256 root 신뢰 제거일</div><div class="n warm" style="font-size:clamp(24px,6.4vmin,80px)">2027-02-23</div><div class="t">Chrome·Edge·Firefox·Apple은 03-15에 신뢰 중단. Mozilla는 CA에 2027-01-01부터 격주 진행 보고 요구. Chrome 집계로 유효 TLS 인증서의 약 <b class="cool">25%</b>가 영향권</div></div>
-    <div class="m a" style="--i:3"><div class="l">Cloudflare · 전면 PQ 전환 목표 연도</div><div class="n" style="font-size:clamp(24px,7.4vmin,92px)"><s>2029</s> <span class="warm">2027</span></div><div class="t">사람 트래픽의 <b class="cool">73%</b>에 이미 양자내성 암호화 적용</div></div>
+    <div class="m a" style="--i:3"><div class="l">Cloudflare · 전면 PQ 전환 목표 연도</div><div class="n" style="font-size:clamp(24px,7.4vmin,92px)"><s>2029</s> <span class="warm">2027</span></div><div class="t">사람 트래픽의 <b class="cool">73%</b>에 이미 양자내성 암호화 적용. 관리 인증서 1억여 장을 2027-01-15까지 P-384 체인으로 재발급</div></div>
     <div class="m a" style="--i:4"><div class="l">Mozilla · Firefox TLS 키 교환 우선순위</div><ol class="ord"><li class="hy">X25519MLKEM768 (hybrid)</li><li class="up">P-384 ↑</li><li>X25519 · P-256</li></ol><div class="t dim">rustls·Go도 같은 순서. OpenSSH 개발 트리는 기본 키를 Ed25519에서 ECDSA P-384로 변경.</div></div>
     <div class="m a" style="--i:5"><div class="l">Bitcoin 개발자 9명 공동 성명</div><div class="n warm" style="font-size:clamp(24px,6.4vmin,80px)">2027-01</div><div class="t">PQ 서명 제안 초안 목표. <span class="en dim">“not aware of any concrete attacks”</span></div></div>
     <div class="m a" style="--i:6"><div class="l">Rob Joyce · 전 NSA 사이버보안국장</div><div class="q">“This is a <span class="warm">strategic call to arms.</span> It is <span class="cool">not a tactical emergency.</span>”</div></div>
   </div>
-  <p class="src">출처 <a href="#src">8–12 · 14 FNN · 24 Chrome · 27 · 28 · 30 Edge · 32 · 35 Microsoft · 39 Mozilla · 40 Apple</a></p>
+  <p class="src">출처 <a href="#src">8–12 · 14 FNN · 24 Chrome · 27 · 28 · 30 Edge · 32 · 35 Microsoft · 39 Mozilla · 40 Apple · 51 Cloudflare</a></p>
 </section>
 
 <section class="slide dense" data-hot=".45" data-rip=".9" data-sc="9" data-bright=".42">
   <p class="k a"><span class="tag">가정</span>공식 확인은 없다. 공개된 정황에서 추론한 것이다</p>
   <h2 class="a" style="--i:1">타원곡선의 <span class="warm">보안 강도</span>를 <span class="warm">재평가해야</span> 한다<span class="stamp">가정 · 공식 확인 없음</span></h2>
   <div class="what">
-    <div class="wc a" style="--i:2"><h3>근거가 되는 정황 <small>12-02~12-10</small></h3>
+    <div class="wc a" style="--i:2"><h3>근거가 되는 정황 <small>12-02~12-11</small></h3>
       <ul>
         <li><b>NSA 권고문</b> 점검 대상으로 “elliptic curves other than P-384 or P-521”, EdDSA, pairing 기반 암호를 열거 <span class="dim">(Schneier 글에서 재인용)</span></li>
         <li><b>Chrome · Edge · Windows · Firefox · Apple</b> P-256 CA 키와 root의 신뢰를 중단한다. Chrome의 권고 대안은 P-384 또는 RSA 3072비트 이상. Mozilla의 CA 지침: “Inform subscribers that P-256 is insecure”</li>
         <li><b>라이브러리</b> Firefox·rustls·Go가 P-384를 X25519·P-256보다 우선하도록 변경. OpenSSH는 기본 키를 Ed25519에서 P-384로</li>
         <li><b>Anthropic · OpenAI</b> 약점은 “in the underlying mathematics”, PQC 표준은 “different math principles”</li>
         <li><b>Ethereum Foundation</b> BN254를 “insecure, including against classical, non-quantum attackers”로 취급하라고 경고 <span class="dim">(근거 미공개)</span></li>
+        <li><b>Cloudflare · Google Android</b> Cloudflare: “can be exploited without a quantum computer”. Google: “no immediate crisis”라면서 서버 키도 P-256에서 옮기기를 “strongly consider”</li>
       </ul>
       <div class="if"><em>해석</em>곡선의 형태와 무관하게 크기로 갈렸다. 형태가 다른 P-256, Curve25519, pairing-friendly 곡선이 함께 지목됐고 P-384·P-521은 남았다.</div></div>
     <div class="wc a" style="--i:3"><h3>가정이 맞다면 <small>256비트 곡선만의 문제가 아니다</small></h3>
@@ -401,8 +426,8 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
       </ul>
       <div class="if"><em>미지수</em>공격 복잡도가 얼마인지, 곡선 크기에 따라 어떻게 늘어나는지, BN254 경고가 같은 발견에 근거하는지. “즉각적 위협은 아니다”라는 평가와 두세 달의 유예 기간은 당장 실행 가능한 공격이 아님을 시사한다.</div></div>
   </div>
-  <p class="note a" style="--i:4"><b>공개 논문은 이 가정의 근거가 아니다.</b> 12-02 프리프린트는 ECDLP에 대해 Pollard rho보다 점근적으로 빠른 알고리즘을 제시했지만, 저자들은 실제 곡선 크기에서는 이득이 없다고 밝혔다. Schneier의 “P-256 broken”은 익명 출처의 전언이다. <b>반론도 있다.</b> Bernstein(12-06)은 “즉각적 위협은 아니다”라는 표현이 실행 가능한 공격보다는 비용이 매우 큰 공격에 관한 결과처럼 읽힌다고 지적했다.</p>
-  <p class="src">출처 <a href="#src">10 · 24 · 27–32 · 33 논문 · 34 SafeCurves · 35 Microsoft · 36 Ethereum Foundation · 38 Bernstein · 39 Mozilla · 40 Apple</a></p>
+  <p class="note a" style="--i:4"><b>공개 논문은 이 가정의 근거가 아니다.</b> 12-02 프리프린트는 ECDLP에 대해 Pollard rho보다 점근적으로 빠른 알고리즘을 제시했지만, 저자들은 실제 곡선 크기에서는 이득이 없다고 밝혔다. Schneier의 “P-256 broken”은 익명 출처의 전언이다. <b>반론도 있다.</b> Bernstein(12-06)은 “즉각적 위협은 아니다”라는 표현이 실행 가능한 공격보다는 비용이 매우 큰 공격에 관한 결과처럼 읽힌다고 지적했다. IETF TLS 목록의 Paul Wouters는 12-11 지난 몇 주의 이야기를 “(unsubstantiated) rumors”라고 적었다 (개인 발언).</p>
+  <p class="src">출처 <a href="#src">10 · 24 · 27–32 · 33 논문 · 34 SafeCurves · 35 · 36 · 38 Bernstein · 39 · 40 · 51 Cloudflare · 53 Google · 56 Wouters</a></p>
 </section>
 
 <section class="slide" data-hot=".05" data-rip=".2" data-sc="10" data-bright=".38">
@@ -419,13 +444,14 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 </section>
 
 <section class="slide" data-hot=".5" data-rip=".6" data-sc="7" data-bright=".6">
-  <p class="k a">남은 질문 · 2026-12-11 현재 공개적으로 답한 기관은 없다</p>
+  <p class="k a">남은 질문 · 2026-12-12 현재 공개적으로 답한 기관은 없다</p>
   <ul class="qs">
     <li style="--i:0">영향받는 것은 타원곡선인가</li>
     <li style="--i:1">공격 복잡도는 곡선 크기에 따라 어떻게 달라지는가</li>
     <li style="--i:2">P-384의 security margin은 얼마나 남는가</li>
     <li style="--i:3">NIST의 새 일정은 어떤 알고리즘을 언제 퇴출하는가</li>
     <li style="--i:4">칩·HSM 공급사는 언제 권고를 내는가</li>
+    <li style="--i:5">발견의 세부는 언제, 누구에게 공개되는가</li>
   </ul>
   <div class="ghost" aria-hidden="true">?</div>
 </section>
@@ -470,7 +496,7 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
 
 <div id="refs" role="dialog" aria-label="출처">
   <button id="refsx" type="button">닫기</button>
-  <h3>출처와 확인 범위 · 2026-12-11 기준 · v13</h3>
+  <h3>출처와 확인 범위 · 2026-12-12 기준 · v14</h3>
   <ol>
     <li><a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">ONCD·NSA·CISA 공동 성명</a>, 12-02</li>
     <li><a href="https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research">UK NCSC 성명</a>, 12-01</li>
@@ -519,16 +545,25 @@ button[aria-pressed="true"] { border-color: var(--warm); color: var(--warm); }
     <li><a href="https://millionminer.com/news/antminer-s23-hydro-review-580th-9-5-jth">MillionMiner, Antminer S23 Hydro 리뷰</a>, 2026-05-18 · 580TH/s, 5,510W, 대당 5,500~7,700달러, 산업용 전기 kWh당 0.05달러 (판매상 자료)</li>
     <li><a href="https://arxiv.org/abs/2504.04731">A High-Performance Curve25519 and Curve448 Unified Elliptic Curve Cryptography Accelerator</a>, arXiv 2504.04731 · X25519 스칼라 곱 1회에 0.72μJ (초록)</li>
     <li><a href="https://mempool.space/graphs/mining/hashrate-difficulty">mempool.space</a>, 2026-12-11 · Bitcoin 해시레이트 약 966EH/s, 가격 47,334달러 (API 응답)</li>
+    <li><a href="https://cryptography-letter.ai">A Statement from Cryptography Researchers</a>, 12-11 · 서명자 수는 2026-12-12 13:40 KST에 센 값</li>
+    <li><a href="https://claude.com/changelog/cyber-safeguards-cryptanalysis">Anthropic, Updates to our Usage Policy and cyber safeguards for cryptanalysis</a>, 12-08</li>
+    <li><a href="https://www.theregister.com/ai-and-ml/2026/12/11/crypto-wizards-beg-openai-and-anthropic-for-access-to-latest-super-models/5316228">The Register</a>, 12-11 · <a href="https://www.yahoo.com/news/science/articles/scientists-call-anthropic-openai-saying-173000619.html">Scientific American (Yahoo 게재본)</a>, 12-11 · 두 회사가 질의에 답하지 않았다는 보도</li>
+    <li><a href="https://blog.cloudflare.com/pq-your-domain/">Cloudflare, Ahead of the deadline: How Cloudflare is upgrading your domain's cryptography</a>, 12-11</li>
+    <li><a href="https://www.sectigo.com/resource-library/december-14-update-deprecation-of-ecc-p-256-issuing-cas">Sectigo, December 14 update: Deprecation of ECC P-256 issuing CAs</a>, 12-11</li>
+    <li><a href="https://blog.google/security/post-quantum-security-on-android/">Google, Post-quantum security on Android</a>, 12-11</li>
+    <li><a href="https://www.eff.org/deeplinks/2026/12/certbot-5110-out-now-strengthens-webs-encryption">EFF, Certbot 5.11.0, Out Now, Strengthens the Web's Encryption</a>, 12-11</li>
+    <li><a href="https://www.minimax.io/blog/practical-cryptanalysis-with-minimaxs-latest-internal-model">MiniMax, Practical cryptanalysis with MiniMax's latest Internal Model</a>, 11-20</li>
+    <li><a href="https://mailarchive.ietf.org/arch/msg/tls/h6FwcXjaFaOVPz7QZCB9NbrLeQo/">Paul Wouters, IETF TLS 목록 글</a>, 12-11 · 개인 발언</li>
   </ol>
-  <p>1~11번, 13~15번의 인용 문구와 18~22번의 내용은 2026-12-04에, 12번과 23~28번은 2026-12-05에, 29~34번은 2026-12-06에, 35~38번은 2026-12-07에, 41번은 2026-12-08에, 25번의 12-07 개정과 28번의 출시는 2026-12-09에, 39·40·43~47번은 2026-12-11에 원문을 열어 대조했다. 42번은 2026-12-06에 대조했다. 16·17번은 표준 문서에 실린 수치이며 이번에 원문을 다시 열지는 않았다. 미 공동 성명의 원문 표기는 AI가 아니라 SI다. NSA 별도 권고문은 원문을 열람하지 못했다. 8장에 실은 권고문 문구는 31번 글의 재인용이다. 33번은 심사를 거치지 않은 프리프린트이며 심사 전인 OpenAI의 정리를 전제로 한다. 비공개 발견과의 관계는 확인된 바 없다. 36번 경고는 이유를 밝히지 않았고 비공개 발견과의 관계도 확인된 바 없다. 37번은 표준이 아닌 연구 그룹 초안이다. 41번은 Buterin의 글을 옮긴 보도이며 그 글의 원문은 열람하지 못했다. 43번이 옮긴 New York Times 기사는 원문을 열람하지 못했고 출처는 익명이다. “가정”과 “판단” 표시가 붙은 두 장과 부록 두 장은 사실이 아니다. 부록의 계산: 2<sup>85</sup>회는 42번의 추측이며 확인된 수치가 아니다. 연산 하나를 점 덧셈 한 번으로 보았고 메모리와 사전 계산 비용은 넣지 않았다. 기간은 계산량을 초당 연산으로 나눈 값이고, 초당 연산은 전력을 연산당 에너지로 나눈 값이다. GPU 속도는 44번의 secp256k1 실측값(RTX 5090 한 장, 575W)을 P-256에 그대로 적용했고, 장당 2,000달러는 가정이다. 점 덧셈 1회의 에너지는 46번의 실측값에서 환산하면 약 1.5nJ이고, 최신 공정의 전용 설계로 3배 개선된다고 보아 0.5nJ를 중앙값으로, 0.2~2nJ를 범위로 잡았다(가정). 장비 단가는 45번의 유통 가격 상단(7,700달러 ÷ 5,510W, W당 약 1.4달러)이고 전기 단가도 45번의 수치다. 설비 W당 0.4달러, 칩 설계 3억 달러, 설계·생산 1~2년은 가정이다. Bitcoin 채굴 전력의 하한은 47번의 해시레이트에 45번의 채굴기 효율(9.5J/TH)을 곱한 값(약 9.2GW)이고, 상한은 한 해 채굴 보상(블록당 3.125BTC, 47번의 가격으로 약 78억 달러)을 전부 kWh당 0.05달러의 전기료로 쓴 경우(약 17.7GW)다.</p>
-  <p>판 이력 · v1 2026-12-04 20장 · v2 2026-12-04 10장으로 재구성 · v3 2026-12-05 NIST 성명과 Chrome의 P-256 CA 키 조치 반영(1·4·6·7·8·9·10장). v2의 “NIST 게시물 없음”과 “256비트 타원곡선 약화설은 근거가 없는 것” 분류를 고쳤다. · v4 2026-12-06 Anthropic·OpenAI 성명, Edge, Schneier 글, 공개 논문 반영(1·2·4~10장). 8장의 가정을 “256비트 타원곡선에 대한 새 고전 공격” 하나로 좁혔고 9장의 제안을 그에 맞췄다. · v5 2026-12-06 가정의 표현을 “타원곡선에 대한 새 고전 공격, 256비트 크기부터 위험”으로 고치고(1·6·8·9·10장), 공개 논문을 정황에서 빼 “근거가 아니다”로 옮겼다. · v6 2026-12-06 가정의 주어를 타원곡선 전체로 바꿨다: 8장 “타원곡선의 보안 강도를 다시 매겨야 한다”, 9장 “여유가 줄었다고 보고 계획하고 256비트 크기부터 바꾼다”(6·8·9장). · v7 2026-12-07 Microsoft의 Windows 일정(2027-02-23)과 Ethereum Foundation의 BN254 경고를 반영했다(1·5~10장). 격자 논문을 다루던 5장을 BN254 경고로 바꾸고, 격자 논문은 1장의 한 칸과 4장의 카드 하나로 줄였다. 8장에 Bernstein의 반론을 덧붙였다. · v8 2026-12-07 문장을 암호 분야에서 쓰는 표현으로 다듬었다(전 장, 사실 내용은 그대로): 보안 강도 재평가, security margin, 신뢰 중단, 공격 복잡도, 점근적 결과, generic 공격, ECDLP. · v9 2026-12-07 9장 제목의 첫 문장을 “긴급 대응 상황은 아니다”에서 “실제 상황으로 보고 차분하게 대응한다”로 바꿨다. 앞 문장은 12-04에 과잉 반응을 가라앉히려고 쓴 것이고, 그 뒤로 날짜가 정해진 조치가 이어졌다. “즉각적 위협은 아니다”라는 평가는 4·7장의 인용으로 남아 있다. · v10 2026-12-11 Mozilla의 Firefox 일정(2027-03-15, CA 격주 보고)과 Apple Root Program Policy 2.1(2027-01-15 발급 금지, 03-15 차단)을 반영했다(1·6~10장). GTS의 폐기 시한을 12-07 개정대로 “2027-03-15까지”로 고치고, BN254 경고의 근거에 대한 Buterin의 설명(보도 재인용)을 6장에 넣었다. 부록 한 장을 더했다: 소문의 2<sup>85</sup>회가 사실일 때의 실행 비용 추정. 출처 39~46번 추가. · v11 2026-12-11 6장에서 “P-256이 지금 실제로 공격 가능하다는 주장”을 “근거가 없는 것”에서 빼고, “알 수 없는 것”에 “P-256에 실행 가능한 공격이 있는가”로 옮겼다. 공식 발표와 공격 사례는 없지만 root program 네 곳의 조치가 한 방향이기 때문이다. “근거가 없는 것”에는 RSA-2048 소문만 남는다. · v12 2026-12-11 부록을 두 장으로 다시 짰다. 부록 1은 설비 규모별로 초당 연산, 1년 계산량, 2<sup>85</sup>회까지의 기간, 비용을 표로 보인다. 부록 2는 같은 설비에서 계산량별 기간과 Bitcoin 채굴 전력(9~18GW)과의 비교다. 출처 47번 추가. · v13 2026-12-11 부록 2의 제목에서 첫 문장 “1비트마다 기간은 두 배다”를 뺐다.</p>
+  <p>1~11번, 13~15번의 인용 문구와 18~22번의 내용은 2026-12-04에, 12번과 23~28번은 2026-12-05에, 29~34번은 2026-12-06에, 35~38번은 2026-12-07에, 41번은 2026-12-08에, 25번의 12-07 개정과 28번의 출시는 2026-12-09에, 39·40·43~47번은 2026-12-11에, 48~56번은 2026-12-12에 원문을 열어 대조했다. 42번은 2026-12-06에 대조했다. 16·17번은 표준 문서에 실린 수치이며 이번에 원문을 다시 열지는 않았다. 미 공동 성명의 원문 표기는 AI가 아니라 SI다. NSA 별도 권고문은 원문을 열람하지 못했다. 9장에 실은 권고문 문구는 31번 글의 재인용이다. 33번은 심사를 거치지 않은 프리프린트이며 심사 전인 OpenAI의 정리를 전제로 한다. 비공개 발견과의 관계는 확인된 바 없다. 36번 경고는 이유를 밝히지 않았고 비공개 발견과의 관계도 확인된 바 없다. 37번은 표준이 아닌 연구 그룹 초안이다. 41번은 Buterin의 글을 옮긴 보도이며 그 글의 원문은 열람하지 못했다. 43번이 옮긴 New York Times 기사는 원문을 열람하지 못했고 출처는 익명이다. 48번 성명은 서명을 계속 받고 있어 서명자 수가 늘 수 있다. 51번의 “can be exploited without a quantum computer”는 공급사의 설명이며 대상 알고리즘과 약화 정도는 적지 않았다. 55번의 결과는 그 글이 밝힌 대로 배포된 표준을 대상으로 한 것이 아니다. 56번은 개인 발언이다. “가정”과 “판단” 표시가 붙은 두 장과 부록 두 장은 사실이 아니다. 부록의 계산: 2<sup>85</sup>회는 42번의 추측이며 확인된 수치가 아니다. 연산 하나를 점 덧셈 한 번으로 보았고 메모리와 사전 계산 비용은 넣지 않았다. 기간은 계산량을 초당 연산으로 나눈 값이고, 초당 연산은 전력을 연산당 에너지로 나눈 값이다. GPU 속도는 44번의 secp256k1 실측값(RTX 5090 한 장, 575W)을 P-256에 그대로 적용했고, 장당 2,000달러는 가정이다. 점 덧셈 1회의 에너지는 46번의 실측값에서 환산하면 약 1.5nJ이고, 최신 공정의 전용 설계로 3배 개선된다고 보아 0.5nJ를 중앙값으로, 0.2~2nJ를 범위로 잡았다(가정). 장비 단가는 45번의 유통 가격 상단(7,700달러 ÷ 5,510W, W당 약 1.4달러)이고 전기 단가도 45번의 수치다. 설비 W당 0.4달러, 칩 설계 3억 달러, 설계·생산 1~2년은 가정이다. Bitcoin 채굴 전력의 하한은 47번의 해시레이트에 45번의 채굴기 효율(9.5J/TH)을 곱한 값(약 9.2GW)이고, 상한은 한 해 채굴 보상(블록당 3.125BTC, 47번의 가격으로 약 78억 달러)을 전부 kWh당 0.05달러의 전기료로 쓴 경우(약 17.7GW)다.</p>
+  <p>판 이력 · v1 2026-12-04 20장 · v2 2026-12-04 10장으로 재구성 · v3 2026-12-05 NIST 성명과 Chrome의 P-256 CA 키 조치 반영(1·4·6·7·8·9·10장). v2의 “NIST 게시물 없음”과 “256비트 타원곡선 약화설은 근거가 없는 것” 분류를 고쳤다. · v4 2026-12-06 Anthropic·OpenAI 성명, Edge, Schneier 글, 공개 논문 반영(1·2·4~10장). 8장의 가정을 “256비트 타원곡선에 대한 새 고전 공격” 하나로 좁혔고 9장의 제안을 그에 맞췄다. · v5 2026-12-06 가정의 표현을 “타원곡선에 대한 새 고전 공격, 256비트 크기부터 위험”으로 고치고(1·6·8·9·10장), 공개 논문을 정황에서 빼 “근거가 아니다”로 옮겼다. · v6 2026-12-06 가정의 주어를 타원곡선 전체로 바꿨다: 8장 “타원곡선의 보안 강도를 다시 매겨야 한다”, 9장 “여유가 줄었다고 보고 계획하고 256비트 크기부터 바꾼다”(6·8·9장). · v7 2026-12-07 Microsoft의 Windows 일정(2027-02-23)과 Ethereum Foundation의 BN254 경고를 반영했다(1·5~10장). 격자 논문을 다루던 5장을 BN254 경고로 바꾸고, 격자 논문은 1장의 한 칸과 4장의 카드 하나로 줄였다. 8장에 Bernstein의 반론을 덧붙였다. · v8 2026-12-07 문장을 암호 분야에서 쓰는 표현으로 다듬었다(전 장, 사실 내용은 그대로): 보안 강도 재평가, security margin, 신뢰 중단, 공격 복잡도, 점근적 결과, generic 공격, ECDLP. · v9 2026-12-07 9장 제목의 첫 문장을 “긴급 대응 상황은 아니다”에서 “실제 상황으로 보고 차분하게 대응한다”로 바꿨다. 앞 문장은 12-04에 과잉 반응을 가라앉히려고 쓴 것이고, 그 뒤로 날짜가 정해진 조치가 이어졌다. “즉각적 위협은 아니다”라는 평가는 4·7장의 인용으로 남아 있다. · v10 2026-12-11 Mozilla의 Firefox 일정(2027-03-15, CA 격주 보고)과 Apple Root Program Policy 2.1(2027-01-15 발급 금지, 03-15 차단)을 반영했다(1·6~10장). GTS의 폐기 시한을 12-07 개정대로 “2027-03-15까지”로 고치고, BN254 경고의 근거에 대한 Buterin의 설명(보도 재인용)을 6장에 넣었다. 부록 한 장을 더했다: 소문의 2<sup>85</sup>회가 사실일 때의 실행 비용 추정. 출처 39~46번 추가. · v11 2026-12-11 6장에서 “P-256이 지금 실제로 공격 가능하다는 주장”을 “근거가 없는 것”에서 빼고, “알 수 없는 것”에 “P-256에 실행 가능한 공격이 있는가”로 옮겼다. 공식 발표와 공격 사례는 없지만 root program 네 곳의 조치가 한 방향이기 때문이다. “근거가 없는 것”에는 RSA-2048 소문만 남는다. · v12 2026-12-11 부록을 두 장으로 다시 짰다. 부록 1은 설비 규모별로 초당 연산, 1년 계산량, 2<sup>85</sup>회까지의 기간, 비용을 표로 보인다. 부록 2는 같은 설비에서 계산량별 기간과 Bitcoin 채굴 전력(9~18GW)과의 비교다. 출처 47번 추가. · v13 2026-12-11 부록 2의 제목에서 첫 문장 “1비트마다 기간은 두 배다”를 뺐다. · v14 2026-12-12 암호 연구자 161명의 공개 성명(12-11)을 새 6장으로 넣었다. 그 뒤의 장 번호는 하나씩 밀렸다(현재 상황 7장, 먼저 움직인 곳 8장, 가정 9장, 판단 10장, 남은 질문 11장). CA와 CDN의 교체 일정(Sectigo 12-14, Cloudflare 2027-01-15, Certbot 5.11.0)을 1·7·8장에, Cloudflare와 Google Android의 문구와 Wouters의 발언을 9장에 반영했다. 1장 제목을 “root program 네 곳에 이어 CA와 CDN이 P-256 교체를 앞당겼다”로 바꿨다. 11장에 질문 하나를 더했다. 출처 48~56번 추가.</p>
 </div>
 
 <div id="hud">
   <button id="refsb" type="button" title="출처 (S)">출처</button>
   <button id="auto" type="button" aria-pressed="false" title="자동 넘김 (A)">자동</button>
   <button id="prev" type="button" aria-label="이전">‹</button>
-  <span id="count">1 / 12</span>
+  <span id="count">1 / 13</span>
   <button id="next" type="button" aria-label="다음">›</button>
 </div>
 
