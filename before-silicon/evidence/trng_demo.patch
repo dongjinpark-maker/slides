@@ -1,0 +1,51 @@
+diff --git a/hw/arm/virt.c b/hw/arm/virt.c
+index 219597c..ac19055 100644
+--- a/hw/arm/virt.c
++++ b/hw/arm/virt.c
+@@ -1552,6 +1552,26 @@ static void create_uart(const VirtMachineState *vms, int uart,
+     g_free(nodename);
+ }
+ 
++/* 발표용 예시 장치: MMIO 0x090d0000, SPI 11, DT 노드 "demo,trng" */
++static void create_trng_demo(const VirtMachineState *vms)
++{
++    MachineState *ms = MACHINE(vms);
++    hwaddr base = 0x090d0000, size = 0x1000;
++    int irq = 11;
++    const char compat[] = "demo,trng";
++    char *nodename = g_strdup_printf("/trng@%" PRIx64, base);
++
++    sysbus_create_simple("trng-demo", base, qdev_get_gpio_in(vms->gic, irq));
++
++    qemu_fdt_add_subnode(ms->fdt, nodename);
++    qemu_fdt_setprop(ms->fdt, nodename, "compatible", compat, sizeof(compat));
++    qemu_fdt_setprop_sized_cells(ms->fdt, nodename, "reg", 2, base, 2, size);
++    qemu_fdt_setprop_cells(ms->fdt, nodename, "interrupts",
++                           gic_fdt_irq_type_spi(vms), irq,
++                           GIC_FDT_IRQ_FLAGS_LEVEL_HI);
++    g_free(nodename);
++}
++
+ static void create_rtc(const VirtMachineState *vms)
+ {
+     char *nodename;
+@@ -3207,6 +3227,7 @@ static void machvirt_init(MachineState *machine)
+     vms->highmem_ecam &= (!firmware_loaded || aarch64);
+ 
+     create_rtc(vms);
++    create_trng_demo(vms);
+ 
+     create_pcie(vms);
+     create_cxl_host_reg_region(vms);
+diff --git a/hw/misc/meson.build b/hw/misc/meson.build
+index 23265f6..33fdb02 100644
+--- a/hw/misc/meson.build
++++ b/hw/misc/meson.build
+@@ -6,6 +6,7 @@ system_ss.add(when: 'CONFIG_ISA_TESTDEV', if_true: files('pc-testdev.c'))
+ system_ss.add(when: 'CONFIG_PCI_TESTDEV', if_true: files('pci-testdev.c'))
+ system_ss.add(when: 'CONFIG_IOMMU_TESTDEV', if_true: files('iommu-testdev.c'))
+ system_ss.add(when: 'CONFIG_UNIMP', if_true: files('unimp.c'))
++system_ss.add(files('trng_demo.c'))
+ system_ss.add(when: 'CONFIG_EMPTY_SLOT', if_true: files('empty_slot.c'))
+ system_ss.add(when: 'CONFIG_LED', if_true: files('led.c'))
+ system_ss.add(when: 'CONFIG_PVPANIC_COMMON', if_true: files('pvpanic.c'))

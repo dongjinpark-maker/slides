@@ -1,0 +1,21 @@
+[    0.000000][    T0] Booting Linux on physical CPU 0x0000000000 [0x000f0510]
+[    0.000000][    T0] Machine model: linux,dummy-virt
+[    0.000000][    T0] earlycon: pl11 at MMIO 0x0000000009000000 (options '')
+[    0.000000][    T0] psci: PSCIv1.1 detected in firmware.
+[    0.000000][    T0] CPU features: detected: Branch Target Identification
+[    0.000000][    T0] CPU features: detected: Address authentication (IMP DEF algorithm)
+[    0.000000][    T0] CPU features: detected: Memory Tagging Extension
+[    0.000000][    T0] MTE: enabled in synchronous mode at EL1
+[    0.000000][    T0] kasan: KernelAddressSanitizer initialized (hw-tags, mode=sync, vmalloc=on, stacktrace=off, write_only=off)
+[    0.000000][    T0] GICv3: 256 SPIs implemented
+[    0.224423][    T0] CPU1: Booted secondary processor 0x0000000001 [0x000f0510]
+[    0.238528][    T0] CPU2: Booted secondary processor 0x0000000002 [0x000f0510]
+[    0.251729][    T0] CPU3: Booted secondary processor 0x0000000003 [0x000f0510]
+[    0.253087][    T1] smp: Brought up 1 node, 4 CPUs
+[    0.256127][    T1] CPU: All CPU(s) started at EL2
+[    0.262224][    T1] CPU features: detected: Guarded Control Stack (GCS)
+[    0.267488][    T1] CPU features: detected: Protected KVM
+[    0.268393][    T1] CPU features: detected: SME2
+[    0.330668][    T1] SVE: maximum available vector length 256 bytes per vector
+[    1.415611][    T1] kvm [1]: IPA Size Limit: 52 bits
+[    2.037612][    T1] kvm [1]: Protected hVHE mode initialized successfully

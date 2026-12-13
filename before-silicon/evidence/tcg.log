@@ -1,0 +1,229 @@
+PROLOGUE: [size=45]
+0x7f5270000000:  
+OBJD-H: 55534154415541564157488bef4881c478fbffffffe633c04881c488040000c5
+OBJD-H: f877415f415e415d415c5b5dc3
+
+----------------
+IN: 
+0x40080000:  
+OBJD-T: 0020a1d2e10000102214403862000034
+
+OP:
+ ld_i32 loc0,env,$0xffffffffffffffec
+ brcond_i32 loc0,$0x0,lt,$L0
+ st8_i32 $0x0,env,$0xfffffffffffffff0
+
+ ---- 0000000000000000 0000000000000000 0000000000000000
+ mov_i64 x0,$0x9000000
+
+ ---- 0000000000000004 0000000000000000 0000000000000000
+ add_i64 x1,pc,$0x20
+
+ ---- 0000000000000008 0000000000000000 0000000000000000
+ mov_i64 loc4,x1
+ mov_i64 loc5,loc4
+ qemu_ld_i64 x2,loc5,noat+al+ub,2
+ add_i64 loc4,loc4,$0x1
+ mov_i64 x1,loc4
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 000000000000000c 0000000000000000 0000000000000000
+ extract_i64 loc7,x2,$0x0,$0x20
+ brcond_i64 loc7,$0x0,eq,$L1
+ add_i64 pc,pc,$0x10
+ goto_tb $0x0
+ exit_tb $0x7f5270000040
+ set_label $L1
+ add_i64 pc,pc,$0x18
+ goto_tb $0x1
+ exit_tb $0x7f5270000041
+ set_label $L0
+ exit_tb $0x7f5270000043
+
+OUT: [size=224]
+  -- guest addr 0x0000000000000000 + tb prologue
+0x7f5270000100:  
+OBJD-H: 8b5dec85db0f8ca1000000c645f00048c7454000000009
+  -- guest addr 0x0000000000000004
+0x7f5270000117:  
+OBJD-H: 488b9d400100004c8d63204c896548
+  -- guest addr 0x0000000000000008
+0x7f5270000126:  
+OBJD-H: 498bfc48c1ef0748237da048037da8498bf44881e600f0ffff483b370f857000
+OBJD-H: 0000488b7f18450fb62c3c4c896d5049ffc44c896548c645f001
+  -- guest addr 0x000000000000000c
+0x7f5270000160:  
+OBJD-H: 4d85ed0f841f0000004883c31048899d40010000666690e900000000488d05bd
+OBJD-H: feffffe990feffff488b9d400100004883c31848899d4001000090e900000000
+OBJD-H: 488d059afeffffe96cfeffff488d0590feffffe960feffff
+  -- tb slow paths + alignment
+0x7f52700001b8:  
+OBJD-H: 498bf4488bfdba025c0100488d0d87ffffffff15080000004c8be8e979ffffff
+  data: [size=8]
+0x7f52700001d8:  .quad  0x000055de5743fe70
+
+----------------
+IN: 
+0x40080010:  
+OBJD-T: 020000b9fdffff17
+
+OP:
+ ld_i32 loc0,env,$0xffffffffffffffec
+ brcond_i32 loc0,$0x0,lt,$L0
+ st8_i32 $0x0,env,$0xfffffffffffffff0
+
+ ---- 0000000000000010 0000000000000000 0000000000001c10
+ mov_i64 loc2,x0
+ mov_i64 loc3,loc2
+ qemu_st_i64 x2,loc3,noat+al+leul,2
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 0000000000000014 0000000000000000 0000000000000000
+ add_i64 pc,pc,$0xfffffffffffffff8
+ goto_tb $0x0
+ exit_tb $0x7f5270000200
+ set_label $L0
+ exit_tb $0x7f5270000203
+
+OUT: [size=160]
+  -- guest addr 0x0000000000000010 + tb prologue
+0x7f52700002c0:  
+OBJD-H: 8b5dec85db0f8c61000000c645f000488b5d504c8b6540498bfc48c1ef074823
+OBJD-H: 7da048037da8498bf44881e603f0ffff483b77080f853e000000488b7f184189
+OBJD-H: 1c3cc645f001
+  -- guest addr 0x0000000000000014
+0x7f5270000306:  
+OBJD-H: 488b9d400100004883c3f848899d40010000666690e900000000488d05d9feff
+OBJD-H: ffe9ecfcffff488d05d0feffffe9e0fcffff
+  -- tb slow paths + alignment
+0x7f5270000338:  
+OBJD-H: 498bf48bd3488bfdb9425c01004c8d05b6ffffffff1506000000e9abffffff90
+  data: [size=8]
+0x7f5270000358:  .quad  0x000055de57440230
+
+----------------
+IN: 
+0x40080010:  
+OBJD-T: 020000b9
+
+OP:
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 0000000000000010 0000000000000000 0000000000001c10
+ mov_i64 loc0,x0
+ mov_i64 loc1,loc0
+ qemu_st_i64 x2,loc1,noat+al+leul,2
+ add_i64 pc,pc,$0x4
+ goto_tb $0x1
+ exit_tb $0x7f5270000381
+
+OUT: [size=136]
+  -- guest addr 0x0000000000000010 + tb prologue
+0x7f5270000440:  
+OBJD-H: c645f001488b5d504c8b6540498bfc48c1ef0748237da048037da8498bf44881
+OBJD-H: e603f0ffff483b77080f852d000000488b7f1841891c3c488b9d400100004883
+OBJD-H: c30448899d400100006690e900000000488d05eafeffffe97cfbffff
+  -- tb slow paths + alignment
+0x7f527000049c:  
+OBJD-H: 498bf48bd3488bfdb9425c01004c8d05c7ffffffff150a000000e9bcffffff90
+OBJD-H: 90909090
+  data: [size=8]
+0x7f52700004c0:  .quad  0x000055de57440230
+
+----------------
+IN: 
+0x40080014:  
+OBJD-T: fdffff17
+
+OP:
+ ld_i32 loc0,env,$0xffffffffffffffec
+ brcond_i32 loc0,$0x0,lt,$L0
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 0000000000000014 0000000000000000 0000000000000000
+ add_i64 pc,pc,$0xfffffffffffffff4
+ goto_tb $0x0
+ exit_tb $0x7f5270000500
+ set_label $L0
+ exit_tb $0x7f5270000503
+
+OUT: [size=64]
+  -- guest addr 0x0000000000000014 + tb prologue
+0x7f52700005c0:  
+OBJD-H: 8b5dec85db0f8c29000000c645f001488b9d400100004883c3f448899d400100
+OBJD-H: 006690e900000000488d0511ffffffe924faffff488d0508ffffffe918faffff
+
+----------------
+IN: 
+0x40080008:  
+OBJD-T: 2214403862000034
+
+OP:
+ ld_i32 loc0,env,$0xffffffffffffffec
+ brcond_i32 loc0,$0x0,lt,$L0
+ st8_i32 $0x0,env,$0xfffffffffffffff0
+
+ ---- 0000000000000008 0000000000000000 0000000000000000
+ mov_i64 loc2,x1
+ mov_i64 loc3,loc2
+ qemu_ld_i64 x2,loc3,noat+al+ub,2
+ add_i64 loc2,loc2,$0x1
+ mov_i64 x1,loc2
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 000000000000000c 0000000000000000 0000000000000000
+ extract_i64 loc5,x2,$0x0,$0x20
+ brcond_i64 loc5,$0x0,eq,$L1
+ add_i64 pc,pc,$0x8
+ goto_tb $0x0
+ exit_tb $0x7f5270000640
+ set_label $L1
+ add_i64 pc,pc,$0x10
+ goto_tb $0x1
+ exit_tb $0x7f5270000641
+ set_label $L0
+ exit_tb $0x7f5270000643
+
+OUT: [size=216]
+  -- guest addr 0x0000000000000008 + tb prologue
+0x7f5270000700:  
+OBJD-H: 8b5dec85db0f8c95000000c645f000488b5d48488bfb48c1ef0748237da04803
+OBJD-H: 7da8488bf34881e600f0ffff483b370f8577000000488b7f18440fb6243b4c89
+OBJD-H: 655048ffc348895d48c645f001
+  -- guest addr 0x000000000000000c
+0x7f527000074d:  
+OBJD-H: 4d85e40f8426000000488b9d400100004883c30848899d40010000666690e900
+OBJD-H: 000000488d05c9feffffe99cf8ffff488b9d400100004883c31048899d400100
+OBJD-H: 0090e900000000488d05a6feffffe978f8ffff488d059cfeffffe96cf8ffff
+  -- tb slow paths + alignment
+0x7f52700007ac:  
+OBJD-H: 488bf3488bfdba025c0100488d0d80ffffffff150c0000004c8be0e972ffffff
+OBJD-H: 90909090
+  data: [size=8]
+0x7f52700007d0:  .quad  0x000055de5743fe70
+
+----------------
+IN: 
+0x40080018:  
+OBJD-T: 7f2003d5
+
+OP:
+ ld_i32 loc0,env,$0xffffffffffffffec
+ brcond_i32 loc0,$0x0,lt,$L0
+ st8_i32 $0x1,env,$0xfffffffffffffff0
+
+ ---- 0000000000000018 0000000000000000 0000000000000000
+ add_i64 pc,pc,$0x4
+ call wfi,$0x0,$0,env,$0x4
+ exit_tb $0x0
+ set_label $L0
+ exit_tb $0x7f5270000803
+
+OUT: [size=72]
+  -- guest addr 0x0000000000000018 + tb prologue
+0x7f52700008c0:  
+OBJD-H: 8b5dec85db0f8c29000000c645f001488b9d400100004883c30448899d400100
+OBJD-H: 00be04000000488bfdff1511000000e922f7ffff488d0508ffffffe918f7ffff
+  data: [size=8]
+0x7f5270000900:  .quad  0x000055de5789c5d0
+

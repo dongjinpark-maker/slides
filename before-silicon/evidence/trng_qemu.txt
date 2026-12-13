@@ -1,0 +1,153 @@
+# 가상의 IP trng-demo 의 기록: QEMU 장치 모델 → 베어메탈 테스트 → 리눅스 드라이버 → 오류 주입
+# 전부 upstream QEMU 11.1.0 (git 태그 v11.1.0) 과 upstream Linux 6.12 (kernel.org tarball, arm64 defconfig) 에서 했다.
+# 모델 · 테스트 · 드라이버 · 실행 스크립트는 AI 코딩 에이전트가 작성하고 직접 빌드 · 실행했다. 사람이 고친 줄은 없다.
+# 독립 리뷰는 다른 AI 모델이 했다(다섯 번). 하드웨어 담당자의 검토는 받지 않았다.
+
+## 1. 첫 모델 (trng_demo_v1.c, 121줄, 폴링 전용) 과 머신 연결 두 줄
+#   hw/misc/meson.build:  system_ss.add(files('trng_demo.c'))
+#   hw/arm/virt.c:        sysbus_create_simple("trng-demo", 0x090d0000, NULL);
+#   빌드: ../configure --target-list=aarch64-softmmu --disable-docs --disable-werror --enable-fdt=internal && make -j18
+#         20코어 PC(WSL2)에서 configure 부터 링크까지 206초. 첫 빌드에 통과.
+#   이 모델은 STATUS 를 세 번 읽으면 READY 가 섰다. 첫 테스트는 드라이버가 돌아오기만 하면 PASS 를 찍었다.
+
+(qemu) info mtree -f
+  00000000090d0000-00000000090d0fff (prio 0, i/o): trng-demo
+
+## 2. 독립 리뷰에서 나온 결함 여덟과 고친 것
+#   (1) 모델이 READY 전의 DATA 읽기에 난수를 돌려주고 테스트는 값을 보지 않아, READY 를 기다리지 않는
+#       드라이버(trng.S 의 trng_read_nowait)도 통과했다. 재현: 첫 모델 + 첫 테스트 → "PASS 0xf4e71ec6"
+#       → 스펙에 동작을 정했다: READY 전의 DATA 읽기는 0 을 돌려주고 STATUS.ERR=1 (trng_demo_review_fix.diff)
+#   (2) 고친 테스트가 FAIL 을 찍고도 종료 코드 0 으로 끝났다 → 세미호스팅으로 종료 코드를 넘긴다
+#   (3) 종료 코드 1 하나로는 실패 원인을 구분하지 못했고, 읽은 값을 확인하지 않았다
+#       → 원인별 종료 코드(2, 3), 드라이버가 받은 값을 출력, 실행 스크립트가 종료 코드와 출력을 둘 다 비교
+#   (4) 리눅스 드라이버가 hwrng 등록 전에 성공 로그를 찍었다 → 등록이 끝난 뒤에 찍고, 유저스페이스에서 읽어 확인
+#   (5) 리눅스 실행 스크립트가 등록 로그만 보고 통과시켰다(/dev/hwrng 읽기 성공 줄을 요구하지 않았다)
+#       → 경우마다 기대하는 줄 둘을 모두 요구한다
+#   (6) 리눅스 드라이버가 hwrng 의 wait 인자를 무시했다 → 비차단 읽기에는 0 을 돌려준다
+#   (7) READY 를 기다리지 않는 드라이버의 시험이 호스트 타이밍에 기댔다. 가상 시계가 호스트 시간으로 흘러서,
+#       START 와 DATA 읽기 사이에 호스트가 200us 넘게 멈추면 잘못된 드라이버가 통과할 수 있었다
+#       → 가상 시계를 명령 수에 묶었다(-icount). 시각이 걸린 장치 동작은 qtest 로 따로 시험한다(3-1)
+#   (8) 멈춘 경우를 timeout 의 124 로만 판정해, 어디서 왜 멈췄는지 알 수 없었다
+#       → 멈추면 PC 와 STATUS 를 읽어 적고, 그 줄도 기대 출력과 비교한다
+#   여덟 가운데 여섯((1)(2)(3)(5)(7)(8))이 '시험이 무엇을 확인하는가'에 관한 것이었다.
+
+## 3. 지금의 모델 (trng_demo.c, 159줄) 과 시험 둘
+#   READY 는 START 뒤 가상 시계로 200us 에 선다. IRQ 선과 ready-bit, fault-no-irq 프로퍼티가 있다.
+#
+# 3-1. 장치 모델의 레지스터 동작 (qtest_trng.py)
+#   QEMU 의 qtest 로 게스트 CPU 없이 레지스터 접근과 가상 시계를 시험이 직접 움직인다.
+#   "START 뒤 199us 에는 READY 가 없고 200us 에 선다"처럼 시각이 걸린 동작과 IRQ 선의 변화, 리셋을 실행 환경과 무관하게 확인한다.
+#   READY bit 0 과 4 에서 각각 18개, 오류 주입 프로퍼티 2개. 세 번 돌려 출력이 같았다.
+#   시험이 실패할 수 있는지도 확인했다: 모델을 ready-bit=4 로 띄우고 bit 0 의 기대값으로 돌리면 4개가 실패하고 종료 코드 1.
+#   통과가 뜻하는 것은 모델이 아래 "모델을 쓰면서 정한 동작"대로 움직인다는 것이다. 그 동작이 맞는지는 하드웨어 담당자가 정한다.
+$ QEMU=…/qemu-system-aarch64 ./qtest_trng.py
+READY bit 0: 리셋 직후 STATUS                                  ok     0x00
+READY bit 0: START 뒤 199us 의 STATUS                        ok     0x00
+READY bit 0: START 뒤 200us 의 STATUS                        ok     0x01
+READY bit 0: STATUS 를 다시 읽어도 READY 유지                      ok     0x01
+READY bit 0: DATA 를 읽은 뒤의 STATUS                           ok     0x00
+READY bit 0: READY 전에 읽은 DATA                              ok     0x00
+READY bit 0: 그 뒤의 STATUS (ERR)                             ok     0x80
+READY bit 0: 200us 에는 READY 와 ERR 가 함께                     ok     0x81
+READY bit 0: 다음 START 뒤의 STATUS (ERR 지워짐)                  ok     0x00
+READY bit 0: busy 중 START: 첫 START 뒤 250us 의 STATUS        ok     0x00
+READY bit 0: busy 중 START: 둘째 START 뒤 200us 의 STATUS       ok     0x01
+READY bit 0: IE: READY 전의 IRQ 선 변화                         ok     []
+READY bit 0: IE: READY 가 서는 순간                             ok     ['raise']
+READY bit 0: IE 를 내리면                                      ok     ['lower']
+READY bit 0: IE 를 다시 올리면 (READY 유지 중)                      ok     ['raise']
+READY bit 0: DATA 를 읽으면                                    ok     ['lower']
+READY bit 0: 리셋 뒤 300us 의 STATUS (요청 버림)                   ok     0x00
+READY bit 0: 리셋 뒤의 CTRL (IE 내려감)                           ok     0x00
+READY bit 4: 리셋 직후 STATUS                                  ok     0x00
+READY bit 4: START 뒤 199us 의 STATUS                        ok     0x00
+READY bit 4: START 뒤 200us 의 STATUS                        ok     0x10
+READY bit 4: STATUS 를 다시 읽어도 READY 유지                      ok     0x10
+READY bit 4: DATA 를 읽은 뒤의 STATUS                           ok     0x00
+READY bit 4: READY 전에 읽은 DATA                              ok     0x00
+READY bit 4: 그 뒤의 STATUS (ERR)                             ok     0x80
+READY bit 4: 200us 에는 READY 와 ERR 가 함께                     ok     0x90
+READY bit 4: 다음 START 뒤의 STATUS (ERR 지워짐)                  ok     0x00
+READY bit 4: busy 중 START: 첫 START 뒤 250us 의 STATUS        ok     0x00
+READY bit 4: busy 중 START: 둘째 START 뒤 200us 의 STATUS       ok     0x10
+READY bit 4: IE: READY 전의 IRQ 선 변화                         ok     []
+READY bit 4: IE: READY 가 서는 순간                             ok     ['raise']
+READY bit 4: IE 를 내리면                                      ok     ['lower']
+READY bit 4: IE 를 다시 올리면 (READY 유지 중)                      ok     ['raise']
+READY bit 4: DATA 를 읽으면                                    ok     ['lower']
+READY bit 4: 리셋 뒤 300us 의 STATUS (요청 버림)                   ok     0x00
+READY bit 4: 리셋 뒤의 CTRL (IE 내려감)                           ok     0x00
+fault-no-irq: 200us 의 STATUS                               ok     0x01
+fault-no-irq: IRQ 선 변화                                     ok     []
+모두 통과
+[exit 0]
+
+# 3-2. 베어메탈 드라이버 (test_trng.S, run_trng_tests.sh, hang_probe.py)
+#   테스트는 드라이버를 두 번 부르고, 돌아올 때마다 STATUS 의 ERR 와 READY 를 확인한다.
+#   판정: 종료 코드 0 통과 / 2 READY 전 DATA 읽기 / 3 READY 가 안 내려감 / 124 3초 안에 끝나지 않음.
+#   끝나지 않으면 QEMU 모니터에서 PC 와 STATUS 를 읽어 멈춘 함수와 그때의 STATUS 를 한 줄로 적는다(HANG: …).
+#   가상 시계는 실행한 명령 수로 흐른다(-icount shift=7). 호스트가 느려도 START 와 그다음 접근 사이의 가상 시간은 같다.
+#   코어 20개에 바쁜 루프 24개를 띄워 놓고 여섯 번 돌린 출력이 부하 없이 돌린 출력과 같았다.
+#   DATA 값은 고정 시드(-seed 7)의 기대 출력과 비교한다. 난수의 품질은 시험하지 않는다.
+$ QEMU=…/qemu-system-aarch64 ./run_trng_tests.sh
+스펙 v0.3 + 드라이버 v0.3 exit 0   (기대 0  ) ok         PASS 0xf4e71ec6 0x2578082a
+스펙 v0.4 + 드라이버 v0.3 exit 124 (기대 124) ok         HANG: in trng_read, STATUS=0x00000010
+스펙 v0.4 + 드라이버 v0.4 exit 0   (기대 0  ) ok         PASS 0xf4e71ec6 0x2578082a
+READY 를 안 기다리는 드라이버 exit 2   (기대 2  ) ok         FAIL: DATA read before READY (STATUS.ERR=1), driver got 0x00000000
+[runner exit 0]
+
+## 4. 리눅스 드라이버 (trng_demo_linux.c, 132줄) 와 유저스페이스 (trng_init.c)
+#   QEMU: 머신 연결을 함수 하나로 바꿨다(trng_demo.patch, hw/arm/virt.c 에 21줄). 장치 생성 + GIC SPI 11 연결 + DT 노드.
+#   $ qemu-system-aarch64 -M virt,dumpdtb=virt.dtb -cpu max ; dtc -I dtb -O dts virt.dtb
+	trng@90d0000 {
+		interrupts = <0x00 0x0b 0x04>;
+		reg = <0x00 0x90d0000 0x00 0x1000>;
+		compatible = "demo,trng";
+	};
+#   Linux 6.12: drivers/misc/trng_demo.c 를 obj-y 로 추가. 전체 빌드 371초(make -j20 Image), 드라이버만 고친 재빌드 18~24초.
+#   드라이버는 probe 에서 자가 시험(IRQ 를 기다려 DATA 를 한 번 읽는다)을 하고 hwrng 로 등록한다.
+#   initramfs 의 /init (trng_init.c) 은 /dev/hwrng 에서 4바이트를 두 번 읽어 찍고 전원을 끈다.
+#   스펙 v0.4 에 맞춘 드라이버는 다시 빌드하는 대신 부트 파라미터 trng_demo.ready_bit=4 로 바꿨다.
+#   실행 스크립트는 경우마다 기대하는 줄 둘(등록 로그와 /dev/hwrng 읽기, 또는 probe 실패와 읽기 실패)이 모두 있고
+#   나오면 안 되는 줄이 없고 QEMU 가 전원 끄기로 끝났는지를 본다.
+#   예제 드라이버다. 비차단 읽기(wait=false)에는 0 을 돌려주고, suspend/resume 과 오류 뒤의 복구는 다루지 않는다.
+#   아래는 콘솔에서 trng_demo 가 들어간 줄과 /init 의 출력 전부다(시각 열은 뺐다). DATA 값은 부팅마다 다르다. 네 번 부팅에 10초 안쪽.
+$ QEMU=… KERNEL=…/Image INITRD=…/initramfs.cpio.gz ./run_linux_tests.sh
+== 스펙 v0.3 + 드라이버 v0.3: exit 0, ok
+trng_demo 90d0000.trng: registered: irq 16, READY bit 0, self-test DATA 0xbb1157fe
+init: rng_current = trng-demo
+init: /dev/hwrng read 0xca0b5ba8 0xca3b39d3
+== 스펙 v0.4 + 드라이버 v0.3: exit 0, ok
+trng_demo 90d0000.trng: IRQ came but READY(bit 0) is not set, STATUS=0x10
+trng_demo 90d0000.trng: error -EIO: self test failed
+trng_demo 90d0000.trng: probe with driver trng_demo failed with error -5
+init: rng_current = none
+init: /dev/hwrng read failed: No such device
+== 스펙 v0.4 + 드라이버 v0.4: exit 0, ok
+Kernel command line: console=ttyAMA0 panic=-1 trng_demo.ready_bit=4
+trng_demo 90d0000.trng: registered: irq 16, READY bit 4, self-test DATA 0xf3678ae7
+init: rng_current = trng-demo
+init: /dev/hwrng read 0x12af7077 0xf997c25c
+== 오류 주입: IRQ 끊김: exit 0, ok
+trng_demo 90d0000.trng: no IRQ within 100 ms
+trng_demo 90d0000.trng: error -ETIMEDOUT: self test failed
+trng_demo 90d0000.trng: probe with driver trng_demo failed with error -110
+init: rng_current = none
+init: /dev/hwrng read failed: No such device
+[runner exit 0]
+
+## 걸린 시간 (벽시계)
+#   첫 모델: QEMU 전체 빌드 206초. 작성 시간은 따로 재지 않았다.
+#   IRQ · DT 추가와 리눅스 드라이버: 작업 시작에서 첫 probe 까지 428초. 그중 커널 빌드 371초.
+#   오류 주입 프로퍼티, 테스트 재작성, 유저스페이스 확인, qtest: 재지 않았다(QEMU 재빌드 2초, 커널 재빌드 18~24초, 부팅 네 번 10초 안쪽, qtest 1초 안쪽).
+#   빌드 실패: 테스트의 어셈블 오류 1회(tst 의 즉치값 범위). 모델과 드라이버는 첫 빌드에 통과.
+#   사람이 같은 일을 했을 때와 비교해 재지 않았다.
+
+## 레지스터 표에 없어 모델을 쓰면서 정한 동작 (하드웨어 담당자의 확정이 필요하다)
+#   다섯 모두 qtest_trng.py 가 모델에서 확인한다(3-1). 하드웨어 담당자가 확정한 것은 없다.
+#   1. READY 는 DATA 를 읽을 때 내려간다(STATUS 를 읽어서는 안 내려간다)
+#   2. READY 전에 DATA 를 읽으면 0 을 돌려주고 STATUS.ERR 를 세운다. 다음 START 가 ERR 를 지운다
+#   3. IRQ 는 READY 이고 IE 일 때 선다. DATA 를 읽거나 IE 를 내리면 내려간다(레벨)
+#   4. busy 중에 START 를 다시 쓰면 처음부터 다시 센다
+#   5. 리셋이 들어오면 진행 중인 요청은 버려지고 IE 도 내려간다
+#   모델에 없는 것: 상태 저장·복원(VMState). 스냅샷에서 진행 중인 요청을 이어 가는 시험은 지금 모델로는 못 한다.

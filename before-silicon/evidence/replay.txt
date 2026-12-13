@@ -1,0 +1,23 @@
+# 되감기(reverse-stepi) 기록. upstream QEMU 11.1.0, hello.elf (hello.S + link.ld)
+# 준비: 스냅샷을 담을 빈 qcow2 드라이브
+$ qemu-img create -f qcow2 snap.qcow2 64M
+
+# 1) 녹화. hello 는 글자를 찍고 무한 루프에 들어가므로 3초 뒤에 끝냈다.
+$ timeout 3 qemu-system-aarch64 -M virt,secure=on -cpu max -display none -kernel hello.elf \
+      -drive file=snap.qcow2,if=none,id=rr -icount shift=auto,rr=record,rrfile=hello.rr,rrsnapshot=init -serial stdio
+Hello, SoC
+(hello.rr 3526 바이트)
+
+# 2) 재생하면서 gdb 원격 프로토콜로 붙는다 (rr_replay.py)
+$ qemu-system-aarch64 -M virt,secure=on -cpu max -display none -kernel hello.elf \
+      -drive file=snap.qcow2,if=none,id=rr -icount shift=auto,rr=replay,rrfile=hello.rr,rrsnapshot=init -S -gdb tcp::12377 &
+$ python3 rr_replay.py 12377
+qSupported has ReverseStep+: True
+start          pc 0x40080000  x1 0x0  x2 0x0
+break *0x40080010 -> OK
+continue -> T05thread:01;
+at breakpoint  pc 0x40080010  x1 0x40080021  x2 0x48
+reverse-stepi -> T05thread:01;
+after bs #1    pc 0x4008000c  x1 0x40080021  x2 0x48
+reverse-stepi -> T05thread:01;
+after bs #2    pc 0x40080008  x1 0x40080020  x2 0x0

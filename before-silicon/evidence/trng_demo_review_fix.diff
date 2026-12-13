@@ -1,0 +1,59 @@
+--- a/hw/misc/trng_demo.c (처음, 121줄)
++++ b/hw/misc/trng_demo.c (리뷰 뒤, 131줄)
+@@ -4,7 +4,8 @@
+  * 레지스터 맵
+  *   0x00 CTRL    [0]     START  (W)  1 을 쓰면 난수 생성을 시작한다
+  *   0x04 STATUS  [n]     READY  (R)  값이 준비되면 1.  스펙 v0.3: n = 0,  v0.4: n = 4
+- *   0x08 DATA    [31:0]         (R)  난수. 읽으면 READY 가 내려간다
++ *                [7]     ERR    (R)  READY 전에 DATA 를 읽으면 1. 다음 START 에서 지워진다 (v0.5)
++ *   0x08 DATA    [31:0]         (R)  난수. 읽으면 READY 가 내려간다. READY 전에 읽으면 0 (v0.5)
+  *
+  * READY 의 비트 위치는 "ready-bit" 프로퍼티로 고른다(스펙 판을 흉내 낸다).
+  *   -global trng-demo.ready-bit=4
+@@ -25,6 +26,7 @@
+ #define REG_STATUS  0x04
+ #define REG_DATA    0x08
+ #define CTRL_START  (1u << 0)
++#define STATUS_ERR  (1u << 7)
+ #define BUSY_POLLS  3           /* START 뒤 STATUS 를 세 번 읽어야 READY 가 선다 */
+ 
+ struct TrngDemoState {
+@@ -32,6 +34,7 @@
+     MemoryRegion iomem;
+     uint8_t ready_bit;          /* 프로퍼티: READY 의 비트 위치 */
+     bool started;
++    bool err;                   /* READY 전에 DATA 를 읽었다 */
+     uint32_t countdown;
+ };
+ 
+@@ -45,8 +48,13 @@
+         if (s->started && s->countdown > 0) {
+             s->countdown--;
+         }
+-        return (s->started && s->countdown == 0) ? (1u << s->ready_bit) : 0;
++        v = (s->started && s->countdown == 0) ? (1u << s->ready_bit) : 0;
++        return v | (s->err ? STATUS_ERR : 0);
+     case REG_DATA:
++        if (!(s->started && s->countdown == 0)) {
++            s->err = true;      /* v0.5: 준비되기 전의 읽기는 0 을 돌려주고 ERR 를 세운다 */
++            return 0;
++        }
+         qemu_guest_getrandom_nofail(&v, sizeof(v));
+         s->started = false;     /* 읽으면 READY 가 내려간다 */
+         return v;
+@@ -63,6 +71,7 @@
+     if (off == REG_CTRL) {
+         if (val & CTRL_START) {
+             s->started = true;
++            s->err = false;
+             s->countdown = BUSY_POLLS;
+         }
+     } else {
+@@ -82,6 +91,7 @@
+     TrngDemoState *s = TRNG_DEMO(dev);
+ 
+     s->started = false;
++    s->err = false;
+     s->countdown = 0;
+ }
+ 

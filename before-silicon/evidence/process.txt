@@ -1,0 +1,15 @@
+$ ps -T -p <qemu pid> -o spid,comm        # qemu-system-aarch64 -M virt -cpu max -smp 4 -m 2G
+COMMAND
+qemu-system-aar
+call_rcu
+CPU 0/TCG
+CPU 1/TCG
+CPU 2/TCG
+CPU 3/TCG
+
+$ grep -E "VmRSS|Threads" /proc/<pid>/status
+VmRSS:	   40228 kB
+Threads:	6
+
+# /proc/<pid>/maps 에서 2 GiB 짜리 익명 매핑 한 줄 (게스트 RAM)
+7f6a53e00000-7f6ad3e00000 rw-p 00000000 00:00 0

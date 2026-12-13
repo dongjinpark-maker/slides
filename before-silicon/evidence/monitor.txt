@@ -1,0 +1,20 @@
+(qemu) info mtree -f        # -M virt,secure=on -cpu max -smp 4 -m 2G, 주소 공간 "memory" 에서 고른 줄
+  0000000008000000-0000000008000fff (prio 0, i/o): gic_dist
+  0000000008010000-0000000008011fff (prio 0, i/o): gic_cpu
+  0000000009000000-0000000009000fff (prio 0, i/o): pl011
+  0000000009010000-0000000009010fff (prio 0, i/o): pl031
+  0000000009030000-0000000009030fff (prio 0, i/o): pl061
+  000000000a000000-000000000a0001ff (prio 0, i/o): virtio-mmio
+  0000000040000000-00000000bfffffff (prio 0, ram): mach-virt.ram
+
+(qemu) info jit            # arm64 리눅스 커널을 16초쯤 부팅시킨 뒤
+Translation buffer state:
+gen code size       215885171/1073577984
+TB count            373637
+TB avg target size  19 max=784 bytes
+TB avg host size    330 bytes (expansion ratio: 16.7)
+cross page TB count 0 (0%)
+direct jump count   242852 (64%) (2 jumps=192542 51%)
+
+# -d exec,nochain 로 본 hello 프로그램의 블록 실행 순서(시작 주소의 끝 두 자리). 번역 6회, 실행 46회
+00 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 10 10 14 08 18 

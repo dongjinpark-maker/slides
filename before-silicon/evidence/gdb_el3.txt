@@ -1,0 +1,26 @@
+qSupported -> PacketSize=20020;qXfer:features:read+;vContSupported+;multiprocess+
+features: ['aarch64-core.xml', 'sve-registers.xml', 'sme-registers.xml', 'aarch64-sme2.xml', 'aarch64-pauth.xml', 'tls-registers.xml', 'system-registers.xml']
+total regs 403
+stop: T05core:01;
+  pc           = 0x40080000
+  cpsr         = 0x400003cd
+  x0           = 0x0
+  x1           = 0x0
+  x2           = 0x0
+  SCR_EL3      = 0x30
+  SCTLR_EL3    = 0xc50838
+  CurrentEL    ? 'CurrentEL'
+  VBAR_EL3     = 0x0
+  MIDR_EL1     ? 'MIDR_EL1'
+  ID_AA64PFR1_EL1 = 0x10101012000121
+Z0: OK
+c -> T05thread:01;
+  pc           = 0x40080010
+  cpsr         = 0x400003cd
+  x0           = 0x9000000
+  x1           = 0x40080021
+  x2           = 0x48
+s -> T05thread:01;
+  pc           = 0x40080014
+mem msg: b'Hello, SoC\n\x00'
+sysreg count: 307
