@@ -157,6 +157,9 @@ html, body { height: 100%; background: #03050a; color: var(--ink); overflow: hid
 #cmdbar.on { opacity: 1; }
 #cmd-line i { font-style: normal; color: var(--faint); }
 #cmd-line .tk { white-space: nowrap; }
+#ref-line a { pointer-events: auto; color: var(--model); text-decoration: none; border-bottom: 1px solid rgba(95, 230, 255, .45); }
+#ref-line b { color: var(--ink); font-weight: 500; }
+#ref-line small { margin-left: calc(var(--u) * .6); }
 .sub code { white-space: nowrap; }
 #cmd-line .old { color: rgba(170, 195, 225, .5); }
 #cmd-line .new { color: var(--model); text-shadow: 0 0 calc(var(--u) * 1) rgba(95, 230, 255, .5); }
@@ -2797,6 +2800,20 @@ complete(&amp;t-&gt;done);</div>
     const oR = { c: [0, WY, 0], S: S0 };
     const ORDER = ['ufs', 'ddr', 'sec', 'cpu0', 'gic', 'uart', 'tmr', 'cpu1', 'cpu2', 'gpu', 'npu', 'isp', 'modem', 'pmu'];
     const ord = (bl) => ORDER.indexOf(bl.id);
+    /* 마지막 줄의 "README와 evidence/ 폴더"가 어디인지:
+       GitHub Pages(<계정>.github.io/<저장소>/<폴더>/)에서 열렸으면 주소에서 저장소 폴더를 알아내 잇는다.
+       그 폴더 화면에서 README 가 렌더링되고 evidence/ 가 보인다(Pages 주소에서는 폴더 목록이 404, README.md 는 원문으로 내려온다).
+       내려받은 폴더나 다른 곳에서 열렸으면 문구를 그대로 둔다. */
+    const refLink = () => {
+      const el = document.getElementById('ref-line');
+      if (!el || el.dataset.done) return;
+      el.dataset.done = '1';
+      const gh = /^([^.]+)\.github\.io$/.exec(location.hostname);
+      const seg = location.pathname.split('/').filter((x) => x && !/\.html?$/.test(x));
+      if (!gh || !seg.length) return;
+      const repo = 'github.com/' + gh[1] + '/' + seg[0], dir = seg.slice(1).join('/');
+      el.innerHTML = '근거와 재현 방법 · <a href="https://' + repo + '/tree/HEAD/' + dir + '" target="_blank" rel="noopener">' + repo + '</a>' + (dir ? ' 의 <b>' + dir + '</b> 폴더' : '') + ' <small>README · evidence/</small>';
+    };
     Deck.add({
       id: 'day1', title: 'AI, 그리고 내일 할 일', act: '7막 · 한계와 시작', beats: 5, bmap: [2, 3, 4],
       src: (b) => (b === 2 ? '사실: evidence/trng_qemu.txt(결함 여덟의 내용, 잰 것과 재지 않은 것) · 참고: DevGen(ACL 2026 Demo)에서는 리눅스 PCI 드라이버 50개 중 최대 34개가 사람의 수정 없이 생성된 QEMU 모델로 초기화를 통과' : b <= 1 ? '장면은 예시입니다.' : ''),
@@ -2846,8 +2863,9 @@ complete(&amp;t-&gt;done);</div>
         </div>
         <div class="blk ct" style="top:calc(var(--u)*8.5)">
           <div class="h kin" data-b="4" style="font-size:calc(var(--u)*4.4);--d:1.2s">칩은 나중에 옵니다.<br>소프트웨어는 <em>오늘</em> 부팅합니다.</div>
-          <div class="sub" data-b="4" style="--d:3.6s;font-size:calc(var(--u)*1.15);color:var(--dim)">실리콘보다 먼저 · 근거와 재현 방법은 README와 evidence/ 폴더에 있습니다</div>
+          <div class="sub" id="ref-line" data-b="4" style="--d:3.6s;font-size:calc(var(--u)*1.3);color:var(--dim)">실리콘보다 먼저 · 근거와 재현 방법은 README와 evidence/ 폴더에 있습니다</div>
         </div>`,
+      enter() { refLink(); },
       beat(b) { if (b === 0) Sound.land(); if (b === 1) { Deck.fx.flash = 0.2; Sound.rise(); } },
       form(b) {
         const lit = b >= 1;

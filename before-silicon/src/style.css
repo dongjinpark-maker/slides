@@ -143,6 +143,9 @@ html, body { height: 100%; background: #03050a; color: var(--ink); overflow: hid
 #cmdbar.on { opacity: 1; }
 #cmd-line i { font-style: normal; color: var(--faint); }
 #cmd-line .tk { white-space: nowrap; }
+#ref-line a { pointer-events: auto; color: var(--model); text-decoration: none; border-bottom: 1px solid rgba(95, 230, 255, .45); }
+#ref-line b { color: var(--ink); font-weight: 500; }
+#ref-line small { margin-left: calc(var(--u) * .6); }
 .sub code { white-space: nowrap; }
 #cmd-line .old { color: rgba(170, 195, 225, .5); }
 #cmd-line .new { color: var(--model); text-shadow: 0 0 calc(var(--u) * 1) rgba(95, 230, 255, .5); }
