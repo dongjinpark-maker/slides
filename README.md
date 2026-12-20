@@ -21,4 +21,12 @@
 | [copper-moon](copper-moon/) | 코퍼 문 — 브라우저에서 하는 오리지널 실시간 전략 게임. 광석을 캐고 기지를 지어 컴퓨터가 지휘하는 적 기지를 파괴하는 1 대 1 기지전 (유닛 7종, 건물 8종, 난이도 3단계, 마우스와 키보드) | https://dongjinpark-maker.github.io/slides/copper-moon/ |
 | [copper-moon2](copper-moon2/) | 코퍼 문 2 — 같은 게임을 WebGL2 3D로 다시 그린 판. 높이가 있는 지형, 실시간 그림자와 블룸, 폭발 파티클, 3D 초상 창. 그래픽 품질을 자동으로 맞춤 (WebGL2 필요) | https://dongjinpark-maker.github.io/slides/copper-moon2/ |
 
+## 그림책
+
+책 한 권을 이야기와 그림으로 다시 읽는 자료입니다.
+
+| 폴더 | 내용 | 재생 |
+|---|---|---|
+| [the-art-of-loving](the-art-of-loving/) | 사랑의 기술 · 그림 밖의 한 사람 — 에리히 프롬의 《사랑의 기술》(1956)을 창작 이야기로 다시 읽는 자동 재생 그림책. 화가 서윤이 개인전 소식을 전한 전화 한 통과, 아빠가 자전거 안장에서 손을 놓던 날의 기억으로 프롬의 논지를 따라감. 원작에서 신에 대한 사랑을 다룬 절과 인간을 다른 동물과 구별하는 전제는 옮기지 않음 (37장면 · 약 6분, 삽화와 배경 음악, 글로 읽기 · 대화 질문 · 원작 해설 포함) | https://dongjinpark-maker.github.io/slides/the-art-of-loving/ |
+
 내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다.
