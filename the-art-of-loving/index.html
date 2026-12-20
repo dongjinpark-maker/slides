@@ -202,8 +202,8 @@
 <div class="tools"><button class="tool" id="music" aria-label="배경 음악 켜기" aria-pressed="false"><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>음악 끔</span></button><button class="tool" id="menu" data-icon="list" aria-label="목차 열기">목차</button></div></header>
 <section id="stage" aria-label="이야기"></section>
 <footer id="deck" aria-label="재생 도구">
-<div id="seekBox"><div id="rail"><span id="ticks"></span><b></b></div><input type="range" value="0" step=".1" min="0" max="357" id="seek" aria-label="재생 위치"><span id="scrub"></span></div>
-<div class="left"><div class="time"><span id="elapsed">0:00</span><span>/</span><span id="total">5:57</span></div><span class="slice"></span><button id="folio" aria-label="현재 장 목차"></button></div>
+<div id="seekBox"><div id="rail"><span id="ticks"></span><b></b></div><input type="range" value="0" step=".1" min="0" max="368" id="seek" aria-label="재생 위치"><span id="scrub"></span></div>
+<div class="left"><div class="time"><span id="elapsed">0:00</span><span>/</span><span id="total">6:08</span></div><span class="slice"></span><button id="folio" aria-label="현재 장 목차"></button></div>
 <nav class="transport" aria-label="장면 이동"><button class="round" id="prev" data-icon="prev" title="이전 장면 (←)" aria-label="이전 장면"></button><button class="round" id="play" title="일시정지" aria-label="일시정지"></button><button class="round" id="next" data-icon="next" title="다음 장면 (→)" aria-label="다음 장면"></button></nav>
 <div class="right"><div class="rates"><button id="speed" aria-label="재생 속도" aria-expanded="false" aria-controls="rates">1×</button><div id="rates" hidden><p>재생 속도</p></div></div><button id="read" data-icon="text" aria-label="글로 읽기" title="글로 읽기"><span>글로 읽기</span></button><button class="round" id="expand" data-icon="full" aria-label="전체 화면" title="전체 화면"></button></div></footer>
 <div id="notice" role="status"></div>
@@ -269,6 +269,7 @@ leaf(6,'d0',12,'사랑하는 능력은\n집에서만 쓰는 걸까?','프롬은 
 leaf(7,'c3',7,'“그런데 아빠는\n어디 계셔?”','가을, 전시장. 서윤은 민재를 그림 정면에 세우고 그의 어깨 너머로 그림을 보았다.',{tag:'다시, 전시 첫날',flip:true});
 leaf(7,'c1',9,'“지금 당신이 서 있는 자리.”','',{tag:'〈아빠와 나〉',style:'cinema reveal',chime:2,delay:0});
 leaf(7,'gallery',11,'서윤이 그린 건\n아빠의 시선이었다.','하나뿐인 딸이 자기 힘으로 점점 멀어져 가는 모습.\n\n그날 아빠가 세상에서 가장 보고 싶었던 뒷모습이었다.',{tag:'그림 밖의 한 사람',style:'galleryEnd',flip:true});
+leaf(8,'c2',11,'그날은 사랑받은 쪽보다\n사랑한 쪽이 더 기뻐했다','프롬은 사랑이 받는 일이기 전에 주는 일이라고 했다. 주는 것이 받는 것보다 기쁘다고도 했다.',{tag:'손을 놓던 날',insight:8});
 leaf(8,'coast',12,'마음은 저절로 생겨도,\n사랑하는 법은 배워 간다.','내 걱정을 알아차리고, 상대를 새롭게 보고, 어제 하던 행동을 오늘은 바꿔 보는 것.\n\n이것이 두 사람이 배운 *사랑의 기술*이다.',{tag:'사랑의 기술',flip:true,fx:'drift',insight:7});
 leaf(8,'',12,'나는 사랑하는 사람을 위해\n무엇을 해 왔을까?','그리고 사랑할 줄 아는 사람이 되기 위해\n*무엇을 연습해 왔을까?*',{kind:'end',tag:'책을 덮으며',mark:'poppy',delay:2.2});
 const sources=[
@@ -279,7 +280,7 @@ const prompts=[
  ['누구를 위한 도움일까','“누군가를 돕고 싶었던 마음에, 내가 필요한 사람이고 싶다는 마음도 섞여 있었던 적 있으세요? 그 둘을 어떻게 구분할 수 있을까요?”',8],
  ['손을 놓는 순간','“후배가 내 도움 없이도 잘해 내면 기쁘면서 조금 허전할 때도 있잖아요. 언제부터 맡기고 기다려야 할지 어떻게 판단하세요?”',18],
  ['자기 자신을 돌보는 일','“사랑하면 많이 양보해야 한다는 말은 익숙한데, 프롬은 자기 자신도 사랑의 대상이라고 하더군요. 양보와 자기희생의 경계는 어디일까요?”',26],
- ['사랑을 연습한다는 것','“프롬은 사랑도 그림처럼 연습해야 는다고 하잖아요. 이 책을 읽고 실제로 다르게 해 본 일이 있으세요?”',35]
+ ['사랑을 연습한다는 것','“프롬은 사랑도 그림처럼 연습해야 는다고 하잖아요. 이 책을 읽고 실제로 다르게 해 본 일이 있으세요?”',36]
 ];
 const notes=[
  ['필요한 사람이 되고 싶은 마음','제2장  ·  성숙한 사랑과 의존','누군가에게 기대는 일은 자연스럽다. 프롬이 문제 삼은 경우는 상대가 계속 나를 필요로 해야만 내가 안심할 수 있는 상태다. 그러면 도움이라는 이름으로 상대가 혼자 할 기회까지 가져갈 수 있다. 성숙한 사랑은 두 사람이 가까워지면서도 저마다의 개성을 지키는 관계를 지향한다.',8],
@@ -289,7 +290,8 @@ const notes=[
  ['함께 기뻐하는 것도 주는 일이다','제2장  ·  능동적으로 사랑한다는 것','프롬이 설명하는 주는 기쁨에는 자신이 느끼는 생생한 관심과 이해를 다른 사람과 나누는 경험도 들어 있다. 민재는 아내의 기쁨에 마음을 보탰고 서윤은 오랫동안 간직한 기억을 꺼냈다. 상대가 다시 무언가를 건넬 수 있게 한 순간이다.',24],
  ['나도 내가 돌볼 사람이다','제2장  ·  자기애와 이기심','프롬의 논리를 따르면 인간을 존중하는 태도는 자기 자신에게도 적용된다. 민재가 감당할 수 있는 범위를 솔직히 말할 때, 서윤도 그를 돌보고 함께 선택할 수 있게 된다. 사랑하는 두 사람의 삶에는 각자의 몫이 있다.',26],
  ['한 사람을 대하는 방식은 어디서 자라는가','제2장과 제4장  ·  사랑의 태도와 실천','프롬은 사랑을 평소 세상을 대하는 태도와 연결한다. 훈련, 집중, 인내는 다른 사람과 대화할 때마다 연습할 수 있다. 후배의 말을 자르는 버릇과 배우자의 말을 끝까지 듣는 능력은 얼마나 분리할 수 있을까? 회의실 장면은 이 물음을 일터에 옮겨 본 것이다.',31],
- ['사랑은 배울 수 있는가','제1장과 제4장  ·  기술로서의 사랑','프롬은 고립감을 넘어 타인과 연결되면서도 자기 자신을 잃지 않는 길을 사랑에서 찾았다. 그리고 사랑을 음악이나 그림처럼 배우고 연습해야 하는 기술로 보았다. 기술을 배우려면 먼저 그 일을 알아야 하고, 꾸준히 연습해야 하고, 그 일을 무엇보다 중요하게 여겨야 한다고 했다. 가까워지고 싶은 마음이 저절로 생겨도, 상대의 필요를 읽고 내 행동을 바꾸는 능력은 연습해야 는다.',35]
+ ['사랑은 배울 수 있는가','제1장과 제4장  ·  기술로서의 사랑','프롬은 고립감을 넘어 타인과 연결되면서도 자기 자신을 잃지 않는 길을 사랑에서 찾았다. 그리고 사랑을 음악이나 그림처럼 배우고 연습해야 하는 기술로 보았다. 기술을 배우려면 먼저 그 일을 알아야 하고, 꾸준히 연습해야 하고, 그 일을 무엇보다 중요하게 여겨야 한다고 했다. 가까워지고 싶은 마음이 저절로 생겨도, 상대의 필요를 읽고 내 행동을 바꾸는 능력은 연습해야 는다.',36],
+ ['주는 쪽이 더 기쁘다는 말','제2장  ·  주는 일로서의 사랑','프롬은 사랑을 받는 일보다 주는 일로 보았다. 주는 것은 내 것을 잃는 일이 아니고 내가 가진 힘을 쓰는 일이어서 기쁘다고 했다. 다만 주는 일이 상대에게도 좋은 일이 되려면 그 사람에게 지금 필요한 것을 알아야 한다. 서윤의 아빠가 기뻐할 수 있었던 것도 딸이 준비됐을 때 손을 놓았기 때문이다.',35]
 ];
 
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],icons={
