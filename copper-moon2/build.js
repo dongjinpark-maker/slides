@@ -14,7 +14,7 @@ const html = src('index.html')
     n++;
     return `<script>\n/* ---- ${f} ---- */\n${code.trimEnd()}\n</script>`;
   });
-if (n !== 13) throw new Error(`스크립트 13개를 기대했는데 ${n}개를 찾았습니다`);
+if (n !== 14) throw new Error(`스크립트 14개를 기대했는데 ${n}개를 찾았습니다`);
 if (/<script src=/.test(html)) throw new Error('인라인되지 않은 스크립트가 남았습니다');
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('built index.html', (Buffer.byteLength(html) / 1024).toFixed(0) + ' KB');

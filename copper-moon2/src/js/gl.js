@@ -71,31 +71,42 @@ const _m = new Float32Array(16);
 function glCreate(canvas) {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return false;
-  GLS.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  GLS.cbf = !!gl.getExtension('EXT_color_buffer_float');
+  GLS.hdr = GLS.cbf || !!gl.getExtension('EXT_color_buffer_half_float');
   gl.getExtension('OES_texture_float_linear');
+  GLS.par = gl.getExtension('KHR_parallel_shader_compile');
+  GLS.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  GLS.anisoMax = GLS.aniso ? Math.min(8, gl.getParameter(GLS.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+  GLS.maxSamples = GLS.hdr ? Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [0])) : 0;
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   GLS.renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GLS.lost = true; });
   return true;
 }
 
-const GLSL_HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\n';
-function mkShader(type, src, name) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, GLSL_HEAD + src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(s);
-    throw new Error(`셰이더 컴파일 실패 (${name}, ${type === gl.VERTEX_SHADER ? 'vertex' : 'fragment'}): ${log}`);
-  }
-  return s;
-}
-function mkProgram(vs, fs, name) {
-  const p = gl.createProgram();
-  gl.attachShader(p, mkShader(gl.VERTEX_SHADER, vs, name));
-  gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs, name));
+const GLSL_HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArray;\nprecision highp samplerCube;\n';
+// 셰이더는 startProgram으로 한꺼번에 맡겨 두고(드라이버가 나눠서 컴파일한다), 쓸 때 mkProgram이 결과를 확인한다
+const _started = new Map();
+function startProgram(vs, fs) {
+  const key = vs + '\u0000' + fs;
+  let e = _started.get(key);
+  if (e) return e;
+  const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+    const s = gl.createShader(type); gl.shaderSource(s, GLSL_HEAD + src); gl.compileShader(s); gl.attachShader(p, s); return s;
+  });
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`셰이더 링크 실패 (${name}): ${gl.getProgramInfoLog(p)}`);
+  _started.set(key, e = { p, sh, key });
+  return e;
+}
+const programReady = (e) => !GLS.par || gl.getProgramParameter(e.p, GLS.par.COMPLETION_STATUS_KHR);
+function mkProgram(vs, fs, name) {
+  const { p, sh, key } = startProgram(vs, fs);
+  _started.delete(key);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    sh.forEach((x, k) => { if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(`셰이더 컴파일 실패 (${name}, ${k ? 'fragment' : 'vertex'}): ${gl.getShaderInfoLog(x)}`); });
+    throw new Error(`셰이더 링크 실패 (${name}): ${gl.getProgramInfoLog(p)}`);
+  }
+  sh.forEach((x) => gl.deleteShader(x));
   return { p, loc: {}, name };
 }
 function U(prog, name) {
@@ -116,12 +127,27 @@ function mkTex(w, h, o) {
   if (o.mips) gl.generateMipmap(gl.TEXTURE_2D);
   return { t, w, h };
 }
-function mkFBO(color, depthRB) {
+const HDR_TEX = () => ({ internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT });
+// 반복되는 재질 질감 묶음 (2D 배열, 밉맵, 비등방 필터)
+function mkTexArray(size, layers) {
+  const t = gl.createTexture(), lv = Math.log2(size) + 1;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, size, size, layers);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  if (GLS.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, GLS.aniso.TEXTURE_MAX_ANISOTROPY_EXT, GLS.anisoMax);
+  return { t, w: size, h: size, layers };
+}
+// 색 텍스처에 그리는 프레임버퍼. depth: true면 깊이 버퍼를, 텍스처를 주면 그 깊이 텍스처를 붙인다
+function mkFBO(color, depth) {
   const f = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, f);
   if (color) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color.t, 0);
   let rb = null;
-  if (depthRB) {
+  if (depth && depth.t) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth.t, 0);
+  else if (depth) {
     rb = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, color.w, color.h);
@@ -130,13 +156,47 @@ function mkFBO(color, depthRB) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return { f, color, rb, w: color ? color.w : 0, h: color ? color.h : 0 };
 }
+// 여러 표본을 찍는(MSAA) HDR 버퍼. 다 그린 뒤 blit으로 한 장으로 모은다
+function mkMSFBO(w, h, samples) {
+  const f = gl.createFramebuffer(), rb = gl.createRenderbuffer(), rb2 = gl.createRenderbuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA16F, w, h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, rb2); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb2);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const o = { f, rb, rb2, w, h };
+  if (!ok) { freeFBO(o); return null; }
+  return o;
+}
+function mkDepthTex(w, h, compare) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  const f = compare ? gl.LINEAR : gl.NEAREST;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (compare) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); }
+  return { t, w, h };
+}
+function mkDepthFBO(tex) {
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex.t, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return f;
+}
 function freeFBO(o) {
   if (!o) return;
   gl.deleteFramebuffer(o.f);
   if (o.color) gl.deleteTexture(o.color.t);
   if (o.rb) gl.deleteRenderbuffer(o.rb);
+  if (o.rb2) gl.deleteRenderbuffer(o.rb2);
 }
-function bindTex(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex.t || tex); }
+function bindTex(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex ? tex.t || tex : null); }
+function bindArr(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.t); }
 
 // 화면 전체를 덮는 삼각형 (버퍼 없이 gl_VertexID로 만든다)
 const FS_VERT = `

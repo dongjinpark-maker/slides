@@ -501,7 +501,7 @@ function finishDrag(e) {
   // 전투 유닛과 작업봇이 섞이면 전투 유닛만 고른다
   if (list.some((u) => !u.def.worker) && list.some((u) => u.def.worker)) list = list.filter((u) => !u.def.worker);
   if (!list.length) {
-    const bl = G.blds.filter((b) => { if (b.team !== P || b.dead) return false; project(b.x, b.def.h * 0.4, b.y, _pp); return _pp[2] > 0 && _pp[0] >= x0 && _pp[0] <= x1 && _pp[1] >= y0 && _pp[1] <= y1; });
+    const bl = G.blds.filter((b) => { if (b.team !== P || b.dead) return false; project(b.x, (b._y || 0) + b.def.h * 0.4, b.y, _pp); return _pp[2] > 0 && _pp[0] >= x0 && _pp[0] <= x1 && _pp[1] >= y0 && _pp[1] <= y1; });
     if (bl.length) list = bl.filter((b) => b.type === bl[0].type);
   }
   if (shift && UI.sel.length && UI.sel[0].team === P && list.length && list[0].kind === UI.sel[0].kind) {

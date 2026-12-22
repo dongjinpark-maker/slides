@@ -18,8 +18,7 @@
 
 | 폴더 | 내용 | 플레이 |
 |---|---|---|
-| [copper-moon](copper-moon/) | 코퍼 문 — 브라우저에서 하는 오리지널 실시간 전략 게임. 광석을 캐고 기지를 지어 컴퓨터가 지휘하는 적 기지를 파괴하는 1 대 1 기지전 (유닛 7종, 건물 8종, 난이도 3단계, 마우스와 키보드) | https://dongjinpark-maker.github.io/slides/copper-moon/ |
-| [copper-moon2](copper-moon2/) | 코퍼 문 2 — 같은 게임을 WebGL2 3D로 다시 그린 판. 높이가 있는 지형, 실시간 그림자와 블룸, 폭발 파티클, 3D 초상 창. 그래픽 품질을 자동으로 맞춤 (WebGL2 필요) | https://dongjinpark-maker.github.io/slides/copper-moon2/ |
+| [copper-moon2](copper-moon2/) | 코퍼 문 2 — 브라우저에서 하는 오리지널 실시간 전략 게임. 광석을 캐고 기지를 지어 컴퓨터가 지휘하는 적 기지를 파괴하는 1 대 1 기지전 (유닛 7종, 건물 8종, 난이도 3단계, 마우스와 키보드). WebGL2 3D로, 물리 기반 재질과 실시간 그림자로 그린 사막 지형, 물, 기계 모델, 폭발. 그래픽 품질을 자동으로 맞춤 (WebGL2 필요) | https://dongjinpark-maker.github.io/slides/copper-moon2/ |
 
 ## 책 소개
 

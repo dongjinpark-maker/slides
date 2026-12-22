@@ -21,9 +21,11 @@ function loadSettings() {
 function saveSettings() { try { localStorage.setItem('coppermoon2', JSON.stringify(Settings)); } catch (e) { /* 무시 */ } }
 // 소프트웨어 렌더러에서는 처음부터 낮은 품질로 시작한다
 const softwareGL = () => /swiftshader|llvmpipe|software|basic render/i.test(GLS.renderer || '');
+// 내장 그래픽과 모바일은 낮음에서 시작한다. 직접 높은 품질을 고를 수 있다
+const smallGPU = () => /Intel(?!.*Arc)|UHD|Iris|Radeon(\(TM\))? Graphics|Adreno|Mali|PowerVR/i.test(GLS.renderer || '');
 function applyQuality(name) {
   Settings.quality = name;
-  if (name === 'auto') { R.step = softwareGL() ? 4 : 0; setQuality(LADDER[R.step][0], LADDER[R.step][1], true); }
+  if (name === 'auto') { R.step = softwareGL() || smallGPU() ? 4 : 0; setQuality(LADDER[R.step][0], LADDER[R.step][1], true); }
   else setQuality(name, 1, false);
   Perf.grace = 3; Perf.bad = 0;
   syncSettingsUI();
@@ -56,7 +58,7 @@ function perfTick(el, cpuMs) {
   Perf.n = 0; Perf.t = 0; Perf.cpu = 0;
   if (Perf.grace > 0) { Perf.grace--; Perf.bad = 0; }
   else if (R.auto && !document.hidden) {
-    if (Perf.fps < 45) Perf.bad++; else if (Perf.bad > 0) Perf.bad--;
+    if (Perf.fps < 45) Perf.bad += Perf.fps < 24 ? 3 : 1; else if (Perf.bad > 0) Perf.bad--;
     if (Perf.bad >= 3 && R.step < LADDER.length - 1) {
       R.step++;
       setQuality(LADDER[R.step][0], LADDER[R.step][1], true);
@@ -174,7 +176,7 @@ function frame(ts) {
     return;
   }
   const t0 = performance.now();
-  const el = Math.min(0.1, (ts - lastTs) / 1000 || 0);
+  const el = clamp((ts - lastTs) / 1000 || 0, 0, 0.1);          // 화면 시각이 뒤로 가는 브라우저가 있어 음수를 막는다
   lastTs = ts;
   const game = UI.screen === 'game', frozen = game && UI.paused;
   if (!G.over && !frozen) {
@@ -198,10 +200,11 @@ function frame(ts) {
   perfTick(el, performance.now() - t0);
 }
 
-function boot() {
+async function boot() {
   loadSettings();
+  const bar = $('boot-bar'), step = (k) => { bar.style.width = Math.round(k * 100) + '%'; return new Promise((r) => { let d = 0; const go = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); };
   let ok = false;
-  try { ok = initRenderer(); } catch (e) { showFatal('그래픽을 준비하지 못했습니다', String((e && e.message) || e), false); return; }
+  try { ok = await initRenderer(step); } catch (e) { showFatal('그래픽을 준비하지 못했습니다', String((e && e.message) || e), false); return; }
   if (!ok) {
     showFatal('WebGL2를 쓸 수 없습니다', '이 게임은 WebGL2로 그립니다. 최신 Chrome, Edge, Firefox, Safari에서 하드웨어 가속을 켠 뒤 다시 열어 주세요.', false);
     return;
@@ -209,7 +212,9 @@ function boot() {
   applyQuality(Settings.quality);
   window.addEventListener('resize', () => { resizeView(); clampCam(); Perf.grace = 2; syncSettingsUI(); });
   bindInput();
+  await step(0.93);
   for (const k of UNIT_KEYS.concat(BLD_KEYS)) iconURL(k);          // 버튼 그림을 미리 구워 둔다
+  await step(0.96);
   $('pause-keys').innerHTML = $('keys').innerHTML;
   $('pause-gfx').innerHTML = $('title-gfx').innerHTML;
   for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => { applyQuality(b.dataset.q); saveSettings(); });
@@ -231,7 +236,8 @@ function boot() {
   });
   startDemo();
   cam.pitch = 0.4;
-  requestAnimationFrame(frame);
+  frame(performance.now());                                        // 첫 화면을 그려 둔 뒤 준비 화면을 걷는다
+  await step(1);
   const bootEl = $('boot');
   bootEl.classList.add('done');
   setTimeout(() => { bootEl.hidden = true; }, 700);

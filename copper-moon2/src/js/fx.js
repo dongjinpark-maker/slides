@@ -4,7 +4,7 @@
 const MAX_PART = 4096, MAX_IMM = 1024, MAX_DECAL = 1024, MAX_DEBRIS = 220;
 const SPR = { GLOW: 0, SMOKE: 1, SMOKE2: 2, FLARE: 3, STREAK: 4, RING: 5, FIRE: 6, EMBER: 7, DUST: 8, BEAM: 9 };
 const FX = {
-  n: 0, q: 1, sched: [], debris: [], danim: [],
+  n: 0, q: 1, sched: [], debris: [], danim: [], lights: [],
   f: new Float32Array(MAX_PART * 24),          // 파티클 상태 (24칸씩)
   inst: new Float32Array((MAX_PART + MAX_IMM) * 16), instN: 0,
   imm: new Float32Array(MAX_IMM * 16), immN: 0,
@@ -16,34 +16,17 @@ const FX = {
 // 0-2 위치, 3-5 속도, 6 나이, 7 수명, 8-9 크기(처음, 끝), 10 회전, 11 회전 속도, 12 중력, 13 감쇠,
 // 14-17 처음 색, 18-21 끝 색, 22 스프라이트 + 가산(0.5), 23 줄기 길이 계수
 
-function fxReset() { FX.n = 0; FX.sched.length = 0; FX.debris.length = 0; FX.danim.length = 0; FX.immN = 0; FX.decN = 0; }
+function fxReset() { FX.n = 0; FX.sched.length = 0; FX.debris.length = 0; FX.danim.length = 0; FX.lights.length = 0; FX.immN = 0; FX.decN = 0; }
 
-/* 스프라이트 아틀라스 (4×4칸, 칸당 128px, 알파만) */
+/* 스프라이트 아틀라스 (4×4칸): r = 짙기, gb = 굴곡의 방향, a = 속 그늘. GPU로 한 번 그린다 */
 function buildAtlas() {
-  const C = 128, S = C * 4, d = new Uint8Array(S * S);
-  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const shapes = [
-    (u, v, r) => Math.exp(-r * r * 3.4) * ss(1, 0.7, r),
-    (u, v, r) => ss(1, 0.15, r + (fbm(u * 2.2 + 5, v * 2.2 + 3, 31) - 0.5) * 1.0) * (0.55 + 0.45 * fbm(u * 3.1, v * 3.1, 32)),
-    (u, v, r) => ss(1, 0.15, r + (fbm(u * 2.4 + 9, v * 2.4 + 7, 41) - 0.5) * 1.1) * (0.5 + 0.5 * fbm(u * 3.6 + 2, v * 3.6, 42)),
-    (u, v, r) => clamp(Math.exp(-r * r * 16) + (Math.exp(-Math.abs(u) * 20) * Math.exp(-Math.abs(v) * 2.4) + Math.exp(-Math.abs(v) * 20) * Math.exp(-Math.abs(u) * 2.4)) * 0.85, 0, 1) * ss(1, 0.8, r),
-    (u, v) => Math.exp(-v * v * 11) * ss(1, 0.25, Math.abs(u)) * (0.35 + 0.65 * (u * 0.5 + 0.5)),
-    (u, v, r) => Math.exp(-Math.pow((r - 0.8) / 0.075, 2)),
-    (u, v, r) => Math.pow(ss(1, 0.05, r + (fbm(u * 2.6 + 4, v * 2.6 + 8, 51) - 0.5) * 1.1), 1.4),
-    (u, v, r) => ss(0.6, 0.22, r),
-    (u, v, r) => ss(1, 0.1, r + (fbm(u * 1.7 + 1, v * 1.7 + 6, 61) - 0.5) * 1.3) * 0.75 * fbm(u * 4 + 3, v * 4, 62),
-    (u, v) => Math.exp(-v * v * 9) * ss(1, 0.86, Math.abs(u)),
-  ];
-  shapes.forEach((fn, k) => {
-    const ox = (k % 4) * C, oy = ((k / 4) | 0) * C;
-    for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
-      const u = ((x + 0.5) / C) * 2 - 1, v = ((y + 0.5) / C) * 2 - 1;
-      d[(oy + y) * S + ox + x] = Math.round(clamp(fn(u, v, Math.hypot(u, v)), 0, 1) * 255);
-    }
-  });
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  FX.atlas = mkTex(S, S, { internal: gl.R8, format: gl.RED, type: gl.UNSIGNED_BYTE, data: d });
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  const S = 1024, t = mkTex(S, S, {}), f = mkFBO(t, false), pr = mkProgram(FS_VERT, SH.atlas, 'atlas');
+  gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, S, S); gl.useProgram(pr.p); drawFS();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f.f); gl.deleteProgram(pr.p);
+  gl.bindTexture(gl.TEXTURE_2D, t.t); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5);
+  FX.atlas = t;
 }
 
 /* ---------- 생성 ---------- */
@@ -95,58 +78,74 @@ function debris(x, y, z, n, speed, size, col) {
 }
 
 /* ---------- 연출 ---------- */
-// 밝기 기준: 불꽃 몸통은 1~4, 순간 섬광만 5 안팎. 그보다 밝으면 톤 매핑에서 하얗게 날아간다
-const FIRE0 = [3.6, 1.55, 0.4, 0.8], FIRE1 = [0.8, 0.12, 0.02, 0], SMOKE0 = [0.028, 0.026, 0.025, 0.85], SMOKE1 = [0.11, 0.105, 0.1, 0];
+// 불꽃은 스스로 빛나는 색(HDR), 연기와 먼지는 햇빛을 받는 바탕색이다
+const FIRE0 = [6.5, 2.3, 0.42, 0.95], FIRE1 = [0.8, 0.10, 0.02, 0], SMOKE0 = [0.045, 0.04, 0.038, 0.92], SMOKE1 = [0.24, 0.225, 0.21, 0], DUST0 = [0.26, 0.155, 0.095, 0.26], DUST1 = [0.28, 0.175, 0.112, 0];
+const flashLight = (x, y, z, rad, r, g, b, life) => { FX.lights.push({ x, y, z, rad, col: [r, g, b], t: 0, life }); if (FX.lights.length > 80) FX.lights.shift(); };
 function fxExplosion(x, y, z, s, o) {
   o = o || {};
-  const q = FX.q, ground = y < 14;
-  emit(x, y, z, 0, 0, 0, 0.1, s * 0.7, s * 1.5, [5, 3.9, 2.6, 0.9], [3, 1.1, 0.3, 0], SPR.GLOW, 1);
-  emit(x, y, z, 0, 0, 0, 0.15, s * 0.8, s * 1.8, [3.4, 2.7, 1.7, 0.9], [2, 0.7, 0.2, 0], SPR.FLARE, 1);
-  for (let i = 0, n = Math.round((4 + s / 6) * q); i < n; i++) {
-    const d = rndDir(ground), sp = s * rnd(1.0, 2.6);
-    emit(x + d[0] * s * 0.25, y + d[1] * s * 0.25, z + d[2] * s * 0.25, d[0] * sp, d[1] * sp + s * 0.5, d[2] * sp, rnd(0.35, 0.7), s * rnd(0.28, 0.45), s * rnd(0.6, 0.95), FIRE0, FIRE1, SPR.FIRE, 1, -18, 3, rnd(-2, 2));
+  const q = FX.q, gh = terrainH(x, z), ground = y - gh < 14;
+  flashLight(x, y + s * 0.5, z, 60 + s * 7, 9, 4.2, 1.3, 0.26 + s * 0.006);
+  emit(x, y, z, 0, 0, 0, 0.07, s * 0.6, s * 1.2, [11, 8, 4.8, 0.8], [6, 2.4, 0.7, 0], SPR.GLOW, 1);
+  emit(x, y, z, 0, 0, 0, 0.1, s * 0.7, s * 1.5, [9, 6.6, 3.8, 0.9], [4, 1.4, 0.4, 0], SPR.FLARE, 1);
+  for (let i = 0, n = Math.round((6 + s / 4) * q); i < n; i++) {                                  // 불덩이
+    const d = rndDir(ground), sp = s * rnd(0.8, 2.8);
+    emit(x + d[0] * s * 0.22, y + d[1] * s * 0.22, z + d[2] * s * 0.22, d[0] * sp, d[1] * sp + s * 0.6, d[2] * sp, rnd(0.3, 0.72), s * rnd(0.24, 0.4), s * rnd(0.55, 0.9), FIRE0, FIRE1, SPR.FIRE, 1, -18, 3.2, rnd(-2.4, 2.4));
   }
-  for (let i = 0, n = Math.round((3 + s / 8) * q); i < n; i++) {
-    const d = rndDir(1), sp = s * rnd(0.4, 1.2);
-    emit(x + d[0] * s * 0.3, y + rnd(0, s * 0.4), z + d[2] * s * 0.3, d[0] * sp, rnd(12, 30), d[2] * sp, rnd(1.2, 2.3), s * rnd(0.3, 0.45), s * rnd(0.9, 1.35), SMOKE0, SMOKE1, Math.random() < 0.5 ? SPR.SMOKE : SPR.SMOKE2, 0, -5, 1.4, rnd(-0.8, 0.8));
+  // 불이 식으며 생기는 검은 연기. 작은 폭발은 옅고 짧게 남겨 유닛이 가려지지 않게 한다
+  const big = clamp((s - 14) / 30, 0, 1), sm0 = [SMOKE0[0], SMOKE0[1], SMOKE0[2], 0.34 + 0.56 * big];
+  for (let i = 0, n = Math.round((2 + s / 6) * q); i < n; i++) {
+    const d = rndDir(1), sp = s * rnd(0.4, 1.4);
+    emit(x + d[0] * s * 0.3, y + rnd(0, s * 0.4), z + d[2] * s * 0.3, d[0] * sp + 4, rnd(14, 34), d[2] * sp, rnd(0.8, 1.4) * (1 + 1.3 * big), s * rnd(0.28, 0.42), s * rnd(0.85, 1.3), sm0, SMOKE1, Math.random() < 0.5 ? SPR.SMOKE : SPR.SMOKE2, 0, -4, 1.4, rnd(-0.7, 0.7));
   }
-  for (let i = 0, n = Math.round((5 + s / 4) * q); i < n; i++) {
-    const d = rndDir(ground), sp = s * rnd(4, 10);
-    emit(x, y, z, d[0] * sp, d[1] * sp, d[2] * sp, rnd(0.25, 0.7), rnd(0.8, 1.4), 0.3, [6, 3.6, 1.3, 1], [3, 0.8, 0.15, 0], SPR.STREAK, 1, 260, 1.2, 0, 0.04);
+  for (let i = 0, n = Math.round((6 + s / 3) * q); i < n; i++) {                                  // 불똥
+    const d = rndDir(ground), sp = s * rnd(4, 11);
+    emit(x, y, z, d[0] * sp, d[1] * sp, d[2] * sp, rnd(0.3, 0.9), rnd(0.45, 0.95), 0.2, [16, 8, 2.6, 1], [5, 1.2, 0.2, 0], SPR.STREAK, 1, 260, 1.4, 0, 0.032);
   }
   if (ground) {
-    decalAnim(6, x, z, s * 0.5, s * 2.8, 0.36, [1.5, 0.95, 0.5], 1);
-    decalAnim(3, x, z, s * 2.4, s * 3, 0.28, [1.5, 0.8, 0.3], 1);
-    for (let i = 0, n = Math.round((2 + s / 12) * q); i < n; i++) {
-      const a = Math.random() * TAU, sp = s * rnd(1.5, 3);
-      emit(x, 2, z, Math.cos(a) * sp, rnd(2, 8), Math.sin(a) * sp, rnd(0.7, 1.3), s * 0.35, s * 0.95, [0.32, 0.28, 0.24, 0.36], [0.2, 0.18, 0.16, 0], SPR.DUST, 0, 0, 2.2, rnd(-0.6, 0.6));
+    decalAnim(6, x, z, s * 0.6, s * 3.4, 0.42, [0.62, 0.42, 0.28], 0.8);
+    for (let i = 0, n = Math.round((2 + s / 6) * q); i < n; i++) {                         // 땅을 타고 퍼지는 흙먼지
+      const a = Math.random() * TAU, sp = s * rnd(1.6, 4);
+      emit(x + Math.cos(a) * s * 0.3, gh + 2, z + Math.sin(a) * s * 0.3, Math.cos(a) * sp, rnd(2, 9), Math.sin(a) * sp, rnd(0.8, 1.2) * (1 + big), s * 0.3, s * rnd(0.8, 1.2), DUST0, DUST1, SPR.DUST, 0, 0, 2.6, rnd(-0.6, 0.6));
     }
+    debris(x, gh + 2, z, Math.round((3 + s / 8) * q), s * 5, 0.9, [0.16, 0.10, 0.066]);            // 튀어 오르는 흙덩이
   }
   if (o.debris) debris(x, y + 3, z, Math.round(o.debris * q), s * 5.5, o.dsize || 2.4, o.dcol || [0.2, 0.21, 0.23]);
 }
 function fxSparks(x, y, z, n, speed, col, up) {
   for (let i = 0; i < Math.round(n * FX.q); i++) {
     const d = rndDir(up), sp = speed * rnd(0.4, 1.2);
-    emit(x, y, z, d[0] * sp, d[1] * sp, d[2] * sp, rnd(0.14, 0.4), rnd(0.7, 1.2), 0.2, col, [col[0] * 0.4, col[1] * 0.15, col[2] * 0.1, 0], SPR.STREAK, 1, 200, 2, 0, 0.035);
+    emit(x, y, z, d[0] * sp, d[1] * sp, d[2] * sp, rnd(0.14, 0.42), rnd(0.4, 0.75), 0.15, [col[0] * 2, col[1] * 2, col[2] * 2, 1], [col[0] * 0.5, col[1] * 0.2, col[2] * 0.1, 0], SPR.STREAK, 1, 220, 2, 0, 0.03);
   }
 }
-const teamHDR = (team, k) => (team === P ? [1.2 * k, 3.4 * k, 9 * k, 1] : [9 * k, 2.6 * k, 1.1 * k, 1]);
+// 포구 섬광: 앞으로 길게 뻗는 불꽃과 옅은 화약 연기
+function muzzle(x, y, z, c, s, k) {
+  emit(x + c * 3 * k, y, z + s * 3 * k, 0, 0, 0, 0.055, 3.6 * k, 6.4 * k, [12, 8, 4, 0.9], [7, 2.6, 0.7, 0], SPR.FLARE, 1);
+  emit(x + c * 4.5 * k, y, z + s * 4.5 * k, c * 60, 0, s * 60, 0.06, 1.8 * k, 2.6 * k, [16, 9, 3.6, 1], [8, 2.6, 0.6, 0], SPR.STREAK, 1, 0, 0, 0, 0.16 * k);
+  if (Math.random() < FX.q) emit(x + c * 4, y, z + s * 4, c * 34 * k, rnd(2, 6), s * 34 * k, rnd(0.35, 0.8), 1.8 * k, 7.5 * k, [0.42, 0.40, 0.38, 0.34], [0.5, 0.48, 0.46, 0], SPR.SMOKE, 0, 0, 3.4, rnd(-1, 1));
+}
+// 용접 불빛
+function fxFlashSmall(x, y, z) {
+  emit(x, y, z, 0, 0, 0, 0.06, 1.5, 3.4, [4, 6, 9, 0.9], [1.5, 3, 6, 0], SPR.FLARE, 1);
+  flashLight(x, y + 3, z, 38, 1.1, 1.7, 2.6, 0.09);
+  fxSparks(x, y, z, 3, 90, [4, 3, 1.6, 1], 1);
+}
 
 // 시뮬레이션이 남긴 이벤트(G.fx)를 3D 연출로 바꾼다. 이벤트마다 한 번만 부른다
 function fxFromSim(f) {
-  const x = f.x, z = f.y, y = f.h || 0;
+  const x = f.x, z = f.y, y = (f.h || 0) + terrainH(f.x, f.y);
   if (G.fogOn && !G.vis[cellIdx(clamp(x, 0, WORLD_W - 1), clamp(z, 0, WORLD_H - 1))]) return;
   switch (f.kind) {
     case 'hit':
-      emit(x, y, z, 0, 0, 0, 0.09, 3, 7, [5, 3.6, 2, 1], [4, 1.3, 0.4, 0], SPR.GLOW, 1);
-      fxSparks(x, y, z, 3, 150, [6, 4, 1.8, 1], 0);
+      emit(x, y, z, 0, 0, 0, 0.07, 1.8, 4, [9, 6, 3, 1], [4, 1.3, 0.4, 0], SPR.GLOW, 1);
+      fxSparks(x, y, z, 4, 150, [6, 4, 1.8, 1], 0);
+      if (Math.random() < 0.5 * FX.q) emit(x, y, z, rnd(-4, 4), rnd(4, 10), rnd(-4, 4), rnd(0.4, 0.8), 1.5, 6, [0.3, 0.27, 0.24, 0.35], [0.4, 0.38, 0.36, 0], SPR.SMOKE, 0, 0, 1.5, rnd(-1, 1));
       break;
     case 'spark':
-      emit(x, y, z, 0, 0, 0, 0.1, 4, 10, [5.5, 4.2, 2.4, 1], [4, 1.3, 0.4, 0], SPR.FLARE, 1);
-      fxSparks(x, y, z, 6, 190, [6, 4, 1.8, 1], 1);
+      emit(x, y, z, 0, 0, 0, 0.09, 3, 7, [9, 6.6, 3.8, 1], [4, 1.3, 0.4, 0], SPR.FLARE, 1); flashLight(x, y + 3, z, 44, 5, 3.2, 1.6, 0.08);
+      fxSparks(x, y, z, 9, 190, [6, 4, 1.8, 1], 1);
       break;
     case 'pop': fxExplosion(x, y, z, f.s || 12); break;
-    case 'boom': fxExplosion(x, 3, z, f.s * 0.62, { debris: 5, dsize: 2 }); break;
+    case 'boom': fxExplosion(x, y + 3, z, f.s * 0.62, { debris: 5, dsize: 2 }); break;
     case 'die': {
       const tc = hexRGB(TEAMS[f.team].color);
       fxExplosion(x, y + 8, z, 9 + f.s * 0.95, { debris: 4 + f.s * 0.35, dsize: 1.6 + f.s * 0.09, dcol: Math.random() < 0.5 ? tc : [0.25, 0.27, 0.3] });
@@ -155,22 +154,19 @@ function fxFromSim(f) {
     }
     case 'bdie': {
       const s = f.s, tc = hexRGB(TEAMS[f.team].color), bh = f.bh || 40;
-      fxExplosion(x, bh * 0.4, z, s * 0.85, { debris: 16, dsize: 4.2, dcol: [0.3, 0.32, 0.35] });
-      debris(x, bh * 0.5, z, Math.round(8 * FX.q), 150, 4, tc);
-      for (let k = 0; k < 5; k++) FX.sched.push({ t: R.time + 0.1 + k * 0.13, fn: () => fxExplosion(x + rnd(-s, s) * 0.7, rnd(4, bh * 0.8), z + rnd(-s, s) * 0.7, s * rnd(0.3, 0.55), { debris: 3, dsize: 3 }) });
+      fxExplosion(x, y + bh * 0.4, z, s * 0.85, { debris: 18, dsize: 4.2, dcol: [0.3, 0.3, 0.3] }); fxExplosion(x, y + 4, z, s * 0.7);
+      debris(x, y + bh * 0.5, z, Math.round(8 * FX.q), 150, 4, tc);
+      for (let k = 0; k < 5; k++) FX.sched.push({ t: R.time + 0.1 + k * 0.13, fn: () => fxExplosion(x + rnd(-s, s) * 0.7, y + rnd(4, bh * 0.8), z + rnd(-s, s) * 0.7, s * rnd(0.3, 0.55), { debris: 3, dsize: 3 }) });
       for (let k = 0; k < Math.round(10 * FX.q); k++) {      // 길게 남는 연기 기둥
-        emit(x + rnd(-s, s) * 0.5, rnd(4, 20), z + rnd(-s, s) * 0.5, rnd(-6, 6), rnd(22, 50), rnd(-6, 6), rnd(2.4, 4.2), s * 0.35, s * 0.95, [0.045, 0.042, 0.04, 0.7], SMOKE1, k & 1 ? SPR.SMOKE : SPR.SMOKE2, 0, -4, 0.7, rnd(-0.5, 0.5));
+        emit(x + rnd(-s, s) * 0.5, y + rnd(4, 20), z + rnd(-s, s) * 0.5, rnd(-2, 12), rnd(22, 50), rnd(-6, 6), rnd(3.4, 6), s * 0.35, s * 1.25, [0.05, 0.046, 0.043, 0.85], SMOKE1, k & 1 ? SPR.SMOKE : SPR.SMOKE2, 0, -4, 0.7, rnd(-0.5, 0.5));
       }
-      decalAnim(3, x, z, s * 2.6, s * 3.4, 0.45, [2.2, 1.2, 0.45], 1);
       break;
     }
     case 'mine':
-      emit(x, y, z, rnd(-14, 14), rnd(14, 40), rnd(-14, 14), rnd(0.3, 0.55), rnd(1.2, 2.2), 0.3, [1.5, 7, 4.6, 1], [0.4, 3, 2, 0], SPR.EMBER, 1, 60, 1.5);
+      emit(x, y, z, rnd(-14, 14), rnd(14, 40), rnd(-14, 14), rnd(0.3, 0.55), rnd(0.7, 1.3), 0.2, [1.4, 4, 2.9, 1], [0.4, 1.8, 1.3, 0], SPR.EMBER, 1, 60, 1.5);
+      if (Math.random() < 0.4) emit(x, y, z, rnd(-5, 5), rnd(4, 9), rnd(-5, 5), rnd(0.7, 1.3), 2, 9, DUST0, DUST1, SPR.DUST, 0, 0, 1.4, rnd(-0.6, 0.6));
       break;
-    case 'weld':
-      emit(x, y, z, 0, 0, 0, 0.08, 3, 7, [2.4, 4, 6, 1], [1.2, 2.4, 5, 0], SPR.FLARE, 1);
-      fxSparks(x, y, z, 2, 120, [3, 5, 6.5, 1], 1);
-      break;
+    case 'weld': fxFlashSmall(x, y, z); break;
   }
 }
 
@@ -210,7 +206,7 @@ function fxUpdate(dt, cx, cy, cz, fx, fy, fz) {
       const vx = f[o + 3], vy = f[o + 4], vz = f[o + 5], sp = Math.hypot(vx, vy, vz) || 1;
       inst[d + 8] = vx / sp; inst[d + 9] = vy / sp; inst[d + 10] = vz / sp; inst[d + 11] = Math.max(inst[d + 3] * 2.5, sp * st);
     } else { inst[d + 8] = 0; inst[d + 9] = 0; inst[d + 10] = 0; inst[d + 11] = 0; }
-    inst[d + 12] = f[o + 10]; inst[d + 13] = spr; inst[d + 14] = add; inst[d + 15] = 0;
+    inst[d + 12] = f[o + 10]; inst[d + 13] = spr; inst[d + 14] = add ? (spr === SPR.FIRE ? 0.3 : 1) : 0; inst[d + 15] = k;       // 불꽃은 뒤를 조금 가린다
     w++;
   };
   for (let j = 0; j < na; j++) write(sub[j]);
@@ -218,6 +214,12 @@ function fxUpdate(dt, cx, cy, cz, fx, fy, fz) {
   // 3. 이번 프레임 스프라이트
   inst.set(FX.imm.subarray(0, FX.immN * 16), w * 16);
   FX.instN = w + FX.immN; FX.immN = 0;
+  // 순간 조명
+  for (let i = FX.lights.length - 1; i >= 0; i--) {
+    const l = FX.lights[i], k = 1 - l.t / l.life; l.t += dt;
+    if (k <= 0) { FX.lights.splice(i, 1); continue; }
+    light(l.x, l.y, l.z, l.rad, l.col[0] * k * k, l.col[1] * k * k, l.col[2] * k * k);
+  }
   // 4. 움직이는 데칼
   for (let i = FX.danim.length - 1; i >= 0; i--) {
     const d = FX.danim[i];
