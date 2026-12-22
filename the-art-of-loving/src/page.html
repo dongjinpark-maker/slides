@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사랑의 기술 6분 소개</title>
+<meta name="claude:search" content="에리히 프롬의 책 《사랑의 기술》(1956)을 6분 동안 자동으로 넘어가는 자막과 삽화로 소개하는 페이지입니다. 열면 잠시 뒤 스스로 시작해 책의 네 장이 차례로 나오고, 아래 표시줄에서 화면을 앞뒤로 넘기거나 장을 고르고 재생 속도를 바꿀 수 있습니다. 검은 화면에 흰 자막이 뜨는 다큐 자막 방식이며 소리는 없습니다.">
+<style>
+/*FONTS*/
+:root{
+  /* 배치: 화면 가운데 16:9 무대 하나. 그림은 오른쪽, 자막은 왼쪽. 세로 화면에서는 그림이 위, 자막이 아래. */
+  --bg:#07090b; --ink:#f3f1ea; --dim:#a7aeb6; --gold:#d8b14a; --line:#2a3038;
+  --serif:"AoL Serif","Noto Serif KR","Nanum Myeongjo",serif;
+  --sans:"AoL Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#000;color:var(--ink);font-family:var(--serif);display:grid;place-items:center;overflow:hidden;word-break:keep-all}
+.frame{position:relative;width:min(100vw,calc(100vh*16/9));width:min(100vw,calc(100dvh*16/9));aspect-ratio:16/9;container-type:size;--u:1cqw;overflow:hidden;background:var(--bg);user-select:none}
+@media (max-aspect-ratio:4/5){
+  .frame{aspect-ratio:auto;width:100vw;height:min(100vh,178vw);height:min(100dvh,178vw);--u:1.8cqw}
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* 그림 층 */
+.bg{position:absolute;inset:0}
+.bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% center;opacity:0;transition:opacity 1.2s ease}
+.bg img.on{opacity:1}
+.bg img.zoom{animation:zoom linear both}
+@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.06)}}
+.veil{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease;background:linear-gradient(90deg,rgba(7,9,11,.94) 0%,rgba(7,9,11,.82) 38%,rgba(7,9,11,.18) 68%,rgba(7,9,11,0) 100%)}
+.frame.haspic .veil{opacity:1}
+@media (max-aspect-ratio:4/5){
+  .bg img{height:46%;object-position:80% center}
+  .veil{background:linear-gradient(180deg,rgba(7,9,11,0) 0%,rgba(7,9,11,0) 30%,rgba(7,9,11,1) 46%)}
+}
+
+/* 자막 층 */
+.shot{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:calc(2.6*var(--u));padding:0 calc(9*var(--u)) calc(3*var(--u))}
+.frame.haspic .shot{padding-left:calc(7*var(--u));padding-right:50%}
+.frame.haspic .L{font-size:calc(4.2*var(--u))}
+.frame.haspic .M{font-size:calc(3.3*var(--u))}
+@media (max-aspect-ratio:4/5){
+  .shot{padding:0 calc(5*var(--u)) calc(6*var(--u))}
+  .frame.haspic .shot{padding-left:calc(5*var(--u));padding-right:calc(5*var(--u));padding-top:84%;justify-content:flex-start}
+  .frame.haspic .L{font-size:calc(4.7*var(--u))}
+  .frame.haspic .M{font-size:calc(3.6*var(--u))}
+}
+.ln{opacity:0;transform:translateY(calc(1*var(--u)));animation:ln .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes ln{to{opacity:1;transform:none}}
+.frame.paused .ln,.frame.paused .bg img{animation-play-state:paused}
+.shot.still .ln{animation:none;opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.ln{transform:none}.bg img.zoom{animation:none}}
+.y{font-family:var(--sans);font-size:calc(2.5*var(--u));letter-spacing:.28em;color:var(--gold)}
+.e{font-family:var(--sans);font-size:calc(2.5*var(--u));color:var(--dim)}
+.L{font-size:calc(4.7*var(--u));line-height:1.4;font-weight:700;text-wrap:balance}
+.M{font-size:calc(3.6*var(--u));line-height:1.52;font-weight:500;text-wrap:pretty}
+.s{font-family:var(--sans);font-size:calc(2.55*var(--u));line-height:1.65;color:var(--dim);text-wrap:pretty}
+.q{font-size:calc(4.3*var(--u));line-height:1.48;font-weight:700;text-wrap:balance}
+.q::before{content:"";display:block;width:calc(7*var(--u));height:2px;background:var(--gold);margin-bottom:calc(2.4*var(--u))}
+.g{color:var(--gold)}
+.shot.mid{align-items:center;text-align:center}
+.shot.mid .q::before{margin-left:auto;margin-right:auto}
+.chapno{font-family:var(--sans);font-size:calc(3.4*var(--u));letter-spacing:.3em;color:var(--gold)}
+.chapt{font-size:calc(5.6*var(--u));font-weight:700;line-height:1.3}
+.words{display:flex;flex-wrap:wrap;gap:calc(1.2*var(--u)) calc(3*var(--u))}
+.words span{font-size:calc(3.8*var(--u));font-weight:700}
+.rows{display:grid;grid-template-columns:auto 1fr;gap:calc(1.9*var(--u)) calc(3*var(--u));align-items:baseline}
+.rows b{font-size:calc(3.8*var(--u));font-weight:700;color:var(--gold);white-space:nowrap}
+.rows span{font-size:calc(3*var(--u));line-height:1.5;font-weight:500}
+.pairs{display:grid;grid-template-columns:auto 1fr;gap:calc(1.3*var(--u)) calc(2.6*var(--u));align-items:baseline}
+.pairs i{font-family:var(--sans);font-style:normal;font-size:calc(2.4*var(--u));color:var(--dim);white-space:nowrap}
+.pairs span{font-size:calc(3.7*var(--u));font-weight:500;line-height:1.4}
+.pairs .hi{font-weight:700}
+.pairs .gap{grid-column:1/-1;height:calc(1.6*var(--u))}
+.dia{width:min(100%,calc(70*var(--u)));height:auto;align-self:flex-start}
+.shot.mid .dia{align-self:center}
+@media (max-aspect-ratio:4/5){
+  .rows{grid-template-columns:1fr;gap:calc(.6*var(--u))}
+  .rows span{margin-bottom:calc(1.6*var(--u))}
+  .pairs{grid-template-columns:1fr;gap:calc(.4*var(--u))}
+}
+
+/* 시작과 끝 */
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2.6*var(--u));text-align:center;background:rgba(7,9,11,.9);padding:0 calc(6*var(--u))}
+.cover[hidden]{display:none}
+.cover h1{margin:0;font-size:calc(6.4*var(--u));line-height:1.25}
+.cover p{margin:0;font-family:var(--sans);font-size:calc(2.5*var(--u));color:var(--dim);line-height:1.6}
+.go{font-family:var(--sans);font-weight:700;font-size:calc(2.9*var(--u));padding:calc(1.4*var(--u)) calc(4.4*var(--u));border-radius:999px;border:0;background:var(--ink);color:#111}
+
+/* 표시줄 */
+.hud{position:absolute;left:0;right:0;bottom:0;padding:calc(1.2*var(--u)) calc(2.4*var(--u)) calc(1.4*var(--u));display:flex;align-items:center;gap:calc(1.6*var(--u));font-family:var(--sans);font-size:calc(1.9*var(--u));color:var(--dim);background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6));transition:opacity .4s}
+.frame.playing:not(.awake) .hud{opacity:.0}
+.hud button.pp{background:none;border:1px solid #5a626c;border-radius:999px;padding:calc(.5*var(--u)) calc(1.6*var(--u));white-space:nowrap}
+.hud button.pp{min-height:max(calc(3.6*var(--u)),30px)}
+.hud button.spd{min-width:calc(8.6*var(--u));text-align:center;font-variant-numeric:tabular-nums}
+.nav{display:flex;align-items:center;gap:calc(.7*var(--u))}
+.nav button{background:none;border:1px solid #5a626c;border-radius:999px;width:max(calc(3.6*var(--u)),30px);height:max(calc(3.6*var(--u)),30px);padding:0;display:grid;place-items:center}
+.nav svg{width:42%;height:42%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav button:disabled{opacity:.35;cursor:default}
+.pg{min-width:calc(7.4*var(--u));text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud button:hover:not(:disabled){color:var(--ink);border-color:var(--ink)}
+.chs{flex:1;display:flex;gap:3px}
+.chs button{flex:var(--w) 1 0;min-width:0;background:none;border:0;padding:calc(.8*var(--u)) 0 0;text-align:left;font-size:calc(1.7*var(--u));color:var(--dim);white-space:nowrap;overflow:hidden;position:relative}
+.chs button::before,.chs button i{content:"";position:absolute;left:0;top:0;height:3px;border-radius:2px}
+.chs button::before{width:100%;background:#3a4149}
+.chs button i{width:var(--p,0%);background:var(--gold)}
+.chs button.now{color:var(--ink)}
+.time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.thin{position:absolute;left:0;bottom:0;height:2px;background:var(--gold);width:0;opacity:0}
+.frame.playing:not(.awake) .thin{opacity:.8}
+@media (max-aspect-ratio:4/5){
+  /* 세로 화면: 장 표시줄을 윗줄에, 단추를 아랫줄에 둔다 */
+  .hud{flex-wrap:wrap;row-gap:calc(1.2*var(--u))}
+  .chs{order:-1;flex:1 0 100%}
+  .time{margin-left:auto}
+}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <div class="bg"><img alt="" id="im0"><img alt="" id="im1"></div>
+  <div class="veil"></div>
+  <div class="shot" id="shot" aria-live="off"></div>
+  <div class="hud" id="hud">
+    <button type="button" class="pp" id="pp">멈춤</button>
+    <div class="nav">
+      <button type="button" id="prev" aria-label="이전 화면" title="이전 화면 (←)"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.4 1.4 2.8 5l3.6 3.6"/></svg></button>
+      <span class="pg" id="pg"></span>
+      <button type="button" id="next" aria-label="다음 화면" title="다음 화면 (→)"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.6 1.4 7.2 5 3.6 8.6"/></svg></button>
+    </div>
+    <div class="chs" id="chs"></div>
+    <div class="time" id="time"></div>
+    <button type="button" class="pp spd" id="spd" aria-label="재생 속도" title="재생 속도 (↑ ↓)">1배속</button>
+  </div>
+  <div class="thin" id="thin"></div>
+  <div class="cover" id="cover">
+    <p>에리히 프롬 · 1956</p>
+    <h1>《사랑의 기술》<br>6분 소개</h1>
+    <button type="button" class="go" id="go">재생</button>
+    <p id="covernote"></p>
+  </div>
+  <div class="cover" id="fin" hidden>
+    <p>에리히 프롬, 《사랑의 기술》(1956)의 내용을 줄여서 옮겼습니다.<br>큰따옴표 안의 문장은 원문을 옮긴 것입니다. 그림은 이 페이지를 위해 생성한 삽화입니다.</p>
+    <button type="button" class="go" id="again">처음부터 다시 보기</button>
+  </div>
+</div>
+<script>
+/*DATA*/
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const frame=$('frame'),shotEl=$('shot'),ims=[$('im0'),$('im1')];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const starts=[];let total=0;for(const s of SHOTS){starts.push(total);total+=s.s}
+$('covernote').textContent='소리 없음 · '+Math.floor(total/60)+'분 '+(total%60)+'초 · 곧 자동으로 시작합니다';
+
+// 도해
+const DIA={
+ sym:`<svg class="dia" viewBox="0 0 700 250" role="img" aria-label="큰 원이 작은 원을 삼킨 그림"><circle cx="350" cy="125" r="112" fill="none" stroke="#f3f1ea" stroke-width="2.5"/><circle cx="392" cy="150" r="52" fill="#d8b14a" fill-opacity=".25" stroke="#d8b14a" stroke-width="2.5"/></svg>`,
+ mature:`<svg class="dia" viewBox="0 0 700 250" role="img" aria-label="겹치지만 각자 온전한 두 원"><circle cx="290" cy="125" r="100" fill="none" stroke="#f3f1ea" stroke-width="2.5"/><circle cx="410" cy="125" r="100" fill="none" stroke="#d8b14a" stroke-width="2.5"/></svg>`,
+ deal:`<svg class="dia" viewBox="0 0 700 170" role="img" aria-label="두 상자 사이를 오가는 화살표"><g fill="none" stroke="#f3f1ea" stroke-width="2"><rect x="40" y="30" width="200" height="110"/><rect x="460" y="30" width="200" height="110"/><path d="M270 68h160m-14-10l14 10-14 10M430 104H270m14-10l-14 10 14 10" stroke="#d8b14a"/></g><g fill="#f3f1ea" font-family="AoL Sans,Noto Sans KR,sans-serif" font-size="26" text-anchor="middle"><text x="140" y="94">나의 값</text><text x="560" y="94">상대의 값</text></g></svg>`,
+};
+
+// 한 화면의 줄들을 만든다. 줄마다 앞줄을 읽을 시간을 두고 나타난다.
+function build(sh){
+  const parts=[];let d=.5;
+  const add=(html,len)=>{parts.push(html.split('<!d>').join(`style="animation-delay:${d.toFixed(2)}s"`));d+=.7+Math.min(len,40)*.07};
+  for(const it of sh.L){
+    const [k,t]=it;
+    if(k==='dia')add(`<div class="ln" <!d>>${DIA[t]}</div>`,14);
+    else if(k==='words'){const w=t.split('|');parts.push(`<div class="words">`);for(const x of w)add(`<span class="ln" <!d>>${esc(x)}</span>`,x.length+4);parts.push(`</div>`)}
+    else if(k==='rows'){parts.push(`<div class="rows">`);for(const [a,b] of t)add(`<b class="ln" <!d>>${esc(a)}</b><span class="ln" <!d>>${esc(b)}</span>`,b.length+6);parts.push(`</div>`)}
+    else if(k==='pairs'){parts.push(`<div class="pairs">`);t.forEach((p,i)=>{if(p===0){parts.push('<div class="gap"></div>');return}add(`<i class="ln" <!d>>${esc(p[0])}</i><span class="ln${p[2]?' hi':''}" <!d>>${esc(p[1])}</span>`,p[1].length+4)});parts.push(`</div>`)}
+    else add(`<div class="ln ${k}" <!d>>${esc(t).replace(/\n/g,'<br>').replace(/\{(.+?)\}/g,'<span class="g">$1</span>')}</div>`,t.length);
+  }
+  return {html:parts.join(''),last:d};
+}
+
+let cur=-1,t=0,playing=false,last=0,imOn=0,curImg='';
+// 배속: 시계와 줄·그림의 움직임을 같은 비율로 빠르게 한다.
+const RATES=[1,1.25,1.5,2];let rate=1;
+function applyRate(){if(frame.getAnimations)frame.getAnimations({subtree:true}).forEach(a=>{a.playbackRate=rate})}
+function setRate(r){rate=r;$('spd').textContent=r+'배속';applyRate()}
+const stepRate=d=>setRate(RATES[Math.max(0,Math.min(RATES.length-1,RATES.indexOf(rate)+d))]);
+// still 이 참이면 줄을 한꺼번에 보여 준다(멈춘 채로 화면을 옮길 때).
+function show(i,still){
+  cur=i;const sh=SHOTS[i];
+  shotEl.className='shot'+(sh.mid?' mid':'')+(still?' still':'');
+  shotEl.innerHTML=build(sh).html;
+  const img=sh.img||'';
+  frame.classList.toggle('haspic',!!img);
+  if(img!==curImg){
+    if(img){imOn^=1;const el=ims[imOn];el.src=IMG[img];el.classList.remove('zoom');void el.offsetWidth;el.style.animationDuration=(sh.s+2)+'s';el.classList.add('zoom','on');ims[imOn^1].classList.remove('on')}
+    else ims.forEach(e=>e.classList.remove('on'));
+    curImg=img;
+  }
+  applyRate();paint();
+}
+const chs=$('chs');let chStart=[];
+CHAPTERS.forEach((name,c)=>{const idx=SHOTS.findIndex(s=>s.c===c),len=SHOTS.filter(s=>s.c===c).reduce((a,s)=>a+s.s,0);chStart.push(starts[idx]);
+  const b=document.createElement('button');b.type='button';b.style.setProperty('--w',len);b.dataset.len=len;b.innerHTML='<i></i>'+(len<40?'':name.split(' ')[0]);b.setAttribute('aria-label',name);b.title=name;b.addEventListener('click',e=>{e.stopPropagation();seek(idx)});chs.appendChild(b)});
+function paint(){
+  $('time').textContent=fmt(t)+' / '+fmt(total);$('thin').style.width=(t/total*100)+'%';$('pp').textContent=playing?'멈춤':'재생';
+  const n=cur<0?0:cur;$('pg').textContent=(n+1)+' / '+SHOTS.length;$('prev').disabled=n===0&&$('fin').hidden;$('next').disabled=n===SHOTS.length-1;
+  [...chs.children].forEach((b,c)=>{const p=Math.max(0,Math.min(1,(t-chStart[c])/b.dataset.len));b.style.setProperty('--p',(p*100)+'%');b.classList.toggle('now',cur>=0&&SHOTS[cur].c===c)});
+}
+function tick(now){
+  if(!playing)return;t+=Math.max(0,Math.min(.25,(now-last)/1000))*rate;last=now;
+  if(t>=total){t=total;playing=false;frame.classList.remove('playing');paint();$('fin').hidden=false;return}
+  let i=starts.length-1;while(i>0&&starts[i]>t)i--;if(i!==cur)show(i);else paint();
+  requestAnimationFrame(tick);
+}
+function play(){if(t>=total)t=0;$('cover').hidden=true;$('fin').hidden=true;playing=true;frame.classList.add('playing');frame.classList.remove('paused');last=performance.now();if(cur<0||starts[cur]>t||starts[cur]+SHOTS[cur].s<=t){let i=starts.length-1;while(i>0&&starts[i]>t)i--;show(i)}paint();requestAnimationFrame(tick)}
+function pause(){playing=false;frame.classList.remove('playing');frame.classList.add('paused');paint()}
+// 화면 옮기기: 재생 중이면 그 화면부터 이어서 재생하고, 멈춰 있으면 멈춘 채로 그 화면을 보여 준다.
+function seek(i){i=Math.max(0,Math.min(SHOTS.length-1,i));t=starts[i];
+  if(playing){last=performance.now();show(i)}
+  else if(!$('cover').hidden){cur=-1;play()}
+  else{$('fin').hidden=true;frame.classList.add('paused');show(i,true)}}
+const prev=()=>seek(!$('fin').hidden?SHOTS.length-1:cur-1),next=()=>{if(cur<SHOTS.length-1)seek(cur+1)};
+const toggle=()=>playing?pause():play();
+// 표시줄은 재생 중에 숨는다. 마우스가 표시줄 위에 있는 동안에는 숨기지 않는다.
+const hud=$('hud');let wake=0,overHud=false,hudLive=true;
+const awake=()=>{frame.classList.add('awake');clearTimeout(wake);wake=setTimeout(()=>{if(overHud)awake();else frame.classList.remove('awake')},2600)};
+hud.addEventListener('pointerenter',e=>{overHud=e.pointerType==='mouse'});hud.addEventListener('pointerleave',()=>{overHud=false});
+// 숨어 있던 표시줄을 누른 첫 번은 표시줄만 다시 보여 준다(보이지 않는 단추가 눌리지 않게).
+frame.addEventListener('pointerdown',()=>{hudLive=!frame.classList.contains('playing')||frame.classList.contains('awake')},true);
+// 마우스나 손가락으로 누른 단추에는 초점을 남기지 않는다(그 뒤의 스페이스가 재생·멈춤으로 가게).
+hud.addEventListener('click',e=>{if(e.detail<1)return;if(!hudLive)e.stopPropagation();const b=e.target.closest('button');if(b)b.blur()},true);
+hud.addEventListener('focusin',awake);
+frame.addEventListener('pointermove',awake);frame.addEventListener('pointerdown',awake);
+$('prev').addEventListener('click',e=>{e.stopPropagation();prev()});
+$('next').addEventListener('click',e=>{e.stopPropagation();next()});
+$('spd').addEventListener('click',e=>{e.stopPropagation();setRate(RATES[(RATES.indexOf(rate)+1)%RATES.length])});
+$('go').addEventListener('click',e=>{e.stopPropagation();t=0;cur=-1;play()});
+$('again').addEventListener('click',e=>{e.stopPropagation();t=0;cur=-1;play()});
+$('pp').addEventListener('click',e=>{e.stopPropagation();toggle()});
+frame.addEventListener('click',e=>{if(!$('cover').hidden||!$('fin').hidden)return;if(e.target.closest('.hud'))return;toggle()});
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('button'))return;
+  if(e.key===' '){e.preventDefault();if(!$('cover').hidden){t=0;play()}else toggle()}
+  else if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();next()}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}
+  else if(e.key==='ArrowUp'){e.preventDefault();stepRate(1)}
+  else if(e.key==='ArrowDown'){e.preventDefault();stepRate(-1)}
+  else return;
+  awake();
+});
+// 그림을 미리 읽어 둔다
+for(const k in IMG){const i=new Image();i.src=IMG[k]}
+// 확인용: 주소 끝에 #s12 를 붙이면 그 화면을 멈춘 채로 보여 준다
+const m=/^#s(\d+)$/.exec(location.hash);
+if(m){$('cover').hidden=true;const i=Math.min(SHOTS.length,+m[1])-1;t=starts[i];frame.classList.add('paused');show(i,true)}
+else{
+  // 표지를 잠깐 보여 준 뒤 스스로 시작한다. 가려진 탭에서는 보일 때까지 기다린다.
+  const begin=()=>{if(cur>=0||playing||$('cover').hidden)return;if(document.hidden){document.addEventListener('visibilitychange',begin,{once:true});return}play()};
+  const fontsIn=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
+  Promise.race([fontsIn,new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(begin,2200));
+}
+paint();
+</script>
+</body>
+</html>
