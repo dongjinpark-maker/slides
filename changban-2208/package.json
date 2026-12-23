@@ -1,0 +1,17 @@
+{
+  "name": "changban-2208",
+  "version": "1.0.0",
+  "private": true,
+  "description": "미래 도시로 옮긴 장판파. 브라우저에서 하는 1인칭 3D 액션 게임",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node build.mjs --dev",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

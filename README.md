@@ -19,6 +19,7 @@
 | 폴더 | 내용 | 플레이 |
 |---|---|---|
 | [copper-moon2](copper-moon2/) | 코퍼 문 2 — 브라우저에서 하는 오리지널 실시간 전략 게임. 광석을 캐고 기지를 지어 컴퓨터가 지휘하는 적 기지를 파괴하는 1 대 1 기지전 (유닛 7종, 건물 8종, 난이도 3단계, 마우스와 키보드). WebGL2 3D로, 물리 기반 재질과 실시간 그림자로 그린 사막 지형, 물, 기계 모델, 폭발. 그래픽 품질을 자동으로 맞춤 (WebGL2 필요) | https://dongjinpark-maker.github.io/slides/copper-moon2/ |
+| [changban-2208](changban-2208/) | 장판 2208 — 미래 도시로 옮긴 삼국지의 장판파. 조운이 되어 봉쇄된 구역에서 아두를 데리고 나오는 1인칭 3D 액션 게임. 창·연노·청강검 전투, 잠입, 적과 장치를 조작하는 전술망, 선택에 따라 달라지는 결말 (난이도 3단계, 키보드와 마우스, WebGL2 필요, 처음 열 때 약 50 MB). 음성은 기계가 합성한 것 | https://dongjinpark-maker.github.io/slides/changban-2208/ |
 
 ## 책 소개
 
@@ -28,4 +29,4 @@
 |---|---|---|
 | [the-art-of-loving](the-art-of-loving/) | 사랑의 기술 6분 소개 — 에리히 프롬의 《사랑의 기술》(1956) 네 장을 자막과 판화풍 삽화로 소개하는 자동 재생 페이지. 열면 스스로 시작하고, 화면 이동과 배속(1~2배)을 고를 수 있음. 원작에서 신에 대한 사랑을 다룬 절과 인간을 다른 동물과 구별하는 전제는 옮기지 않음 (41화면 · 6분 6초, 소리 없음. 대본과 근거 쪽수는 [story.md](the-art-of-loving/story.md)) | https://dongjinpark-maker.github.io/slides/the-art-of-loving/ |
 
-내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다. the-art-of-loving 은 같은 폴더의 `img/` 도 함께 있어야 그림이 나옵니다.
+내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다. the-art-of-loving 은 같은 폴더의 `img/` 도 함께 있어야 그림이 나옵니다. changban-2208 은 파일을 바로 열어서는 실행되지 않으니, 그 폴더를 `python3 -m http.server` 같은 웹 서버로 열어야 합니다.

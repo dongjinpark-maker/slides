@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="미래 도시로 옮긴 삼국지 장판파. 조운이 되어 봉쇄된 당양 지구에서 아두를 데리고 나오는 1인칭 3D 액션 게임.">
+<title>장판 2208</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23d8341c'/%3E%3Cpath d='M7 8h18M16 5v22M9 14h14M7 20h18M10 26l6-6 6 6' stroke='%23f4ecdc' stroke-width='2.6' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="게임 화면"></canvas>
+<div id="hud" hidden>
+  <div id="obj"><i></i><b></b><span></span></div>
+  <canvas id="mini" width="300" height="300"></canvas>
+  <div id="mark"><i></i><span></span></div>
+  <div id="ents"></div>
+  <div id="cross"><i></i></div>
+  <div id="dirs"></div>
+  <div id="prompt"></div>
+  <div id="hack"></div>
+  <div id="boss"><b></b><div class="bar"><u></u><i></i></div><div class="pb"><i></i></div></div>
+  <div id="vit">
+    <div class="seal">趙</div>
+    <div class="col">
+      <div id="baby"><b></b><div class="bar"><i></i></div></div>
+      <div class="bar hp"><u></u><i></i></div>
+      <div class="bar st"><i></i></div>
+      <div id="net"></div>
+    </div>
+  </div>
+  <div id="wep"><div id="ammo"></div><div id="wn"></div><div id="inv"></div></div>
+  <div id="toast"></div>
+</div>
+<div id="cineT"></div><div id="cineB"></div>
+<div id="sub" aria-live="polite"></div>
+<div id="choice"></div>
+<div id="card"></div>
+<div id="fps" hidden></div>
+<div id="menu"></div>
+<div id="load"><div class="in"><h1>장판 <em>2208</em></h1><p id="lt">불러오는 중</p><div class="bar"><i></i></div><p id="ln"></p></div></div>
+<noscript>자바스크립트를 켜야 게임을 실행할 수 있습니다.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

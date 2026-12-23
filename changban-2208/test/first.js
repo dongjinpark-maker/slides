@@ -1,0 +1,5 @@
+const wait = async (f, n = 800) => { while (!f() && n--) await sl(50); if (!f()) throw new Error('기다림 초과 ' + f); };
+await wait(() => window.__booted || document.querySelector('#lt').textContent.includes('못했')); await post({ boot: Math.round(performance.now()), txt: document.querySelector('#lt').textContent + ' ' + document.querySelector('#ln').textContent.slice(0, 80) });
+const G = window.__G, cap = async (n) => { G.E.gl.getContext().finish(); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; c.getContext('2d').drawImage(document.querySelector('#cv'), 0, 0, innerWidth, innerHeight); await post({ scene: n, png: c.toDataURL('image/jpeg', .9) }); };
+document.querySelector('#go').click(); await sl(300); G.hold = true; const run = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { G.step(dt); G.in.hit = {}; G.frame(dt); } }; run(60); await cap('a0');
+G.in.bot = true; G.begin(0, null); run(75); await cap('a1'); await post({ st: [G.mode, G.lockIn, G.foes.length, G.npcs.length, G.P.p], audio: G.au.ok });

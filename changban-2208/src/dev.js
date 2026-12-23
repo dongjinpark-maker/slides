@@ -1,0 +1,10 @@
+// 그림 확인용 입구
+import { Engine } from './gfx/engine.js';
+import { loadCity } from './gfx/world.js';
+import { loadChars, Rig, Q } from './gfx/chars.js';
+import { View, WP } from './game/view.js';
+const cv = document.getElementById('cv'), E = new Engine(cv); window.E = E; window.Q = Q;
+window.__ready = (async () => { const P = new URLSearchParams(location.search); E.setQ(P.get('q') || 'high'); E.resize(+P.get('w') || 1600, +P.get('h') || 900); const C = await loadCity(E.gl, './', () => {}); E.build(C); const K = await loadChars(E, C, './', () => {}); window.K = K; for (const _ of E.probes()); const L = []; window.__rigs = L;
+  const step = (dt) => { for (const r of L) r.update(dt); K.flush(); E.occ = L.map((r) => ({ a: { x: r.p[0], y: r.p[1], z: r.p[2], w: .42 }, b: { x: 0, y: 1, z: .1, w: 0 } })); E.render(dt); };
+  window.__put = (n, x, z, yaw = 0, anim = 'idle', t = .5, o = {}) => { const r = new Rig(K, n, { anim, scale: o.scale }); r.p = [x, o.y || 0, z]; r.yaw = yaw; r.base[0].t = t; r.base[0].sp = o.sp ?? 1; if (o.weap) r.attach(o.weap, o.hand || 'R', o.at || {}); if (o.off) r.attach(o.off, 'L', o.oat || {}); if (o.face) r.face = o.face; r.update(0); L.push(r); return r; }; window.__clear = () => { while (L.length) L.pop().dispose(); };
+  window.__shot = (x, y, z, tx, ty, tz, fov = 66, n = 3) => { E.cam.position.set(x, y, z); E.cam.fov = fov; E.cam.updateProjectionMatrix(); E.cam.lookAt(tx, ty, tz); for (let i = 0; i < n; i++) step(1 / 60); E.gl.getContext().finish(); return E.stats; }; window.__step = step; const st = { run: 0, block: 0, aim: 0, low: 0, mx: 0, my: 0, speed: 0, step: 0, time: 0, land: 0, crouch: 0, env: 9 }; window.__view = (w, o = {}, at = null, t = 0) => { const v = window.__v ||= new View(K); v.cur = v.next = w; v.sw = 0; Object.assign(st, { run: 0, block: 0, aim: 0 }, o); v.a = null; for (let i = 0; i < 40; i++) v.update(1 / 30, E.cam, st); if (at) { v.attack(at === 'heavy' ? WP[w].heavy : WP[w].atk[at - 1]); v.tick(t); v.update(0, E.cam, st); } return v; }; return true; })();

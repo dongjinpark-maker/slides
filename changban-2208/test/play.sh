@@ -1,0 +1,3 @@
+#!/bin/bash
+# 자동 통과 시험을 나눠서 함께 돌린다. 인자: "이름|계획(JSON)" ...
+cd "$(dirname "$0")/.."; mkdir -p work/bot; for a in "$@"; do n=${a%%|*}; p=${a#*|}; { cat test/bot.js; echo "const wait = async (f, n = 900) => { while (!f() && n--) await sl(50); if (!f()) throw new Error('기다림 초과'); }; await wait(() => window.__booted); await sl(50); await post({ bot: await window.runBot($p, (o) => post({ at: o })) });"; } > work/bot/$n.js; (PAGE=index.html JS=work/bot/$n.js T=${T:-100} node test/win.mjs work/bot/$n 2>&1 | grep -v '^{"warn"' | cut -c1-2600 | sed "s/^/[$n] /") & sleep .4; done; wait
