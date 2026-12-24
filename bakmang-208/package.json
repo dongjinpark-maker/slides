@@ -1,0 +1,17 @@
+{
+  "name": "bakmang-208",
+  "version": "1.0.0",
+  "private": true,
+  "description": "사이버펑크 색감의 삼국지. 브라우저에서 하는 3D 액션 게임",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node build.mjs --dev",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
