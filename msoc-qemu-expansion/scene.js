@@ -40,7 +40,7 @@ function drawJob(g, kind, p) {
   if (kind === 'rot') {
     g.font = '600 15px "IBM Plex Mono",Consolas,monospace'; const n = p * 96;
     for (let i = 0; i < 96; i++) { const x = 16 + (i % 12) * 24.500, y = 32 + (i / 12 | 0) * 20; g.fillStyle = i < n ? '#ffffff' : '#3c444c'; g.fillText(HEX[i], x, y); }
-    if (p >= 1) { g.fillStyle = '#e8251a'; g.fillRect(0, PH / 2 - 26, PW, 52); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(70, 100); g.lineTo(82, 112); g.lineTo(104, 86); g.stroke(); g.fillStyle = '#fff'; g.font = '700 24px "Noto Sans KR",sans-serif'; g.fillText('서명 확인', 122, 109); }
+    if (p >= 1) { g.fillStyle = '#e8251a'; g.fillRect(0, PH / 2 - 26, PW, 52); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(70, 100); g.lineTo(82, 112); g.lineTo(104, 86); g.stroke(); g.fillStyle = '#fff'; g.font = '700 24px "Noto Sans KR",sans-serif'; g.fillText('서명 검증 완료', 122, 109); }
   } else if (kind === 'disp') {
     const y = p * PH; g.drawImage(PIC.home, 0, 0, PW, y || 0.01, 0, 0, PW, y || 0.01); if (p < 1) { g.fillStyle = '#e8251a'; g.fillRect(0, y, PW, 2); }
   } else if (kind === 'isp') {
@@ -98,7 +98,7 @@ class Board {
     if (way === 'rp' || way === 'zebu') { const n = way === 'zebu' ? 3 : 1; for (let i = 0; i < n; i++) { const a = new THREE.Vector3(AX + 2.2, 0.05, 1.3 - i * 0.3), b = way === 'zebu' ? new THREE.Vector3(BX - 1.6, 0.35, 1.0 - i * 0.3) : new THREE.Vector3(BX - 1.7, 0.05, 1.3), q = new THREE.QuadraticBezierCurve3(a, new THREE.Vector3((a.x + b.x) / 2, 0.75, a.z + 0.1), b); s.add(new THREE.Mesh(new THREE.TubeGeometry(q, 20, way === 'zebu' ? 0.09 : 0.07, 8), this.cable)); } }
     if (way === 'qbox') for (const z of [0.5, 0.9, 1.3]) box(1.0, 0.06, 0.12, 0.35, 0.2, z, this.cable);
     o.ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), this.dot); s.add(o.ball);
-    o.labels = [['QEMU', AX + 0.1, top - 0.16, way === 'model' ? 2.24 : 2.08, 'w'], ['AP', AX - 0.75, top + 0.36, 0.95, 'k'], ...(way === 'zebu' ? [['ZeBu', BX + 0.1, 5.0, 0.6, 'i'], ['host PC', AX, -0.75, 2.4, 'i']] : way === 'model' ? [['모델', BX, top + 0.8, 0.75, 'k']] : way === 'rp' ? [['SystemC + RTL', BX - 0.1, -0.62, 1.9, 'i']] : [['SystemC', 0.95, 0.02, 2.2, 'i'], ['RTL', BX, top + 0.24, 1.75, 'w']])];
+    o.labels = [['QEMU', AX + 0.1, top - 0.16, way === 'model' ? 2.24 : 2.08, 'w'], ['AP', AX - 0.75, top + 0.36, 0.95, 'k'], ...(way === 'zebu' ? [['ZeBu', BX + 0.1, 5.0, 0.6, 'i'], ['host PC', AX, -0.75, 2.4, 'i']] : way === 'model' ? [['model', BX, top + 0.8, 0.75, 'k']] : way === 'rp' ? [['SystemC + RTL', BX - 0.1, -0.62, 1.9, 'i']] : [['SystemC', 0.95, 0.02, 2.2, 'i'], ['RTL', BX, top + 0.24, 1.75, 'w']])];
     return o;
   }
   // 카드 하나를 그린다. o: {kind, p, t, link(왕복 표시 주기 초), rate(깜박임 Hz), still}

@@ -1,6 +1,6 @@
 {
 const $ = (i) => document.getElementById(i), KS = Object.keys(SUBS), WS = Object.keys(WAYS), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const fresh = () => ({ sub: 'disp', small: false, zebu: 1, base: JSON.parse(JSON.stringify(BASE)), way: 'rp', mon: 6 });
+const fresh = () => ({ sub: 'disp', small: false, zebu: 1, base: JSON.parse(JSON.stringify(BASE)), way: 'rp', wk: 12 });
 let S = fresh();
 const merge = (o) => { if (!o || !SUBS[o.sub]) return; S = { ...fresh(), ...o }; for (const k of KS) S.base[k] = { ...BASE[k], ...((o.base || {})[k] || {}) }; };
 try { merge(JSON.parse(localStorage.getItem('msoc-sub') || 'null')); } catch (e) { /* 저장소를 못 쓰면 처음 값으로 */ }
@@ -18,17 +18,17 @@ function dur(s) {
   if (s < 86400) { const q = Math.round(s / 60), h = Math.floor(q / 60), m = q % 60; return h + '시간' + (m ? ' ' + m + '분' : ''); } const d = Math.floor(s / 86400), h = Math.round((s % 86400) / 3600); return d + '일' + (h ? ' ' + h + '시간' : '');
 }
 const about = (s) => (s < 60 ? `약 ${n1(s)}초` : s < 3600 ? `약 ${Math.round(s / 60)}분` : `약 ${dur(s)}`);
-const words = (k) => { const f = times(k, false), t = times(k); return { rp: about(t.rp), rpF: about(f.rp), qF: about(f.qbox), z60: about(f.zebu * 60) }; };
+const words = (k) => { const f = times(k, false), s = times(k, true), mb = S.base[k].mb; return { rpF: about(f.rp), rpS: about(s.rp), qF: about(f.qbox), z60: about(f.zebu * 60), mR: about(mb * LINK.rp.mb), mQ: about(mb * LINK.qbox.mb) }; };
 const say = (x, w) => (typeof x === 'function' ? x(w) : x);
 
 // ---- 첫 화면 ----
 $('tabs').innerHTML = KS.map((k) => `<button data-k="${k}">${SUBS[k].name}</button>`).join('');
-$('four').innerHTML = WS.map((w) => `<article class="card ${w}" data-w="${w}"><header><h3>${WAYS[w]}</h3><span class="v"></span></header><p class="where">${WHERE[w]}</p><canvas role="img" aria-label="${WAYS[w]} 구성 그림"></canvas><p class="t"></p><p class="pg"><i></i><span></span></p><p class="say"><b>좋은 점</b><span></span></p><p class="say bad"><b>부족한 점</b><span></span></p></article>`).join('');
+$('four').innerHTML = WS.map((w) => `<article class="card ${w}" data-w="${w}"><header><h3>${WAYS[w]}</h3><span class="v"></span></header><p class="where">${WHERE[w]}</p><canvas role="img" aria-label="${WAYS[w]} 구성 그림"></canvas><p class="t"></p><p class="pg"><i></i><span></span></p><p class="say"><b>장점</b><span></span></p><p class="say bad"><b>단점</b><span></span></p></article>`).join('');
 const card = Object.fromEntries([...$('four').children].map((e) => [e.dataset.w, { e, v: e.querySelector('.v'), cv: e.querySelector('canvas'), t: e.querySelector('.t'), i: e.querySelector('.pg i'), s: e.querySelector('.pg span'), good: e.querySelector('.say span'), bad: e.querySelector('.bad span') }]));
 let T = times(S.sub), t0 = performance.now();
 const board = new Board();
 
-function pick2() { const b = SUBS[S.sub][S.way], w = words(S.sub); $('pick2').innerHTML = `<h3>${SUBS[S.sub].name}, ${WAYS[S.way]}</h3><p class="where">${WHERE[S.way]}</p><p class="say"><b>좋은 점</b>${say(b.good, w)}</p><p class="say bad"><b>부족한 점</b>${say(b.bad, w)}</p>`; for (const k of WS) card[k].e.classList.toggle('sel', k === S.way); }
+function pick2() { const b = SUBS[S.sub][S.way], w = words(S.sub); $('pick2').innerHTML = `<h3>${SUBS[S.sub].name}, ${WAYS[S.way]}</h3><p class="where">${WHERE[S.way]}</p><p class="say"><b>장점</b>${say(b.good, w)}</p><p class="say bad"><b>단점</b>${say(b.bad, w)}</p>`; for (const k of WS) card[k].e.classList.toggle('sel', k === S.way); }
 function paint(restart = true) {
   const s = SUBS[S.sub], w = words(S.sub); T = times(S.sub); if (restart) t0 = performance.now();
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.k === S.sub);
@@ -41,9 +41,9 @@ function state(k, el) { const t = T[k], n = Math.floor(el / t), hold = Math.min(
 let lastTxt = 0;
 function tick(force) {
   const now = performance.now(), el = (now - t0) / 1000;
-  if (force || now - lastTxt > 200) { lastTxt = now; $('since').textContent = el < 1 ? '방금 시작했어요' : `시작한 지 ${dur(Math.floor(el))}`;
+  if (force || now - lastTxt > 200) { lastTxt = now; $('since').textContent = `경과 시간 ${el < 1 ? '0초' : dur(Math.floor(el))}`;
     for (const k of WS) { const x = state(k, el), c = card[k]; c.i.style.setProperty('--p', x.p.toFixed(4)); const left = T[k] - el;
-      c.s.textContent = T[k] < 0.6 ? `${x.n.toLocaleString()}번 끝냈어요` : x.n ? `${x.n}번 끝냈어요` : T[k] > 40 ? `${(x.p * 100).toFixed(x.p < 0.1 ? 2 : 1)}%, ${clock(Date.now() + left * 1000)}에 끝나요` : `${Math.floor(x.p * 100)}%`; if (k === 'zebu' && S.small) c.s.textContent = 'RTL 중 가장 빨라요. 장비 예약과 compile 시간은 뺐어요'; } }
+      c.s.textContent = T[k] < 0.6 ? `완료 ${x.n.toLocaleString()}회` : x.n ? `완료 ${x.n}회` : T[k] > 40 ? `${(x.p * 100).toFixed(x.p < 0.1 ? 2 : 1)}%, ${clock(Date.now() + left * 1000)} 완료 예정` : `${Math.floor(x.p * 100)}%`; if (k === 'zebu' && S.small) c.s.textContent = 'emulator 예약과 compile 시간은 제외한 값입니다'; } }
 }
 const PERIOD = { model: 0.5, rp: 1.86, qbox: 0.74, zebu: 1.2 }, RATE = { model: 0, rp: 3, qbox: 3, zebu: 14 };
 let seen = true, last = 0; new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe($('four'));
@@ -63,17 +63,17 @@ $('mx').onclick = (e) => { const b = e.target.closest('td button'); if (!b) retu
 { const h = [...$('hw').querySelectorAll('span')]; let i = 0; h[0].classList.add('on'); if (!still) setInterval(() => { h[i].classList.remove('on'); i = (i + 1) % 3; h[i].classList.add('on'); }, 1600); else h.forEach((x) => x.classList.add('on')); }
 
 // ---- 일정 ----
-const NM = { sk: '뼈대', fn: '기능 모델', use: '모델로 개발', rp: '작은 RTL 시험', pi: '', zb: 'ZeBu Hybrid' }, pc = (m) => (m / 12) * 100;
-$('gantt').innerHTML = PLAN.map(([n, a, b]) => `<b>${n}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([k, s, e]) => `<s class="${c} ${k}" style="left:${pc(s)}%;width:${pc(e - s)}%"${e - s >= 2 ? '' : ` title="${NM[k] || 'ZeBu 첫 연결'}"`}>${e - s >= 1.900 ? NM[k] : ''}</s>`).join('')).join('')}</div>`).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => `<em class="${m === 6 || m === 12 ? 'm' : ''}" style="left:${pc(m)}%">${m}</em>`).join('')}<u style="left:50%"></u><u class="hd" id="hd"></u></div>`;
-$('gantt').insertAdjacentHTML('afterend', `<div class="key">${[['뼈대', '--line'], ['기능 모델', '--dim'], ['모델로 개발', '--key'], ['작은 RTL 시험(Remote Port)', '--soft'], ['ZeBu Hybrid', '--red']].map(([t, c]) => `<span style="--c:var(${c})">${t}</span>`).join('')}<span style="--c:repeating-linear-gradient(135deg,var(--red) 0 4px,var(--soft) 4px 7px)">ZeBu 첫 연결</span></div>`);
-function month(m) { m = Math.max(1, m); S.mon = m; $('mon').value = m; $('mon').setAttribute('aria-valuetext', m + '개월'); $('hd').style.left = `calc(${pc(m)}% - 2px)`; const x = MONTHS.find((r) => m <= r[0]); $('now').innerHTML = `<div><strong>${x[1]}</strong><p>${x[2]}</p></div><div><h3>SW 팀이 할 수 있는 일</h3><p>${x[3]}</p></div><div><h3>모델과 RTL 쪽에서 할 일</h3><p>${x[4]}</p></div>`; }
-let auto = 0; const stop = () => { clearInterval(auto); auto = 0; $('run').textContent = '1개월부터 보기'; };
-$('mon').oninput = (e) => { stop(); month(+e.target.value); save(); };
-$('run').onclick = () => { if (auto) return stop(); $('run').textContent = '멈추기'; let m = 1; month(m); auto = setInterval(() => { if (m >= 12) return stop(); month(++m); }, 1500); };
+const NM = { sk: 'register model', fn: 'functional model', use: 'SW 개발', rp: 'RTL 단위 시험', pi: '', zb: 'ZeBu Hybrid' }, pc = (w) => (w / 24) * 100;
+$('gantt').innerHTML = PLAN.map(([n, a, b]) => `<b>${n}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([k, s, e]) => `<s class="${c} ${k}" style="left:${pc(s)}%;width:${pc(e - s)}%"${NM[k] && e - s >= 3 ? '' : ` title="${NM[k] || 'ZeBu pilot'}"`}>${e - s >= 3 ? NM[k] : ''}</s>`).join('')).join('')}</div>`).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6].map((m) => `<em class="${m === 3 ? 'm' : ''}" style="left:${pc(m * 4)}%">${m}<small>개월</small></em>`).join('')}<u style="left:50%"></u><u class="hd" id="hd"></u></div>`;
+$('gantt').insertAdjacentHTML('afterend', `<div class="key">${[['register model', '--line'], ['functional model', '--dim'], ['SW 개발', '--key'], ['RTL 단위 시험(Remote Port)', '--soft'], ['ZeBu Hybrid', '--red']].map(([t, c]) => `<span style="--c:var(${c})">${t}</span>`).join('')}<span style="--c:repeating-linear-gradient(135deg,var(--red) 0 4px,var(--soft) 4px 7px)">ZeBu pilot</span></div>`);
+function week(m) { m = Math.max(1, m); S.wk = m; $('wk').value = m; $('wk').setAttribute('aria-valuetext', m + '주 차'); $('hd').style.left = `calc(${pc(m)}% - 2px)`; const x = WEEKS.find((r) => m <= r[0]); $('now').innerHTML = `<div><strong>${x[1]}</strong><p>${x[2]}</p></div><div><h3>SW 개발</h3><p>${x[3]}</p></div><div><h3>model과 RTL</h3><p>${x[4]}</p></div>`; }
+let auto = 0; const stop = () => { clearInterval(auto); auto = 0; $('run').textContent = '1주부터 재생'; };
+$('wk').oninput = (e) => { stop(); week(+e.target.value); save(); };
+$('run').onclick = () => { if (auto) return stop(); $('run').textContent = '정지'; let i = 0; week(WEEKS[0][0]); auto = setInterval(() => { if (++i >= WEEKS.length) return stop(); week(WEEKS[i][0]); }, 2600); };
 
 // ---- 가정 ----
 const LG = (a, b) => ({ to: (v) => Math.round((Math.log10(v / a) / Math.log10(b / a)) * 1000), of: (x) => a * Math.pow(b / a, x / 1000) });
-const SL = [['khz', 'Verilator에서 이 블록의 속도', LG(0.1, 10000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()) + ' kHz'], ['cyc', '일 하나에 필요한 cycle', LG(1e4, 1e9), (v) => (v < 1e6 ? Math.round(v / 1e3) + '천' : (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + '백만')], ['mb', '경계를 넘는 data', LG(0.1, 1000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v)) + ' MB'], ['acc', 'register 접근 횟수', LG(10, 1e6), (v) => Math.round(v).toLocaleString() + '번'], ['zebu', 'ZeBu의 속도', LG(0.1, 20), (v) => v.toFixed(1) + ' MHz'], ['model', 'QEMU 모델이 걸리는 시간', LG(0.001, 100), (v) => dur(v)]];
+const SL = [['khz', 'Verilator 속도', LG(0.1, 10000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()) + ' kHz'], ['cyc', '작업당 cycle 수', LG(1e4, 1e9), (v) => (v < 1e6 ? Math.round(v / 1e3) + 'K' : (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M')], ['mb', 'DMA 전송량', LG(0.1, 1000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v)) + ' MB'], ['acc', 'register 접근 횟수', LG(10, 1e6), (v) => Math.round(v).toLocaleString() + '회'], ['zebu', 'ZeBu 속도', LG(0.1, 20), (v) => v.toFixed(1) + ' MHz'], ['model', 'QEMU model 처리 시간', LG(0.001, 100), (v) => dur(v)]];
 $('sl').innerHTML = SL.map(([id, n]) => `<label for="s-${id}">${n}<output id="o-${id}"></output><input type="range" id="s-${id}" min="0" max="1000"></label>`).join('');
 const val = (id) => (id === 'zebu' ? S.zebu : S.base[S.sub][id]);
 function calc() { $('cname').textContent = SUBS[S.sub].name; for (const [id, , g, f] of SL) { const e = $('s-' + id); if (document.activeElement !== e) e.value = g.to(val(id)); $('o-' + id).textContent = f(val(id)); e.setAttribute('aria-valuetext', f(val(id))); } const t = times(S.sub, false); $('cres').textContent = `${SUBS[S.sub].job}: ${WS.map((w) => WAYS[w] + ' ' + dur(t[w])).join(', ')}`; }
@@ -84,7 +84,7 @@ $('reset').onclick = () => { S.base = fresh().base; S.zebu = 1; if (document.act
 function speed() {
   const W = Math.max(240, $('speed').clientWidth - 68), LO = Math.log10(0.5), HI = 4, X = (k) => ((Math.log10(k) - LO) / (HI - LO)) * 100, small = W < 640;
   const line = (title, a, red) => { const rows = []; return `<div class="ln"><b>${title}</b>${a.slice().sort((p, q) => p[1] - q[1]).map(([n, k]) => { const x = Math.max(0, Math.min(100, X(k))), px = (x / 100) * W, wd = Math.max(n.length * (small ? 11 : 12), 40); let r = 0; while (rows[r] !== undefined && px - wd / 2 < rows[r]) r++; rows[r] = px + wd / 2 + 6; return `<i class="${red ? 'r' : ''}" style="left:${x}%"></i><span style="left:${x}%;bottom:${10 + r * 17}px">${n}</span>`; }).join('')}</div>`; };
-  $('speed').innerHTML = line('이 PC', SPEED.filter((s) => s[2] === 'me')) + line('논문', SPEED.filter((s) => s[2] === 'pub')) + line('가정', KS.map((k) => [SUBS[k].name, S.base[k].khz]), true) + `<div class="tk">${[1, 10, 100, 1000, 10000].map((k) => `<em style="left:${X(k)}%">${k.toLocaleString()}${small ? '' : ' kHz'}</em>`).join('')}</div>`;
+  $('speed').innerHTML = line('측정', SPEED.filter((s) => s[2] === 'me')) + line('GSIM', SPEED.filter((s) => s[2] === 'pub')) + line('가정', KS.map((k) => [SUBS[k].name, S.base[k].khz]), true) + `<div class="tk">${[1, 10, 100, 1000, 10000].map((k) => `<em style="left:${X(k)}%">${k.toLocaleString()}${small ? '' : ' kHz'}</em>`).join('')}</div>`;
 }
 const sro = new ResizeObserver(() => speed()); sro.observe($('speed').parentElement);
 
@@ -94,6 +94,6 @@ for (const t of document.querySelectorAll('table.stack')) for (const r of t.tBod
 
 const retheme = () => board.theme(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retheme); const tmo = new MutationObserver(retheme); tmo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 const route = () => { const h = location.hash.slice(1); if (SUBS[h] && h !== S.sub) { S.sub = h; paint(); } }; addEventListener('hashchange', route);
-const start = (d) => { if (d && d.S) merge(d.S); const h = location.hash.slice(1); if (SUBS[h]) S.sub = h; month(S.mon); paint(); requestAnimationFrame(frame); };
+const start = (d) => { if (d && d.S) merge(d.S); const h = location.hash.slice(1); if (SUBS[h]) S.sub = h; week(S.wk); paint(); requestAnimationFrame(frame); };
 window.claude?.hot?.snapshot(() => ({ S })); window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 }

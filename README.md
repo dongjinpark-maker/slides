@@ -11,7 +11,7 @@
 | [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 가르고, 공개키 암호의 키 강도와 영향을 그림으로 보여 주는 임원용 WebGL 발표 (11장과 부록 2장, v15 · 2026-12-17 갱신) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
 | [crypto-hard-problems](crypto-hard-problems/) | 암호가 기대는 어려운 문제 — RSA·ECDSA·ML-KEM/ML-DSA가 기대는 가정을 WebGL 장면으로 설명. 자막과 함께 이어지는 약 8분짜리 설명 재생(무대판)과 자세한 문서판 | https://dongjinpark-maker.github.io/slides/crypto-hard-problems/ |
 | [before-silicon](before-silicon/) | 실리콘보다 먼저 — QEMU가 무엇인지, 칩이 나오기 전에 하드웨어와 소프트웨어가 함께 일하는 방법을 설명하는 WebGL 발표. Android system·security 개발자와 리더용. 실제 QEMU 로그와, 페이지 안에서 도는 AArch64 인터프리터를 씀 (19장면, 발표자 노트 포함) | https://dongjinpark-maker.github.io/slides/before-silicon/ |
-| [msoc-qemu-expansion](msoc-qemu-expansion/) | MSOC-QEMU 확장 방법 — 모바일 SoC용 QEMU 보드에 RoT·GPU·NPU·ISP·Codec·Display를 넣을 때 QEMU 모델, Remote Port, QBOX, ZeBu Hybrid를 비교하는 페이지. 네 방법이 같은 일을 동시에 처리하는 3D 장면, 12개월 일정, 가정을 바꾸는 조절기가 있음 | https://dongjinpark-maker.github.io/slides/msoc-qemu-expansion/ |
+| [msoc-qemu-expansion](msoc-qemu-expansion/) | MSOC-QEMU 확장 방법 — 모바일 SoC용 QEMU 보드에 RoT·GPU·NPU·ISP·Codec·Display를 넣을 때 QEMU model, Remote Port, QBOX, ZeBu Hybrid를 비교하는 페이지. 네 방법의 처리 시간을 비교하는 3D 장면, AI coding을 전제로 한 3개월 계획, 가정값 변경 기능 포함 | https://dongjinpark-maker.github.io/slides/msoc-qemu-expansion/ |
 
 ## 게임
 

@@ -1,12 +1,12 @@
 # MSOC-QEMU 확장 방법
 
-모바일 SoC를 본뜬 QEMU 보드에 RoT, GPU, NPU, ISP, Codec, Display를 넣을 때 네 가지 방법(QEMU 모델, Remote Port, QBOX, ZeBu Hybrid)을 비교하는 페이지입니다.
+모바일 SoC를 본뜬 QEMU 보드에 RoT, GPU, NPU, ISP, Codec, Display를 넣을 때 네 가지 방법(QEMU model, Remote Port, QBOX, ZeBu Hybrid)을 비교하는 페이지입니다.
 
 재생: https://dongjinpark-maker.github.io/slides/msoc-qemu-expansion/
 
-- 블록을 고르면 네 방법이 같은 일을 계산된 시간대로 동시에 처리합니다. "작은 시험"을 누르면 입력이 작아집니다.
+- 블록을 선택하면 네 방법의 처리 과정이 계산된 시간대로 동시에 표시됩니다. "축소 입력"은 단위 시험 크기의 입력입니다.
 - 주소 뒤에 `#rot` `#gpu` `#npu` `#isp` `#codec` `#disp` 를 붙이면 그 블록으로 열립니다.
-- 뒤쪽에 12개월 일정, 제안, 가정을 바꾸는 조절기, 상세 비교, 출처가 있습니다.
+- 이어서 AI coding을 전제로 한 3개월 계획(24주 일정), 제안, 가정값 변경, 상세 비교, 출처가 있습니다.
 
 내려받아 볼 때는 폴더째로 받아 `index.html` 을 엽니다. 빌드 과정은 없습니다.
 
@@ -23,5 +23,5 @@
 ## 숫자의 근거
 
 - **직접 잰 값** (2026년 12월, i7-13700H 노트북의 WSL2): register 읽기 1번 Remote Port 93 µs, QBOX 37 µs. DMA RTL로 64 KB 복사 226 ms, 88 ms. PicoRV32를 1, 8, 32, 128, 256개 놓은 RTL의 Verilator 5.054 속도 8,000 / 750 / 160 / 8 / 2.3 kHz (thread 1개).
-- **가정**: 블록별 cycle 수, data 양, RTL 속도, QEMU 모델이 걸리는 시간, ZeBu 1 MHz, RTL이 나오는 달. ZeBu의 시간에는 host와 장비 사이의 왕복 비용이 들어 있지 않습니다.
+- **가정**: 블록별 cycle 수, data 양, RTL 속도, QEMU model의 처리 시간, ZeBu 1 MHz, 작업 기간, RTL 제공 시점. ZeBu의 처리 시간에는 host와 emulator 사이의 transaction 지연이 포함되지 않습니다.
 - 공개 자료의 출처는 페이지 맨 아래에 있습니다.
