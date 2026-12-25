@@ -78,6 +78,7 @@ const EFF = {
   npu:   { s: 2, n: 40, d: 2, p: 4, it: 3, u: 'operator' },
   isp:   { s: 2, n: 25, d: 4, p: 4, it: 3, u: 'stage' },
   gpu:   { s: 3, n: 10, d: 4, p: 3, it: 3, u: '기능' },
+  ext:   { s: 1, n: 7,  d: 3, p: 2, it: 1, u: '장치' },   // camera sensor 4개, OLED 1개, PMIC 2개
 };
 // 주 단위(24주 = 6개월). 위 줄 = QEMU model(완료 주는 EFF에서 계산), 아래 줄 = RTL
 // 가정: AI coding agent와 개발 AX가 성숙함, RTL은 1주 차에 모두 제공됨, C reference model은 없음
@@ -88,15 +89,16 @@ const PLAN = [
   ['npu',   1, '', [['rp', 2, 13], ['zb', 13, 24]]],
   ['isp',   1, '', [['rp', 2, 16], ['zb', 16, 24]]],
   ['gpu',   1, 'front-end model', [['zb', 14, 24]]],
+  ['ext',   0, 'sensor, OLED, PMIC', [['rp', 4, 12], ['zb', 12, 24]]],
 ];
 // [마지막 주, 기간, 제목, SW 개발, model과 RTL]
 const WEEKS = [
   [2, '1~2주', 'RTL 분석과 register model', 'driver probe와 interrupt 수신을 확인합니다. 처리 결과는 고정값입니다.', 'RTL에서 register map, interrupt, DMA descriptor를 추출해 driver header와 QEMU register model을 생성합니다. GPU를 제외한 다섯 블록의 Verilator build를 완료해 비교 기준으로 사용합니다. ISP stage 하나를 역생성해 stage당 기간을 측정하고 일정을 다시 산정합니다. ZeBu 제조사에 QEMU 지원 여부를 문의합니다.'],
-  [6, '3~6주', 'C functional model 역생성', 'RoT, Display, Codec decode의 driver와 HAL을 통합합니다. NPU와 ISP는 register model과 Remote Port 축소 입력으로 driver를 개발합니다.', '블록마다 AI agent를 배정해 stage와 operator 단위로 C functional model을 생성하고, Verilator 출력과 bit-exact로 비교합니다. 불일치는 log와 waveform을 분석해 수정합니다. Codec decode에는 표준 decoder library를 연결합니다.'],
+  [6, '3~6주', 'C functional model 역생성', 'RoT, Display, Codec decode의 driver와 HAL을 통합합니다. NPU와 ISP는 register model과 Remote Port 축소 입력으로 driver를 개발합니다.', '블록마다 AI agent를 배정해 stage와 operator 단위로 C functional model을 생성하고, Verilator 출력과 bit-exact로 비교합니다. 불일치는 log와 waveform을 분석해 수정합니다. Codec decode에는 표준 decoder library를 연결합니다. sensor, OLED, PMIC model은 표준과 datasheet에서 작성합니다.'],
   [9, '7~9주', 'NPU operator 완료와 ISP 기본 경로', 'Android에서 영상 재생과 NPU 추론을 실행합니다. camera HAL은 완료된 ISP stage부터 통합합니다.', 'NPU는 Llama 3.2 3B와 vision network에 필요한 operator 40개를 완료합니다. ISP는 preview와 capture의 기본 경로인 stage 25개를 우선합니다. RTL coverage로 비교 시험에서 빠진 동작을 확인합니다.'],
   [11, '10~11주', '통합 시험과 ZeBu Hybrid pilot', '여섯 블록을 하나의 Android image로 통합하고 회귀 시험을 실행합니다.', 'Display RTL을 ZeBu에 올려 QEMU의 Android와 연결합니다. 장비가 준비되지 않으면 pilot만 연기하며, SW 일정에는 영향이 없습니다.'],
   [12, '12주', 'SW 팀 사용 시작', '여섯 블록의 model이 포함된 Android 환경을 PC에서 실행합니다. driver, HAL, firmware, app을 실리콘 없이 개발합니다.', 'stage와 operator별 model 수준을 bit-exact, approximate, fixed로 표시해 제공합니다. GPU shader 실행과 성능 수치는 지원 범위에서 제외합니다.'],
-  [18, '13~18주', 'model 확장과 full RTL 검증', '같은 Android image와 driver를 계속 사용합니다. model이 수정되면 QEMU만 갱신합니다.', 'ISP의 나머지 stage 25개, NPU의 나머지 operator, Codec encode를 추가합니다. NPU, Codec, GPU, ISP의 full RTL을 순서대로 ZeBu Hybrid에서 실행합니다.'],
+  [18, '13~18주', 'model 확장과 full RTL 검증', '같은 Android image와 driver를 계속 사용합니다. model이 수정되면 QEMU만 갱신합니다.', 'ISP의 나머지 stage 25개, NPU의 나머지 operator, Codec encode를 추가합니다. NPU, Codec, GPU, ISP의 full RTL을 순서대로 ZeBu Hybrid에서 실행합니다. 실물 sensor와 PMIC의 I2C 제어 경로를 연결합니다.'],
   [24, '19~24주', 'multi-IP 통합 시험', 'camera 촬영, encode, display 출력으로 이어지는 use case를 시험합니다.', 'ISP, Codec, Display RTL을 ZeBu에 함께 올립니다. 실리콘 입고 후에는 같은 image와 시험을 실행해 결과를 비교합니다.'],
 ];
 // RTL에서 C functional model을 만드는 방법. [블록 키, 생성 방법, 12주 차 범위]
@@ -107,6 +109,16 @@ const REV = [
   ['npu', 'operator별 연산과 quantization, rounding, saturation을 생성', 'Llama 3.2 3B와 vision network의 operator'],
   ['isp', 'pipeline stage별로 생성', '전체 50개 중 preview, capture 기본 경로 25개'],
   ['gpu', '역생성 대상에서 제외. command front-end만 생성하고 화면은 virtio-gpu 사용', 'kernel driver 시험 범위'],
+];
+
+// 외부 장치 연동. [항목, camera sensor, OLED panel, PMIC]
+const EXT = [
+  ['SoC와의 연결', '제어: I2C 또는 I3C. data: MIPI CSI-2. 그 밖에 reset, MCLK, 전원', '제어와 data: MIPI DSI(DCS command, DSC 압축 영상). 그 밖에 TE, reset, 전원. touch는 I2C 또는 SPI', '제어: SPMI 또는 I2C. 그 밖에 전원 rail, interrupt, 전원 key, RTC'],
+  ['QEMU model', 'I2C register로 chip ID, mode, gain, exposure를 구현. stream on 이후 저장된 RAW를 CSI-2 수신 model에 전달하고 frame start, frame end interrupt를 발생', 'DCS command로 sleep, display on, brightness, refresh rate를 구현. frame을 host 화면에 표시하고 TE를 주기적으로 발생', 'register로 rail on/off와 전압을 구현하고 PMU, clock model에 연결. 꺼진 rail의 블록에 접근하면 오류로 처리. 전원 key, 저전압, 과열 interrupt를 발생'],
+  ['Remote Port 단위 시험', 'C++ sensor model이 CSI-2 packet을 생성해 PHY 다음 단계(PPI)로 입력. lane skew, CRC 오류, frame 누락을 시험', 'DSI controller RTL의 출력 packet을 C++ panel model이 해석. command 순서와 DSC 결과를 비교', 'SPMI, I2C controller와 PMU의 RTL을 PMIC model에 연결. rail sequence와 응답 지연, 응답 오류를 시험'],
+  ['ZeBu Hybrid', 'MIPI CSI-2 transactor 사용', 'MIPI DSI transactor 사용', 'I2C transactor 사용. SPMI 지원 여부는 확인 필요'],
+  ['QEMU에 실물 연결', 'I2C 제어만 가능. host의 USB-I2C adapter에 연결한 sensor board를 사용. 영상은 저장된 RAW로 대체', 'DSI는 연결할 수 없으며 FPGA prototype이 필요. touch controller는 I2C로 연결 가능', 'I2C 방식의 평가 board를 연결해 register 동작을 비교'],
+  ['실물이나 실리콘이 필요한 항목', '화질, PHY 신호 품질, exposure와 frame의 실제 timing', '색, 밝기, 잔상, PHY 신호 품질, panel의 실제 timing', '소비 전력, 전압 강하, 변환 효율, 발열'],
 ];
 
 const PARTS = [

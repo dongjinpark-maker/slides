@@ -2,7 +2,7 @@
 const $ = (i) => document.getElementById(i), KS = Object.keys(SUBS), WS = Object.keys(WAYS), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fresh = () => ({ sub: 'disp', small: false, zebu: 1, base: JSON.parse(JSON.stringify(BASE)), eff: JSON.parse(JSON.stringify(EFF)), way: 'rp', wk: 12 });
 let S = fresh();
-const merge = (o) => { if (!o || !SUBS[o.sub]) return; S = { ...fresh(), ...o, base: {}, eff: {} }; for (const k of KS) { S.base[k] = { ...BASE[k], ...((o.base || {})[k] || {}) }; S.eff[k] = { ...EFF[k], ...((o.eff || {})[k] || {}) }; } };
+const merge = (o) => { if (!o || !SUBS[o.sub]) return; S = { ...fresh(), ...o, base: {}, eff: {} }; for (const k of KS) S.base[k] = { ...BASE[k], ...((o.base || {})[k] || {}) }; for (const k of Object.keys(EFF)) S.eff[k] = { ...EFF[k], ...((o.eff || {})[k] || {}) }; };
 try { merge(JSON.parse(localStorage.getItem('msoc-sub-flagship') || 'null')); } catch (e) { /* 저장소를 못 쓰면 처음 값으로 */ }
 const save = () => { try { localStorage.setItem('msoc-sub-flagship', JSON.stringify(S)); } catch (e) { /* 저장 없이 계속 */ } };
 
@@ -64,11 +64,11 @@ $('mx').onclick = (e) => { const b = e.target.closest('td button'); if (!b) retu
 
 // ---- 일정 ----
 const NM = { sk: 'register model', fn: 'C model 역생성', use: 'SW 개발', rp: 'RTL 단위 시험', pi: '', zb: 'ZeBu Hybrid' }, pc = (w) => (w / 24) * 100;
-const done = (k) => { const e = S.eff[k]; return Math.min(24, EFF[k].s + Math.max(1, Math.ceil((e.n * e.d) / e.p / 5)) + EFF[k].it); }, ready = () => Math.max(...KS.map(done)) + 2;
+const done = (k) => { const e = S.eff[k]; return Math.min(24, EFF[k].s + Math.max(1, Math.ceil((e.n * e.d) / e.p / 5)) + EFF[k].it); }, ready = () => Math.max(...Object.keys(EFF).map(done)) + 2;
 function gantt() {
   const w = ready(), late = w > 12; $('ph').textContent = late ? `SW 팀 사용 시작: ${w > 24 ? '24주 차 이후' : w + '주 차'}(3개월 초과)` : `3개월 계획: ${w}주 차에 SW 팀 사용 시작`;
   $('gantt').innerHTML = PLAN.map(([k, sk, name, b]) => { const f = done(k), a = [['sk', sk, EFF[k].s], ['fn', EFF[k].s, f, name], ...(f < 24 ? [['use', f, 24]] : [])];
-    return `<b>${SUBS[k].name}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([t, s, e, n]) => `<s class="${c} ${t}" style="left:${pc(s)}%;width:${pc(e - s)}%"${NM[t] && e - s >= 3 ? '' : ` title="${NM[t] || 'ZeBu pilot'}"`}>${e - s >= 3 ? n || NM[t] : ''}</s>`).join('')).join('')}</div>`; }).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6].map((m) => `<em class="${m === 3 ? 'm' : ''}" style="left:${pc(m * 4)}%">${m}<small>개월</small></em>`).join('')}<u style="left:${pc(Math.min(24, w))}%"></u><u class="hd" id="hd" style="left:calc(${pc(S.wk)}% - 2px)"></u></div>`;
+    return `<b>${k === 'ext' ? '외부 장치' : SUBS[k].name}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([t, s, e, n]) => `<s class="${c} ${t}" style="left:${pc(s)}%;width:${pc(e - s)}%"${NM[t] && e - s >= 3 ? '' : ` title="${NM[t] || 'ZeBu pilot'}"`}>${e - s >= 3 ? n || NM[t] : ''}</s>`).join('')).join('')}</div>`; }).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6].map((m) => `<em class="${m === 3 ? 'm' : ''}" style="left:${pc(m * 4)}%">${m}<small>개월</small></em>`).join('')}<u style="left:${pc(Math.min(24, w))}%"></u><u class="hd" id="hd" style="left:calc(${pc(S.wk)}% - 2px)"></u></div>`;
 }
 gantt();
 $('gantt').insertAdjacentHTML('afterend', `<div class="key">${[['register model', '--line'], ['C functional model', '--dim'], ['SW 개발', '--key'], ['RTL 단위 시험(Remote Port)', '--soft'], ['ZeBu Hybrid', '--red']].map(([t, c]) => `<span style="--c:var(${c})">${t}</span>`).join('')}<span style="--c:repeating-linear-gradient(135deg,var(--red) 0 4px,var(--soft) 4px 7px)">ZeBu pilot</span></div>`);
@@ -102,6 +102,7 @@ function reverse() {   // 비교 1,000회의 시간: 축소 입력의 cycle 수 
   label($('rev'));
 }
 const label = (t) => { for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => (c.dataset.l = t.tHead.rows[0].cells[i].textContent)); };
+$('extt').tBodies[0].innerHTML = EXT.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
 $('parts').tBodies[0].innerHTML = PARTS.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
 document.querySelectorAll('table.stack').forEach(label);
 
