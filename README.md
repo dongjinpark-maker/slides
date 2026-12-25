@@ -11,6 +11,7 @@
 | [ai-crypto-risk](ai-crypto-risk/) | AI 암호 위험 브리핑 — 한 주의 보도를 소문·공개 연구·비공개 발견으로 가르고, 공개키 암호의 키 강도와 영향을 그림으로 보여 주는 임원용 WebGL 발표 (11장과 부록 2장, v15 · 2026-12-17 갱신) | https://dongjinpark-maker.github.io/slides/ai-crypto-risk/ |
 | [crypto-hard-problems](crypto-hard-problems/) | 암호가 기대는 어려운 문제 — RSA·ECDSA·ML-KEM/ML-DSA가 기대는 가정을 WebGL 장면으로 설명. 자막과 함께 이어지는 약 8분짜리 설명 재생(무대판)과 자세한 문서판 | https://dongjinpark-maker.github.io/slides/crypto-hard-problems/ |
 | [before-silicon](before-silicon/) | 실리콘보다 먼저 — QEMU가 무엇인지, 칩이 나오기 전에 하드웨어와 소프트웨어가 함께 일하는 방법을 설명하는 WebGL 발표. Android system·security 개발자와 리더용. 실제 QEMU 로그와, 페이지 안에서 도는 AArch64 인터프리터를 씀 (19장면, 발표자 노트 포함) | https://dongjinpark-maker.github.io/slides/before-silicon/ |
+| [msoc-qemu-expansion](msoc-qemu-expansion/) | MSOC-QEMU 확장 방법 — 모바일 SoC용 QEMU 보드에 RoT·GPU·NPU·ISP·Codec·Display를 넣을 때 QEMU 모델, Remote Port, QBOX, ZeBu Hybrid를 비교하는 페이지. 네 방법이 같은 일을 동시에 처리하는 3D 장면, 12개월 일정, 가정을 바꾸는 조절기가 있음 | https://dongjinpark-maker.github.io/slides/msoc-qemu-expansion/ |
 
 ## 게임
 
@@ -30,4 +31,4 @@
 |---|---|---|
 | [the-art-of-loving](the-art-of-loving/) | 사랑의 기술 6분 소개 — 에리히 프롬의 《사랑의 기술》(1956) 네 장을 자막과 판화풍 삽화로 소개하는 자동 재생 페이지. 열면 스스로 시작하고, 화면 이동과 배속(1~2배)을 고를 수 있음. 원작에서 신에 대한 사랑을 다룬 절과 인간을 다른 동물과 구별하는 전제는 옮기지 않음 (41화면 · 6분 6초, 소리 없음. 대본과 근거 쪽수는 [story.md](the-art-of-loving/story.md)) | https://dongjinpark-maker.github.io/slides/the-art-of-loving/ |
 
-내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다. the-art-of-loving 은 같은 폴더의 `img/` 도 함께 있어야 그림이 나옵니다. changban-2208 과 bakmang-208 은 파일을 바로 열어서는 실행되지 않으니, 그 폴더를 `python3 -m http.server` 같은 웹 서버로 열어야 합니다.
+내려받아 볼 때는 각 폴더의 `index.html` 하나만 열면 됩니다. the-art-of-loving 은 같은 폴더의 `img/` 도 함께 있어야 그림이 나옵니다. msoc-qemu-expansion 은 폴더째로 받아야 합니다. changban-2208 과 bakmang-208 은 파일을 바로 열어서는 실행되지 않으니, 그 폴더를 `python3 -m http.server` 같은 웹 서버로 열어야 합니다.
