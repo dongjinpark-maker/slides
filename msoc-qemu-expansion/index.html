@@ -69,7 +69,7 @@
   <div class="now" id="now" aria-live="polite"></div>
   <p class="foot">위 줄은 QEMU model, 아래 줄은 RTL 일정입니다. SW 팀 사용 시점은 가장 늦은 블록의 완료 주에 전체 통합 2주를 더한 값입니다. 작업량은 가정값이며, 1~2주 차에 ISP stage 하나를 역생성한 결과로 다시 산정합니다. <a href="#calc">가정값 변경</a>에서 작업량을 바꾸면 일정이 다시 계산됩니다.</p>
   <div class="cols ax3">
-    <div><h3>전제 조건</h3><ul><li>1주 차에 여섯 블록의 RTL과 규격서 제공</li><li>RTL을 입력할 수 있도록 승인된 AI 환경</li><li>Verilator 비교 시험용 server와 블록당 1대 이상의 Android 시험 host</li><li>담당자 19명(가정)이 AI agent의 결과를 검토하고 규격 해석, 불일치 판정, merge를 승인</li></ul></div>
+    <div><h3>전제 조건</h3><ul><li>1주 차에 여섯 블록의 RTL과 규격서, 외부 장치의 datasheet 제공</li><li>RTL을 입력할 수 있도록 승인된 AI 환경</li><li>Verilator 비교 시험용 server와 블록당 1대 이상의 Android 시험 host</li><li>담당자 19명(가정)이 AI agent의 결과를 검토하고 규격 해석, 불일치 판정, merge를 승인</li></ul></div>
     <div><h3>AI coding으로 단축되는 작업</h3><ul><li>RTL 분석과 C functional model 작성</li><li>register model, driver, 시험 코드 작성</li><li>여섯 블록의 병렬 개발과 회귀 시험 log 분석</li><li>MSOC-QEMU 실적: MCU sub-system(mailbox, firmware, driver) 1일, UFS(부팅, RPMB, inline encryption) 2일. 기존 driver 소스를 활용한 항목이므로 신규 IP에는 더 긴 기간을 배정했습니다</li></ul></div>
     <div><h3>단축되지 않는 작업</h3><ul><li>NPU, ISP처럼 큰 RTL의 비교 시험 실행 시간</li><li>규격서와 RTL이 다를 때의 판정</li><li>GPU shader와 user-space driver 확보</li><li>ZeBu 제조사의 답변, 장비 예약, RTL compile</li></ul><p>12주 차까지 역생성하지 못한 stage와 operator는 근사 구현이나 고정 결과로 대체하고, model 수준을 SW 팀에 표시합니다.</p></div>
   </div>
@@ -113,12 +113,21 @@
     <div><dt>3 / 1023</dt><dd>이 오류의 최대 pixel 오차. 화면으로는 구분하기 어려움</dd></div>
     <div><dt>불일치 0건</dt><dd>bit 순서를 맞춘 후의 결과. 0~2 byte의 lane skew를 포함한 10 frame, 약 2천만 pixel을 비교</dd></div>
   </dl>
+  <p class="foot">이 시험의 대상은 camera sensor의 CSI-2 수신 경로입니다. OLED panel의 DSI 경로와 PMIC는 같은 시험을 하지 않았으며, 표의 두 장치 항목은 조사와 설계 결과입니다.</p>
   <div class="cols ax3">
     <div><h3>model의 작성 기준</h3><p>외부 장치 model은 RTL에서 역생성하지 않고 MIPI 표준과 장치의 datasheet에서 작성합니다. RTL과 독립적으로 작성해야 위와 같은 interface 오류를 찾을 수 있습니다.</p></div>
     <div><h3>QEMU의 지원 상태</h3><p>I2C bus, I2C 방식의 PMIC model 예제, host의 I2C·GPIO·SPI 장치를 guest에 연결하는 기능이 있습니다. CSI-2, DSI, SPMI model은 없으므로 새로 작성해야 합니다.</p></div>
     <div><h3>전원 의존성</h3><p>PMIC의 rail 상태는 PMU, clock, 각 블록 model과 연결해야 합니다. PoC SoC 시험에서 전압과 clock의 변경 순서 오류는 RTL에서만 검출되었습니다. functional model에도 전압별 최대 clock을 검사하는 기능을 추가합니다.</p></div>
   </div>
   <p class="foot">host의 I2C 장치를 연결하는 기능(vhost-user-i2c)은 guest에 virtio-i2c controller로 표시됩니다. sensor와 PMIC driver는 시험할 수 있지만 SoC의 I2C controller driver는 시험할 수 없습니다.</p>
+  <h3 class="sp">일정에 미치는 영향</h3>
+  <dl class="nums">
+    <div><dt id="extn">7개</dt><dd>새로 작성하는 외부 장치 model. camera sensor 4개, OLED panel 1개, PMIC 2개로 가정</dd></div>
+    <div><dt id="extw">5주 차</dt><dd>외부 장치 model의 완료 시점. 일정을 결정하는 ISP보다 빠르므로 SW 팀 사용 시점은 변경되지 않음</dd></div>
+    <div><dt id="extp">19명</dt><dd>담당자 가정. 여섯 블록 17명에 외부 장치 2명을 추가</dd></div>
+    <div><dt>1주 차</dt><dd>sensor, OLED, PMIC의 datasheet와 초기화 register 목록이 필요한 시점. 늦으면 sensor driver, panel driver와 camera HAL 통합이 지연</dd></div>
+  </dl>
+  <p class="foot">PMIC는 register model(rail on/off, 전압 설정)을 1주 차에 먼저 제공합니다. PMU, clock, 각 블록 model과의 연결은 해당 model이 완료되는 순서대로 추가하고, 전원 sequence 시험은 연결된 블록부터 시작합니다.</p>
 </section>
 
 <section class="band prop">
