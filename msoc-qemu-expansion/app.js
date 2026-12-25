@@ -1,14 +1,14 @@
 {
 const $ = (i) => document.getElementById(i), KS = Object.keys(SUBS), WS = Object.keys(WAYS), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const fresh = () => ({ sub: 'disp', small: false, zebu: 1, base: JSON.parse(JSON.stringify(BASE)), way: 'rp', wk: 12 });
+const fresh = () => ({ sub: 'disp', small: false, zebu: 1, base: JSON.parse(JSON.stringify(BASE)), eff: JSON.parse(JSON.stringify(EFF)), way: 'rp', wk: 12 });
 let S = fresh();
-const merge = (o) => { if (!o || !SUBS[o.sub]) return; S = { ...fresh(), ...o }; for (const k of KS) S.base[k] = { ...BASE[k], ...((o.base || {})[k] || {}) }; };
-try { merge(JSON.parse(localStorage.getItem('msoc-sub') || 'null')); } catch (e) { /* 저장소를 못 쓰면 처음 값으로 */ }
-const save = () => { try { localStorage.setItem('msoc-sub', JSON.stringify(S)); } catch (e) { /* 저장 없이 계속 */ } };
+const merge = (o) => { if (!o || !SUBS[o.sub]) return; S = { ...fresh(), ...o, base: {}, eff: {} }; for (const k of KS) { S.base[k] = { ...BASE[k], ...((o.base || {})[k] || {}) }; S.eff[k] = { ...EFF[k], ...((o.eff || {})[k] || {}) }; } };
+try { merge(JSON.parse(localStorage.getItem('msoc-sub-flagship') || 'null')); } catch (e) { /* 저장소를 못 쓰면 처음 값으로 */ }
+const save = () => { try { localStorage.setItem('msoc-sub-flagship', JSON.stringify(S)); } catch (e) { /* 저장 없이 계속 */ } };
 
 // ---- 계산 ----
 function times(k, small = S.small) {
-  const b = S.base[k], j = small ? { ...SMALL[k], khz: b.khz } : b, rtl = j.cyc / (b.khz * 1000), link = (l) => j.acc * l.acc + j.mb * l.mb;
+  const b = S.base[k], j = small ? { ...SMALL[k], khz: (SMALL[k].khz * b.khz) / BASE[k].khz } : b, rtl = j.cyc / (j.khz * 1000), link = (l) => j.acc * l.acc + j.mb * l.mb;
   return { model: j.model, rp: rtl + link(LINK.rp), qbox: rtl + link(LINK.qbox), zebu: j.cyc / (S.zebu * 1e6), rtl };
 }
 const n1 = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
@@ -18,7 +18,7 @@ function dur(s) {
   if (s < 86400) { const q = Math.round(s / 60), h = Math.floor(q / 60), m = q % 60; return h + '시간' + (m ? ' ' + m + '분' : ''); } const d = Math.floor(s / 86400), h = Math.round((s % 86400) / 3600); return d + '일' + (h ? ' ' + h + '시간' : '');
 }
 const about = (s) => (s < 60 ? `약 ${n1(s)}초` : s < 3600 ? `약 ${Math.round(s / 60)}분` : `약 ${dur(s)}`);
-const words = (k) => { const f = times(k, false), s = times(k, true), mb = S.base[k].mb; return { rpF: about(f.rp), rpS: about(s.rp), qF: about(f.qbox), z60: about(f.zebu * 60), mR: about(mb * LINK.rp.mb), mQ: about(mb * LINK.qbox.mb) }; };
+const words = (k) => { const f = times(k, false), s = times(k, true), mb = S.base[k].mb; return { mF: about(f.model), rpF: about(f.rp), rpS: about(s.rp), qF: about(f.qbox), z60: about(f.zebu * 60), mR: about(mb * LINK.rp.mb), mQ: about(mb * LINK.qbox.mb) }; };
 const say = (x, w) => (typeof x === 'function' ? x(w) : x);
 
 // ---- 첫 화면 ----
@@ -34,7 +34,7 @@ function paint(restart = true) {
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.k === S.sub);
   $('full').setAttribute('aria-pressed', !S.small); $('small').setAttribute('aria-pressed', S.small); $('job').textContent = S.small ? s.small : s.job;
   for (const k of WS) { const c = card[k]; c.v.className = 'v ' + s[k].v[1]; c.v.textContent = s[k].v[0]; c.t.textContent = dur(T[k]); c.good.textContent = say(s[k].good, w); c.bad.textContent = say(s[k].bad, w); }
-  pick2(); matrix(); reverse(); calc(); speed(); save(); tick(true);
+  pick2(); matrix(); spec(); reverse(); gantt(); calc(); speed(); save(); tick(true);
 }
 const clock = (ms) => { const d = new Date(ms), n = new Date(), h = d.getHours(), day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); return (day === 0 ? '' : day === 1 ? '내일 ' : day + '일 뒤 ') + (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시 ' + String(d.getMinutes()).padStart(2, '0') + '분'; };
 function state(k, el) { const t = T[k], n = Math.floor(el / t), hold = Math.min(2.2, Math.max(0.9, t * 0.3)), cyc = t < 0.6 ? 0 : t + hold; if (!cyc) return { p: 1, n }; const m = el % cyc; return { p: Math.min(1, m / t), n: Math.floor(el / cyc) + (m >= t ? 1 : 0) }; }
@@ -64,7 +64,13 @@ $('mx').onclick = (e) => { const b = e.target.closest('td button'); if (!b) retu
 
 // ---- 일정 ----
 const NM = { sk: 'register model', fn: 'C model 역생성', use: 'SW 개발', rp: 'RTL 단위 시험', pi: '', zb: 'ZeBu Hybrid' }, pc = (w) => (w / 24) * 100;
-$('gantt').innerHTML = PLAN.map(([n, a, b]) => `<b>${n}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([k, s, e, t]) => `<s class="${c} ${k}" style="left:${pc(s)}%;width:${pc(e - s)}%"${NM[k] && e - s >= 3 ? '' : ` title="${NM[k] || 'ZeBu pilot'}"`}>${e - s >= 3 ? t || NM[k] : ''}</s>`).join('')).join('')}</div>`).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6].map((m) => `<em class="${m === 3 ? 'm' : ''}" style="left:${pc(m * 4)}%">${m}<small>개월</small></em>`).join('')}<u style="left:50%"></u><u class="hd" id="hd"></u></div>`;
+const done = (k) => { const e = S.eff[k]; return Math.min(24, EFF[k].s + Math.max(1, Math.ceil((e.n * e.d) / e.p / 5)) + EFF[k].it); }, ready = () => Math.max(...KS.map(done)) + 2;
+function gantt() {
+  const w = ready(), late = w > 12; $('ph').textContent = late ? `SW 팀 사용 시작: ${w > 24 ? '24주 차 이후' : w + '주 차'}(3개월 초과)` : `3개월 계획: ${w}주 차에 SW 팀 사용 시작`;
+  $('gantt').innerHTML = PLAN.map(([k, sk, name, b]) => { const f = done(k), a = [['sk', sk, EFF[k].s], ['fn', EFF[k].s, f, name], ...(f < 24 ? [['use', f, 24]] : [])];
+    return `<b>${SUBS[k].name}</b><div class="trk">${[[a, 'a'], [b, 'b']].map(([l, c]) => l.map(([t, s, e, n]) => `<s class="${c} ${t}" style="left:${pc(s)}%;width:${pc(e - s)}%"${NM[t] && e - s >= 3 ? '' : ` title="${NM[t] || 'ZeBu pilot'}"`}>${e - s >= 3 ? n || NM[t] : ''}</s>`).join('')).join('')}</div>`; }).join('') + `<div class="ax">${[1, 2, 3, 4, 5, 6].map((m) => `<em class="${m === 3 ? 'm' : ''}" style="left:${pc(m * 4)}%">${m}<small>개월</small></em>`).join('')}<u style="left:${pc(Math.min(24, w))}%"></u><u class="hd" id="hd" style="left:calc(${pc(S.wk)}% - 2px)"></u></div>`;
+}
+gantt();
 $('gantt').insertAdjacentHTML('afterend', `<div class="key">${[['register model', '--line'], ['C functional model', '--dim'], ['SW 개발', '--key'], ['RTL 단위 시험(Remote Port)', '--soft'], ['ZeBu Hybrid', '--red']].map(([t, c]) => `<span style="--c:var(${c})">${t}</span>`).join('')}<span style="--c:repeating-linear-gradient(135deg,var(--red) 0 4px,var(--soft) 4px 7px)">ZeBu pilot</span></div>`);
 function week(m) { m = Math.max(1, m); S.wk = m; $('wk').value = m; $('wk').setAttribute('aria-valuetext', m + '주 차'); $('hd').style.left = `calc(${pc(m)}% - 2px)`; const x = WEEKS.find((r) => m <= r[0]); $('now').innerHTML = `<div><strong>${x[1]}</strong><p>${x[2]}</p></div><div><h3>SW 개발</h3><p>${x[3]}</p></div><div><h3>model과 RTL</h3><p>${x[4]}</p></div>`; }
 let auto = 0; const stop = () => { clearInterval(auto); auto = 0; $('run').textContent = '1주부터 재생'; };
@@ -73,24 +79,26 @@ $('run').onclick = () => { if (auto) return stop(); $('run').textContent = '정�
 
 // ---- 가정 ----
 const LG = (a, b) => ({ to: (v) => Math.round((Math.log10(v / a) / Math.log10(b / a)) * 1000), of: (x) => a * Math.pow(b / a, x / 1000) });
-const SL = [['khz', 'Verilator 속도', LG(0.1, 10000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()) + ' kHz'], ['cyc', '작업당 cycle 수', LG(1e4, 1e9), (v) => (v < 1e6 ? Math.round(v / 1e3) + 'K' : (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M')], ['mb', 'DMA 전송량', LG(0.1, 1000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v)) + ' MB'], ['acc', 'register 접근 횟수', LG(10, 1e6), (v) => Math.round(v).toLocaleString() + '회'], ['zebu', 'ZeBu 속도', LG(0.1, 20), (v) => v.toFixed(1) + ' MHz'], ['model', 'QEMU model 처리 시간', LG(0.001, 100), (v) => dur(v)]];
+const SL = [['khz', 'full RTL의 Verilator 속도', LG(0.01, 10000), (v) => (v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()) + ' kHz'], ['cyc', '작업당 cycle 수', LG(1e4, 1e9), (v) => (v < 1e6 ? Math.round(v / 1e3) + 'K' : (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M')], ['mb', 'DMA 전송량', LG(0.1, 10000), (v) => (v < 10 ? v.toFixed(1) : Math.round(v)) + ' MB'], ['acc', 'register 접근 횟수', LG(10, 1e6), (v) => Math.round(v).toLocaleString() + '회'], ['zebu', 'ZeBu 속도', LG(0.1, 20), (v) => v.toFixed(1) + ' MHz'], ['model', 'QEMU model 처리 시간', LG(0.001, 100), (v) => dur(v)], ['n', '역생성 단위 수', LG(1, 200), (v) => Math.round(v) + '개', 1], ['d', '단위당 근무일', LG(0.5, 20), (v) => (v < 10 ? +v.toFixed(1) : Math.round(v)) + '일', 1], ['p', '병렬 담당자', LG(1, 20), (v) => Math.round(v) + '명', 1]];
 $('sl').innerHTML = SL.map(([id, n]) => `<label for="s-${id}">${n}<output id="o-${id}"></output><input type="range" id="s-${id}" min="0" max="1000"></label>`).join('');
-const val = (id) => (id === 'zebu' ? S.zebu : S.base[S.sub][id]);
-function calc() { $('cname').textContent = SUBS[S.sub].name; for (const [id, , g, f] of SL) { const e = $('s-' + id); if (document.activeElement !== e) e.value = g.to(val(id)); $('o-' + id).textContent = f(val(id)); e.setAttribute('aria-valuetext', f(val(id))); } const t = times(S.sub, false); $('cres').textContent = `${SUBS[S.sub].job}: ${WS.map((w) => WAYS[w] + ' ' + dur(t[w])).join(', ')}`; }
-for (const [id, , g] of SL) $('s-' + id).oninput = (e) => { const v = g.of(+e.target.value); if (id === 'zebu') S.zebu = v; else S.base[S.sub][id] = v; paint(); };
-$('reset').onclick = () => { S.base = fresh().base; S.zebu = 1; if (document.activeElement) document.activeElement.blur(); paint(); };
+const isEff = (id) => id === 'n' || id === 'd' || id === 'p', val = (id) => (id === 'zebu' ? S.zebu : isEff(id) ? S.eff[S.sub][id] : S.base[S.sub][id]);
+function calc() { $('cname').textContent = SUBS[S.sub].name; for (const [id, , g, f] of SL) { const e = $('s-' + id); if (document.activeElement !== e) e.value = g.to(val(id)); $('o-' + id).textContent = f(val(id)); e.setAttribute('aria-valuetext', f(val(id))); } const t = times(S.sub, false); $('cres').textContent = `${SUBS[S.sub].job}: ${WS.map((w) => WAYS[w] + ' ' + dur(t[w])).join(', ')}. 역생성 완료 ${done(S.sub)}주 차, SW 팀 사용 시점 ${ready()}주 차`; }
+for (const [id, , g] of SL) $('s-' + id).oninput = (e) => { const v = g.of(+e.target.value); if (id === 'zebu') S.zebu = v; else if (isEff(id)) S.eff[S.sub][id] = id === 'd' ? Math.round(v * 2) / 2 : Math.round(v); else S.base[S.sub][id] = v; paint(!isEff(id)); };
+$('reset').onclick = () => { S.base = fresh().base; S.eff = fresh().eff; S.zebu = 1; if (document.activeElement) document.activeElement.blur(); paint(); };
 
 // ---- 속도 축 ----
 function speed() {
-  const W = Math.max(240, $('speed').clientWidth - 68), LO = Math.log10(0.5), HI = 4, X = (k) => ((Math.log10(k) - LO) / (HI - LO)) * 100, small = W < 640;
+  const W = Math.max(240, $('speed').clientWidth - 68), LO = Math.log10(0.1), HI = 4, X = (k) => ((Math.log10(k) - LO) / (HI - LO)) * 100, small = W < 640;
   const line = (title, a, red) => { const rows = []; return `<div class="ln"><b>${title}</b>${a.slice().sort((p, q) => p[1] - q[1]).map(([n, k]) => { const x = Math.max(0, Math.min(100, X(k))), px = (x / 100) * W, wd = Math.max(n.length * (small ? 11 : 12), 40); let r = 0; while (rows[r] !== undefined && px - wd / 2 < rows[r]) r++; rows[r] = px + wd / 2 + 6; return `<i class="${red ? 'r' : ''}" style="left:${x}%"></i><span style="left:${x}%;bottom:${10 + r * 17}px">${n}</span>`; }).join('')}</div>`; };
-  $('speed').innerHTML = line('측정', SPEED.filter((s) => s[2] === 'me')) + line('GSIM', SPEED.filter((s) => s[2] === 'pub')) + line('가정', KS.map((k) => [SUBS[k].name, S.base[k].khz]), true) + `<div class="tk">${[1, 10, 100, 1000, 10000].map((k) => `<em style="left:${X(k)}%">${k.toLocaleString()}${small ? '' : ' kHz'}</em>`).join('')}</div>`;
+  $('speed').innerHTML = line('측정', SPEED.filter((s) => s[2] === 'me')) + line('GSIM', SPEED.filter((s) => s[2] === 'pub')) + line('가정', KS.map((k) => [SUBS[k].name, S.base[k].khz]), true) + `<div class="tk">${[0.1, 1, 10, 100, 1000, 10000].map((k) => `<em style="left:${X(k)}%">${k.toLocaleString()}${small ? '' : ' kHz'}</em>`).join('')}</div>`;
 }
 const sro = new ResizeObserver(() => speed()); sro.observe($('speed').parentElement);
 
 // ---- 표 ----
+const big = (m) => (m >= 100 ? (m / 100).toFixed(1).replace('.0', '') + '억' : (m * 100).toLocaleString() + '만') + ' gate';
+function spec() { $('spec').tBodies[0].innerHTML = SPEC.map(([k, t, u]) => `<tr><td>${SUBS[k].name}</td><td>${t}</td><td>${big(BASE[k].mg)}</td><td>${S.base[k].khz < 10 ? +S.base[k].khz.toFixed(2) : Math.round(S.base[k].khz)} kHz</td><td>${u}(${big(SMALL[k].mg)})</td></tr>`).join(''); label($('spec')); }
 function reverse() {   // 비교 1,000회의 시간: 축소 입력의 cycle 수 / Verilator 속도. QEMU를 거치지 않고 RTL만 실행하는 경우
-  $('rev').tBodies[0].innerHTML = REV.map(([k, how, unit, scope]) => `<tr><td>${SUBS[k].name}</td><td>${how}</td><td>${unit}</td><td>${scope}</td><td>${unit === '-' ? '-' : dur((SMALL[k].cyc / (S.base[k].khz * 1000)) * 1000)}</td></tr>`).join('');
+  $('rev').tBodies[0].innerHTML = REV.map(([k, how, scope]) => { const e = S.eff[k]; return `<tr><td>${SUBS[k].name}</td><td>${how}</td><td>${scope}</td><td>${e.u} ${e.n}개 × ${e.d}일 ÷ ${e.p}명</td><td><nobr>${done(k)}주 차</nobr></td><td>${k === 'gpu' ? '-' : dur((SMALL[k].cyc / ((SMALL[k].khz * S.base[k].khz) / BASE[k].khz * 1000)) * 1000)}</td></tr>`; }).join('');
   label($('rev'));
 }
 const label = (t) => { for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => (c.dataset.l = t.tHead.rows[0].cells[i].textContent)); };

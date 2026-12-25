@@ -24,5 +24,6 @@
 
 - **직접 잰 값** (2026년 12월, i7-13700H 노트북의 WSL2): register 읽기 1번 Remote Port 93 µs, QBOX 37 µs. DMA RTL로 64 KB 복사 226 ms, 88 ms. PicoRV32를 1, 8, 32, 128, 256개 놓은 RTL의 Verilator 5.054 속도 8,000 / 750 / 160 / 8 / 2.3 kHz (thread 1개).
 - **역생성 시험**: [zynqmp_cam_isp_demo](https://github.com/bxinquan/zynqmp_cam_isp_demo)(MIT License)의 BLC, DPC, demosaic, CSC. 8 bit는 Bayer 4종, 10 bit는 2종으로 100 frame씩(256×256) 비교했고, DPC와 demosaic의 frame 가장자리 2~3 pixel은 제외했습니다.
+- **가정 기준**: 처리 규격은 2026년 12월 기준 최신 flagship SoC의 발표 규격, RTL 규모는 공개 die shot 추정 면적에서 환산한 값입니다. 계산식은 `data.js` 의 주석에 있습니다.
 - **가정**: 블록별 cycle 수, data 양, RTL 속도, QEMU model의 처리 시간, ZeBu 1 MHz, 작업 기간, RTL 제공 시점. ZeBu의 처리 시간에는 host와 emulator 사이의 transaction 지연이 포함되지 않습니다.
 - 공개 자료의 출처는 페이지 맨 아래에 있습니다.

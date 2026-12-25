@@ -40,6 +40,13 @@
   <p>Remote Port와 QBOX의 차이는 register 접근과 DMA의 지연입니다. RTL이 커질수록 전체 시간에서 RTL 계산이 차지하는 비중이 커지므로 두 방법의 처리 시간은 비슷해집니다. 따라서 연결 방식보다 RTL로 실행할 블록을 먼저 결정해야 합니다.</p>
 </section>
 
+<section class="band">
+  <h2>가정 기준: 최신 flagship SoC</h2>
+  <p class="wide">블록별 처리 규격은 2026년 12월 기준 최신 flagship SoC의 발표 규격을 사용했습니다. RTL 규모는 공개된 면적 추정치에서 환산한 가정값입니다. 이 규모의 full RTL은 Verilator로 실행하기 어려우므로, Remote Port 단위 시험에서는 core, pipe, stage 하나만 RTL로 실행합니다.</p>
+  <table class="stack" id="spec"><thead><tr><th>블록</th><th>처리 규격</th><th>full RTL 규모</th><th>full RTL의 Verilator 속도</th><th>단위 시험의 RTL 구성</th></tr></thead><tbody></tbody></table>
+  <p class="foot">RTL 규모 = 추정 면적 × 1 mm²당 2,900만 gate. 면적은 GPU 31.4, NPU 15.8, ISP 9.2, Codec 5.9, Display 3.9 mm²를 사용했고 RoT는 가정값입니다. 2024~2025년에 발표된 flagship SoC의 공개 die shot 추정치이며, 블록에 따라 서로 다른 제품의 값입니다. Verilator 속도는 PicoRV32 측정값(820만 gate에서 2.3 kHz)에서 환산하고 multi-thread 효과를 10배로 가정했습니다.</p>
+</section>
+
 <section class="band same">
   <h2>HW/SW interface를 고정하고 backend만 교체</h2>
   <div class="cut">
@@ -55,14 +62,14 @@
 </section>
 
 <section class="band plan" id="plan">
-  <div class="hd2"><h2>3개월 계획: 12주 차에 SW 팀 사용 시작</h2><button id="run">1주부터 재생</button></div>
-  <p class="wide">AI coding agent와 개발 AX가 성숙하고, RTL은 1주 차에 모두 제공되며, C reference model은 없다고 가정한 계획입니다. C functional model은 RTL에서 역생성합니다. 12주 차 범위를 NPU는 대상 network의 operator, ISP는 기본 경로로 제한하면 3개월이 가능하다고 판단합니다. 일정을 결정하는 작업은 ISP와 NPU의 역생성과 비교 시험입니다.</p>
+  <div class="hd2"><h2 id="ph">3개월 계획: 12주 차에 SW 팀 사용 시작</h2><button id="run">1주부터 재생</button></div>
+  <p class="wide">AI coding agent와 개발 AX가 성숙하고, RTL은 1주 차에 모두 제공되며, C reference model은 없다고 가정한 계획입니다. C functional model은 RTL에서 역생성합니다. 12주 차 범위를 NPU operator 40개와 ISP stage 25개로 정하고 담당자 17명이 병렬로 진행하면 3개월이 가능하다고 판단합니다. 일정을 결정하는 블록은 ISP입니다. ISP 담당자가 4명에서 2명으로 줄면 사용 시점은 17주 차로 늦어집니다.</p>
   <div class="gantt" id="gantt"></div>
   <div class="slide"><label for="wk">주차</label><input type="range" id="wk" min="0" max="24" step="1" value="12"></div>
   <div class="now" id="now" aria-live="polite"></div>
-  <p class="foot">위 줄은 QEMU model, 아래 줄은 RTL 일정입니다. 작업 기간은 추정값이며, 1~2주 차에 ISP stage 하나를 역생성한 결과로 다시 산정합니다.</p>
+  <p class="foot">위 줄은 QEMU model, 아래 줄은 RTL 일정입니다. SW 팀 사용 시점은 가장 늦은 블록의 완료 주에 전체 통합 2주를 더한 값입니다. 작업량은 가정값이며, 1~2주 차에 ISP stage 하나를 역생성한 결과로 다시 산정합니다. <a href="#calc">가정값 변경</a>에서 작업량을 바꾸면 일정이 다시 계산됩니다.</p>
   <div class="cols ax3">
-    <div><h3>전제 조건</h3><ul><li>1주 차에 여섯 블록의 RTL과 규격서 제공</li><li>RTL을 입력할 수 있도록 승인된 AI 환경</li><li>Verilator 비교 시험용 server와 블록당 1대 이상의 Android 시험 host</li><li>블록별 담당자가 규격 해석, 불일치 판정, merge를 승인</li></ul></div>
+    <div><h3>전제 조건</h3><ul><li>1주 차에 여섯 블록의 RTL과 규격서 제공</li><li>RTL을 입력할 수 있도록 승인된 AI 환경</li><li>Verilator 비교 시험용 server와 블록당 1대 이상의 Android 시험 host</li><li>담당자 17명(가정)이 AI agent의 결과를 검토하고 규격 해석, 불일치 판정, merge를 승인</li></ul></div>
     <div><h3>AI coding으로 단축되는 작업</h3><ul><li>RTL 분석과 C functional model 작성</li><li>register model, driver, 시험 코드 작성</li><li>여섯 블록의 병렬 개발과 회귀 시험 log 분석</li><li>MSOC-QEMU 실적: MCU sub-system(mailbox, firmware, driver) 1일, UFS(부팅, RPMB, inline encryption) 2일. 기존 driver 소스를 활용한 항목이므로 신규 IP에는 더 긴 기간을 배정했습니다</li></ul></div>
     <div><h3>단축되지 않는 작업</h3><ul><li>NPU, ISP처럼 큰 RTL의 비교 시험 실행 시간</li><li>규격서와 RTL이 다를 때의 판정</li><li>GPU shader와 user-space driver 확보</li><li>ZeBu 제조사의 답변, 장비 예약, RTL compile</li></ul><p>12주 차까지 역생성하지 못한 stage와 operator는 근사 구현이나 고정 결과로 대체하고, model 수준을 SW 팀에 표시합니다.</p></div>
   </div>
@@ -86,8 +93,8 @@
     <div><dt>12배</dt><dd>Verilator 대비 속도. 256×256 frame 1장이 87 ms에서 7 ms로 단축</dd></div>
   </dl>
   <p class="wide">demosaic의 불일치는 RTL이 frame의 오른쪽 가장자리에서 R과 B를 바꾸어 출력하는 동작 때문이었습니다. C model을 RTL에 맞추면 일치하지만, 이 동작이 의도인지 결함인지는 RTL만으로 판정할 수 없습니다. 시험한 RTL은 주석이 있는 작은 공개 코드이므로 이 시간을 제품 RTL에 그대로 적용할 수 없습니다.</p>
-  <table class="stack" id="rev"><thead><tr><th>블록</th><th>생성 방법</th><th>비교 단위</th><th>12주 차 범위</th><th>비교 1,000회의 RTL 실행 시간</th></tr></thead><tbody></tbody></table>
-  <p class="foot">RTL 실행 시간은 host 1대에서 순차로 실행할 때의 계산값이며, <a href="#calc">가정값</a>의 Verilator 속도를 사용합니다. 여러 host에서 나누어 실행할 수 있습니다.</p>
+  <table class="stack" id="rev"><thead><tr><th>블록</th><th>생성 방법</th><th>12주 차 범위</th><th>작업량</th><th>완료</th><th>비교 1,000회의 RTL 실행 시간</th></tr></thead><tbody></tbody></table>
+  <p class="foot">완료 주에는 블록 통합 기간이 포함됩니다. RTL 실행 시간은 단위 시험의 RTL 구성을 server 1대에서 순차로 실행할 때의 계산값이며, 여러 server에서 나누어 실행할 수 있습니다.</p>
   <div class="cols ax3">
     <div><h3>판정 기준</h3><p>RTL에서 생성한 C model은 RTL의 결함도 재현합니다. SW 개발에는 적합하지만 RTL 검증의 독립 기준으로는 사용할 수 없습니다. RTL 결함은 규격서, conformance bitstream, crypto test vector로 확인합니다.</p></div>
     <div><h3>비교 시험의 충분성</h3><p>Verilator의 line, toggle coverage로 시험하지 않은 RTL을 찾습니다. 공개 benchmark인 ChipBench에서 규격과 RTL을 함께 받은 LLM이 reference model을 한 번에 맞힌 비율은 약 13~16%였습니다. 한 번의 생성 결과를 사용하지 않고 반드시 반복 비교합니다.</p></div>
@@ -115,7 +122,7 @@
 
 <section class="band detail" id="calc">
   <h2>가정값 변경</h2>
-  <p>값을 변경하면 처리 시간과 권장 방법 표의 시간이 다시 계산됩니다. 현재 선택한 블록은 <b id="cname"></b>입니다.</p>
+  <p>값을 변경하면 처리 시간과 일정이 다시 계산됩니다. 현재 선택한 블록은 <b id="cname"></b>입니다.</p>
   <div class="calc" id="sl"></div>
   <p class="res" id="cres"></p>
   <button id="reset">기본값 복원</button>
@@ -152,7 +159,7 @@
   <h2>사전 확인 항목</h2>
   <div class="cols">
     <div><h3>ZeBu 제조사</h3><ul><li>virtual platform으로 QEMU 사용 가능 여부와 SystemC wrapper 필요 여부</li><li>DRAM의 위치(host 또는 emulator). Arm은 양쪽에서 접근하는 shared memory를 두어 CPU의 memory 접근이 emulator를 거치지 않게 했습니다</li><li>Display 규모 RTL의 compile 시간</li><li>야간 회귀 시험을 위한 장비 사용 시간</li></ul></div>
-    <div><h3>IP 담당 팀</h3><ul><li>RTL의 규모와 변경 주기. ISP와 NPU의 역생성 범위가 3개월 일정의 가장 큰 위험입니다</li><li>외부 IP RTL의 암호화 여부와 파생 model 작성 허용 여부</li><li>RTL과 규격서의 register 정의가 일치하는지 여부</li><li>GPU IP 공급사가 제공하는 model의 종류</li></ul></div>
+    <div><h3>IP 담당 팀</h3><ul><li>RTL의 규모와 변경 주기. ISP의 stage 수와 stage당 역생성 기간이 3개월 일정의 가장 큰 위험입니다</li><li>외부 IP RTL의 암호화 여부와 파생 model 작성 허용 여부</li><li>RTL과 규격서의 register 정의가 일치하는지 여부</li><li>GPU IP 공급사가 제공하는 model의 종류</li></ul></div>
     <div><h3>12주 차의 지원 범위 제외 항목</h3><ul><li>GPU shader 실행</li><li>성능, 전력, 발열 측정</li><li>camera sensor와 display panel의 실제 timing</li><li>여러 IP의 동시 DRAM 접근에서 발생하는 문제</li></ul></div>
   </div>
 </section>
@@ -161,6 +168,9 @@
   <h2>측정 조건과 출처</h2>
   <ul>
     <li>register 접근과 DMA: 2026년 12월에 i7-13700H 노트북의 WSL2에서 측정했습니다. DMA RTL은 64 byte burst를 사용하며, burst가 커지면 전송 시간이 줄어들 수 있습니다.</li>
+    <li>처리 규격은 최신 flagship SoC의 발표 규격입니다. 면적은 개인이 공개 die shot에서 측정한 추정치이며 제조사가 확인한 수치가 아닙니다. GPU 화면 규격과 RoT의 image 크기는 가정값입니다.</li>
+    <li>LLM은 <a href="https://mlcommons.org/2026/06/mlperf-mobile-v6/">MLPerf Mobile v6.0</a>의 model을 기준으로 했습니다. ISP stage 50개는 <a href="https://github.com/rockchip-linux/kernel/blob/develop-6.1/include/uapi/linux/rk-isp39-config.h">공개 ISP driver</a>의 module 40개에서 추정했습니다.</li>
+    <li>PicoRV32의 gate 수는 Yosys로 합성해 NAND2로 환산한 약 32,000개입니다. memory는 제외했습니다.</li>
     <li>ZeBu 1 MHz와 QEMU model의 처리 시간은 가정값입니다. ZeBu의 처리 시간에는 host와 emulator 사이의 transaction 지연이 포함되지 않아 실제 값은 더 큽니다.</li>
     <li>Verilator 속도: Verilator 5.054, thread 1개로 측정했습니다.</li>
     <li>core별 Verilator 속도: <a href="https://arxiv.org/pdf/2508.02236">GSIM</a>, multi-thread 결과: <a href="https://arxiv.org/pdf/2403.04714">Parendi</a></li>
