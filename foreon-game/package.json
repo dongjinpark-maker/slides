@@ -1,0 +1,17 @@
+{
+  "name": "foreon-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "올림픽파크포레온 전체 단지를 뛰어다니는 브라우저 게임",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "node build.mjs --dev",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>포레온 한 바퀴</title>
+<meta name="description" content="올림픽파크포레온 단지를 뛰어다니는 3D 브라우저 게임. 정원과 조형물 27곳 찾기, 연속 점프로 옥상까지 오르기, 풋살, 도토리 모으기, 이웃 부탁. 공식 자료가 아니라 개인이 만든 것입니다.">
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="포레온 단지를 직접 뛰어다니는 3D 브라우저 게임. 209동 앞 티하우스에서 출발해 정원과 조형물 27곳을 찾아 지도와 목록을 채운다. 맑은 6월 아침, 밝은 색의 아파트 단지와 연못, 숲길, 육교, 35층 라운지가 나온다. 점프를 이어서 하면 하늘로 올라가 옥상에 내려설 수 있고, 풋살 경기, 농구 슛, 도토리 60개 모으기, 이웃 부탁 여섯 가지가 있다. 1인칭과 3인칭 전환, 키보드·마우스와 터치를 지원하는 자유 탐험 게임이다.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="게임 화면"></canvas>
+<div id="fade"></div>
+<div id="load"><div class="lb"><b>포레온 한 바퀴</b><span id="ls">단지를 불러오는 중</span><i><u id="lp"></u></i></div></div>
+<section id="title" hidden>
+  <div class="tb">
+    <h1>포레온 한 바퀴</h1>
+    <p>6월 1일 오전 10시, 209동 앞 티하우스에서 출발합니다.<br>정원과 조형물 27곳을 찾고, 옥상으로 날아오르고, 공을 차고, 이웃의 부탁을 들어주세요. 순서는 없습니다.</p>
+    <div class="who" role="radiogroup" aria-label="주인공"><button data-ch="Female_Adult_05" role="radio">분홍 재킷</button><button data-ch="Male_Adult_09" role="radio">남색 티셔츠</button></div>
+    <button id="go" class="pri">시작하기</button>
+    <div class="keys pc"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span><span><kbd>Shift</kbd> 빨리 달리기</span><span><kbd>Space</kbd> 점프, 이어서 누르면 계속 올라감</span><span><kbd>Q</kbd> 빨리 내려오기</span><span><kbd>클릭</kbd><kbd>F</kbd> 공 차기</span><span><kbd>V</kbd> 시점</span><span><kbd>E</kbd> 이야기·앉기·들어가기</span><span><kbd>M</kbd> 지도</span></div>
+    <div class="keys mo"><span>왼쪽 화면을 끌어 이동, 끝까지 밀면 빨리 달리기</span><span>오른쪽 화면을 끌어 둘러보기</span><span>점프를 이어서 누르거나 길게 누르면 계속 올라감</span></div>
+    <small>건물 배치와 조경은 공개된 지도·위성사진·기사를 보고 만든 것으로, 실제와 다른 부분이 있습니다.</small>
+  </div>
+</section>
+<div id="hud" hidden>
+  <button id="mini" aria-label="지도 열기"><canvas id="mc" width="392" height="392"></canvas></button>
+  <div id="loc"><b></b><span></span><em id="cnt"></em></div>
+  <div id="goal"><i></i><span></span></div>
+  <div id="ban" role="status"><em></em><b></b><p></p></div>
+  <div id="act"><kbd>E</kbd><span></span></div>
+  <div id="tip"></div>
+  <nav><button id="bv" title="시점 바꾸기 (V)">1인칭</button><button id="bs" title="소리">소리</button><button id="bo" title="설정">설정</button></nav>
+  <div id="sc" hidden></div>
+  <div id="say" role="status"><b></b><p></p></div>
+  <div id="stick"><i></i></div>
+  <div id="tq" class="tb2 sm2">내려가기</div>
+  <div id="tk" class="tb2 sm2">차기</div>
+  <div id="tj" class="tb2">점프</div>
+</div>
+<section id="map" hidden>
+  <div class="mw"><canvas id="mm"></canvas><div class="mz"><button id="mh">내 위치</button><button id="ma">전체</button><button id="mp" aria-label="확대">+</button><button id="mn" aria-label="축소">−</button></div></div>
+  <aside><header><b>지도</b><button id="mx">닫기</button></header><div class="tabs" role="tablist"><button data-tab="spot" role="tab">장소 <span id="mcnt"></span></button><button data-tab="ask" role="tab">부탁 <span id="qcnt"></span></button></div><p id="rec"></p><div id="det"></div><ol id="ml"></ol></aside>
+</section>
+<section id="set" hidden><div class="tb sm">
+  <h2>잠시 멈춤</h2>
+  <label>화질<select id="oq"><option value="auto">자동</option><option value="ultra">매우 높음</option><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음</option></select></label>
+  <label>시야 감도<input id="om" type="range" min="0.3" max="2.5" step="0.1"></label>
+  <label>작은 지도<select id="on"><option value="">보는 방향이 위</option><option value="1">북쪽이 위</option></select></label>
+  <label>소리 크기<input id="ov" type="range" min="0" max="1" step="0.05"></label>
+  <label class="ck"><input id="oc" type="checkbox">산책만 하기 (공·도토리·부탁 숨기기)</label>
+  <label class="ck"><input id="os" type="checkbox">초당 화면 수 표시</label>
+  <button id="rs" class="pri">계속하기</button>
+  <div class="row"><button id="hm">티하우스로 돌아가기</button><button id="cr">만든 자료</button></div>
+  <div class="row"><button id="hr">처음부터 다시 하기</button></div>
+  <pre id="crt" hidden></pre>
+</div></section>
+<div id="fps" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
